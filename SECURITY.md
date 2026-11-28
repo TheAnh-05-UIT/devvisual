@@ -6,9 +6,9 @@ Report potential vulnerabilities privately to the maintainers through the reposi
 
 ## Current security boundary
 
-DevVisual currently provides a static learning-path landing page, a same-origin development proxy, a minimal health endpoint and TypeScript simulation contracts. The platform currently has no user accounts, persistence, command execution, simulation engine, or external services.
+DevVisual currently provides a static learning-path landing page, a same-origin development proxy and a minimal health endpoint. The framework-independent simulation core evaluates command text against explicitly registered in-memory handlers. The web application has no command entry point.
 
-Simulated commands are future input data. They must never reach a host shell, `eval`, or privileged execution environment. A real-execution sandbox is not included. Do not expose the host Docker socket, add secrets to images or commits, or configure production credentials in this foundation.
+Treat simulated commands as input data. Keep them out of host shells, `eval` and privileged execution environments. The core trusts registered handlers to avoid external side effects, preserve previous state, and bound their payload construction, object key counts, and synchronous computation. The serialized event byte quota limits validation and publication. Payload construction and property enumeration can allocate memory before the quota is enforced. See the [simulation engine architecture](docs/architecture/simulation-engine.md). Do not expose the host Docker socket, add secrets to images or commits, or configure production credentials in this foundation.
 
 The API is bound to loopback in development and returns only service status. CORS is disabled because web requests use the same-origin Vite proxy. Container policies restrict runtime privileges, network paths, resources, and writable filesystems.
 

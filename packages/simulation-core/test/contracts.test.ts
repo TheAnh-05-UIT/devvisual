@@ -60,6 +60,26 @@ const simulator: Simulator<"apply" | "fail", FixtureState> = {
 };
 
 describe("simulation contracts", () => {
+  it("keeps legacy consumer types constructible through the package root", () => {
+    type LegacyResult =
+      | Readonly<{
+          status: "succeeded";
+          nextState: FixtureState;
+          events: readonly SimulationEvent[];
+        }>
+      | Readonly<{
+          status: "failed";
+          code: string;
+          message: string;
+          nextState: FixtureState;
+          events: readonly SimulationEvent[];
+        }>;
+    expectTypeOf<LegacyResult>().toEqualTypeOf<ExecutionResult<FixtureState>>();
+    expectTypeOf(simulator.execute).toEqualTypeOf<
+      (command: "apply" | "fail", state: Readonly<FixtureState>) => LegacyResult
+    >();
+  });
+
   it("returns next state with deterministic metadata and preserves emission order", () => {
     const result = simulator.execute("apply", initialState);
 

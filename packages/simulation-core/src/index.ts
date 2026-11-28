@@ -1,37 +1,25 @@
-export type SimulationValue =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly SimulationValue[]
-  | SimulationPayload;
-
-export type SimulationPayload = Readonly<{
-  [key: string]: SimulationValue;
-}>;
-
-export type SimulationEvent = Readonly<{
-  id: string;
-  type: string;
-  sequence: number;
-  occurredAt: string;
-  payload: SimulationPayload;
-}>;
-
-export type ExecutionResult<TState> =
-  | Readonly<{
-      status: "succeeded";
-      nextState: TState;
-      events: readonly SimulationEvent[];
-    }>
-  | Readonly<{
-      status: "failed";
-      code: string;
-      message: string;
-      nextState: TState;
-      events: readonly SimulationEvent[];
-    }>;
-
-export type Simulator<TCommand, TState> = Readonly<{
-  execute(command: TCommand, state: Readonly<TState>): ExecutionResult<TState>;
-}>;
+export type {
+  ExecutionResult,
+  SimulationEvent,
+  SimulationPayload,
+  SimulationValue,
+  Simulator,
+} from "./contracts.js";
+export { parseCommand } from "./command-parser.js";
+export type {
+  ParsedCommand,
+  ParseErrorCode,
+  ParseResult,
+} from "./command-parser.js";
+export { createCommandRegistry } from "./command-registry.js";
+export type {
+  CommandDefinition,
+  CommandHandler,
+  CommandOutput,
+  CommandRegistry,
+  DomainEvent,
+  ExecutionContext,
+  HandlerOutcome,
+} from "./command-registry.js";
+export { executeCommand } from "./execution.js";
+export type { CommandExecutionResult } from "./execution.js";
