@@ -22,6 +22,7 @@
     "typecheck": "node scripts/run-pnpm.mjs --filter @devvisual/simulation-core typecheck && node scripts/run-pnpm.mjs --filter @devvisual/web typecheck",
     "test": "node scripts/run-pnpm.mjs --filter @devvisual/simulation-core test && node scripts/run-pnpm.mjs --filter @devvisual/web test && uv run --no-sync --project apps/api pytest -p no:cacheprovider",
     "test:e2e": "playwright test",
+    "verify": "node scripts/verify.mjs",
     "check": "node scripts/run-pnpm.mjs format:check && node scripts/run-pnpm.mjs lint && node scripts/run-pnpm.mjs typecheck && node scripts/run-pnpm.mjs test && node scripts/run-pnpm.mjs build"
   },
   "devDependencies": {

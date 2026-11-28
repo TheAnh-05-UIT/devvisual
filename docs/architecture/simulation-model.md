@@ -12,6 +12,6 @@ The caller owns the input snapshot. Each simulator defines its deeply readonly s
 
 Payloads accept nested objects, arrays, strings, finite numbers, booleans, and null. The type excludes values such as functions and bigint. Producers still own runtime constraints that TypeScript cannot enforce, including finite numbers, acyclic payloads, legal timestamps, and sequence ordering. The result's tool state remains separately typed. Event serialization does not require all tool states to use the same wire format.
 
-## Next stage
+## Command runtime
 
-The package has a public declaration fixture for state return, deterministic metadata, serialization, and failed results with preceding events. The first bounded Git scenario will define command semantics and its state model. Introduce event versioning or a replay store when a consumer requires one.
+The command runtime extends these standalone contracts with bounded parsing, typed registration, explicit execution context, and validated events. Each execution numbers its events from one. Consumers preserve command order across executions. See [simulation engine architecture](simulation-engine.md) for the runtime API, limits, and replay rules. The first bounded Git scenario will define its own command semantics and state model.

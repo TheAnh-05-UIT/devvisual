@@ -2,7 +2,7 @@
 
 ## Current foundation
 
-The repository is a pnpm workspace with a React/TypeScript Vite application, a framework-independent TypeScript simulation-contract package, and an independently managed FastAPI project.
+The repository is a pnpm workspace with a React/TypeScript Vite application, a framework-independent TypeScript simulation core, and an independently managed FastAPI project.
 
 ```text
 Browser
@@ -23,7 +23,7 @@ Vite proxies `/api` to `http://127.0.0.1:19000` during development. The shell va
 ## Dependency rules
 
 - `apps/web` may depend on public simulation-core contracts and platform UI packages. UI adapts rendering and interaction to results.
-- `packages/simulation-core` owns small framework-independent execution-result and event contracts. It cannot depend on the UI or services.
+- `packages/simulation-core` owns execution-result and event contracts and the bounded command runtime. Its inputs are caller-owned state, command text, registered handlers, and explicit context. See the [simulation engine architecture](simulation-engine.md).
 - Future `packages/simulators` may implement tool behavior using simulation-core. Domain state changes and events stay in that simulator/core boundary.
 - `apps/api` serves platform operations and must not control UI behavior or import browser-specific code.
 - Infrastructure config builds and runs deployable apps. It does not own product domain behavior.

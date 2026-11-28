@@ -38,6 +38,12 @@ API health is available at `http://127.0.0.1:19000/api/v1/health`. Vite forwards
 
 ## Quality checks
 
+Run `pnpm verify` after setup and browser installation. It checks the pins in `.node-version`, `package.json`, and `apps/api/.python-version`, validates both lockfiles, checks Git whitespace, and runs `pnpm check` and the Playwright suite. The typecheck includes simulation-core public contract checks. The verifier owns its loopback preview and closes it after E2E. CI runs the same verification command after a locked install.
+
+On a managed Windows shell, `node scripts/verify.mjs` can bootstrap from the installed Node and select a matching portable installation under `~/.devvisual-tools/node-v<version>-win-<arch>`. An alternate installation can be selected with `DEVVISUAL_NODE` set to the absolute executable path for that session. Direct execution uses bundled Corepack for the pinned pnpm. Windows verification uses a cache under the temporary directory when `UV_CACHE_DIR` is unset.
+
+Each run prints a `DEVVISUAL_VERIFY` JSON record and saves it to `test-results/verification.json`. Use its Git revision, worktree fingerprint, toolchain versions, command results, and test summaries when updating an execution plan. Exit codes are 0 for PASS, 1 for FAIL, and 2 for BLOCKED. GitHub Actions shows the same JSON in the verification step log.
+
 ```powershell
 pnpm format:check
 pnpm lint
@@ -51,7 +57,7 @@ uv run --project apps/api ruff check .
 uv run --project apps/api ruff format --check .
 ```
 
-Run `pnpm check` for formatting, lint, type, test and build gates. On CI, Playwright installs Chromium through its locked package command.
+Use `pnpm check` for a development run of formatting, lint, type, test and build gates. On CI, Playwright installs Chromium through its locked package command.
 
 If the pinned Playwright browser is unavailable locally but Google Chrome is installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path for that test run. CI uses the pinned Playwright Chromium browser.
 
