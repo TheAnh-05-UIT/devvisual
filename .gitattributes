@@ -1,0 +1,5 @@
+.githooks/* text eol=lf
+/.agents/skills/vercel-react-best-practices/AGENTS.md whitespace=-blank-at-eol
+/.agents/skills/vercel-react-best-practices/rules/*.md whitespace=-blank-at-eol
+/docs/engineering/agent-bootstrap/skills/vercel-react-best-practices/AGENTS.md whitespace=-blank-at-eol
+/docs/engineering/agent-bootstrap/skills/vercel-react-best-practices/rules/*.md whitespace=-blank-at-eol

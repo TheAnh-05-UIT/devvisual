@@ -1,0 +1,207 @@
+# Proposed Codex CLI rules for the trusted DevVisual project layer.
+# Managed approvals, sandbox restrictions, and repository policy also apply.
+
+prefix_rule(
+    pattern = ["git",["push","send-pack","clean","restore"]],
+    decision = "prompt",
+    justification = "Review the exact remote write or working tree change.",
+    match = ["git push origin main","git clean -fd","git restore src"],
+    not_match = ["git status","git diff"],
+)
+
+prefix_rule(
+    pattern = ["git","reset",["--hard","--merge","--keep"]],
+    decision = "prompt",
+    justification = "Review files and history affected before resetting.",
+    match = ["git reset --hard HEAD"],
+    not_match = ["git reset --soft HEAD"],
+)
+
+prefix_rule(
+    pattern = ["git","checkout",["-f","--force","--"]],
+    decision = "prompt",
+    justification = "Review the files a forced or path checkout can overwrite.",
+    match = ["git checkout -- src"],
+    not_match = ["git checkout main"],
+)
+
+prefix_rule(
+    pattern = ["git","branch",["-D","--delete"]],
+    decision = "prompt",
+    justification = "Review local branch deletion.",
+    match = ["git branch -D work"],
+)
+
+prefix_rule(
+    pattern = ["gh","pr",["create","merge","close","reopen","edit","review","comment"]],
+    decision = "prompt",
+    justification = "Require authorization before changing a remote pull request.",
+    match = ["gh pr merge 42"],
+    not_match = ["gh pr view 42"],
+)
+
+prefix_rule(
+    pattern = ["gh","issue",["create","close","reopen","edit","comment","delete"]],
+    decision = "prompt",
+    justification = "Require authorization before changing a remote issue.",
+    match = ["gh issue close 42"],
+)
+
+prefix_rule(
+    pattern = ["gh","repo",["create","delete","edit","archive","rename","fork"]],
+    decision = "prompt",
+    justification = "Require authorization before changing remote repository state.",
+    match = ["gh repo delete owner/project"],
+)
+
+prefix_rule(
+    pattern = ["gh","release",["create","edit","delete","upload","delete-asset"]],
+    decision = "prompt",
+    justification = "Require authorization before changing a remote release.",
+    match = ["gh release create v1.0.0"],
+)
+
+prefix_rule(
+    pattern = ["gh","api",["-X","--method"],["POST","PUT","PATCH","DELETE"]],
+    decision = "prompt",
+    justification = "Review explicit GitHub API writes.",
+    match = ["gh api -X POST repos/owner/project/issues"],
+)
+
+prefix_rule(
+    pattern = [["rm","rmdir","del","erase","Remove-Item","Clear-Content"]],
+    decision = "prompt",
+    justification = "Review the targets and impact of deletion or truncation.",
+    match = ["Remove-Item -LiteralPath cache","rm -rf build"],
+    not_match = ["Get-Content README.md"],
+)
+
+prefix_rule(
+    pattern = [["sudo","doas","runas"]],
+    decision = "prompt",
+    justification = "Require explicit authorization for privilege elevation.",
+    match = ["sudo systemctl restart nginx"],
+)
+
+prefix_rule(
+    pattern = ["Start-Process","-Verb","RunAs"],
+    decision = "prompt",
+    justification = "Require explicit authorization for privilege elevation.",
+    match = ["Start-Process -Verb RunAs powershell"],
+)
+
+prefix_rule(
+    pattern = [["npm","pnpm"],["install","i","add"],["-g","--global"]],
+    decision = "prompt",
+    justification = "Review global package changes.",
+    match = ["npm install -g example","pnpm add --global example"],
+)
+
+prefix_rule(
+    pattern = [["npm","pnpm"],["-g","--global"],["install","i","add"]],
+    decision = "prompt",
+    justification = "Review global package changes.",
+    match = ["npm -g install example"],
+)
+
+prefix_rule(
+    pattern = ["uv","tool",["install","uninstall","upgrade"]],
+    decision = "prompt",
+    justification = "Review user-level Python tool changes.",
+    match = ["uv tool install example"],
+)
+
+prefix_rule(
+    pattern = ["uv","python","install"],
+    decision = "prompt",
+    justification = "Review host-level Python installation.",
+    match = ["uv python install 3.12"],
+)
+
+prefix_rule(
+    pattern = ["docker","compose",["down","rm"]],
+    decision = "prompt",
+    justification = "Review affected services, volumes and database data.",
+    match = ["docker compose down -v"],
+    not_match = ["docker compose config --quiet"],
+)
+
+prefix_rule(
+    pattern = ["docker",["system","volume","image","network","builder"],["prune","rm"]],
+    decision = "prompt",
+    justification = "Review affected Docker resources and data.",
+    match = ["docker volume rm project-data"],
+)
+
+prefix_rule(
+    pattern = ["kubectl",["apply","create","delete","patch","replace","scale","rollout"]],
+    decision = "prompt",
+    justification = "Review the target Kubernetes context and requested change.",
+    match = ["kubectl delete namespace devvisual"],
+    not_match = ["kubectl get pods"],
+)
+
+prefix_rule(
+    pattern = [["terraform","tofu"],["apply","destroy","import"]],
+    decision = "prompt",
+    justification = "Review the target workspace and infrastructure change.",
+    match = ["terraform apply"],
+    not_match = ["terraform validate"],
+)
+
+prefix_rule(
+    pattern = ["aws","cloudformation",["deploy","create-stack","update-stack","delete-stack"]],
+    decision = "prompt",
+    justification = "Review the target account, region and stack.",
+    match = ["aws cloudformation deploy"],
+)
+
+prefix_rule(
+    pattern = ["aws","ec2","run-instances"],
+    decision = "prompt",
+    justification = "Review cloud instance provisioning.",
+    match = ["aws ec2 run-instances"],
+)
+
+prefix_rule(
+    pattern = ["az","deployment",["group","sub","mg","tenant"],"create"],
+    decision = "prompt",
+    justification = "Review Azure deployment and target scope.",
+    match = ["az deployment group create"],
+)
+
+prefix_rule(
+    pattern = ["gcloud","compute","instances","create"],
+    decision = "prompt",
+    justification = "Review cloud instance provisioning.",
+    match = ["gcloud compute instances create devvisual"],
+)
+
+prefix_rule(
+    pattern = ["vercel",["deploy","promote","rollback","--prod"]],
+    decision = "prompt",
+    justification = "Review the requested Vercel release action.",
+    match = ["vercel deploy --prod"],
+)
+
+prefix_rule(
+    pattern = ["fastapi","deploy"],
+    decision = "prompt",
+    justification = "Review the target before deploying to FastAPI Cloud.",
+    match = ["fastapi deploy"],
+)
+
+prefix_rule(
+    pattern = ["uv","run","fastapi","deploy"],
+    decision = "prompt",
+    justification = "Review the target before deploying to FastAPI Cloud.",
+    match = ["uv run fastapi deploy"],
+)
+
+prefix_rule(
+    pattern = ["dropdb"],
+    decision = "forbidden",
+    justification = "DevVisual prohibits database destruction.",
+    match = ["dropdb devvisual"],
+    not_match = ["psql --version"],
+)

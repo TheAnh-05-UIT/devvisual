@@ -1,0 +1,111 @@
+# DevVisual Git governance additions.
+# Combine with the existing project rules. Stronger matching decisions win.
+
+prefix_rule(
+    pattern = [["git", "git.exe"], ["commit", "pull", "merge", "rebase", "switch", "checkout", "revert", "cherry-pick", "reset", "update-ref"]],
+    decision = "prompt",
+    justification = "Review the exact operation and obtain owner authorization for repository mutations.",
+    match = ["git commit -F message.txt", "git commit --amend", "git pull", "git merge topic", "git switch -c feat/topic"],
+    not_match = ["git status --short", "git diff --cached", "git log -1"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "branch", ["-d", "--delete", "-m", "-M", "--move", "-c", "-C", "--copy", "--set-upstream-to", "--unset-upstream"]],
+    decision = "prompt",
+    justification = "Review the exact branch change or merged branch deletion.",
+    match = ["git branch -d topic", "git branch -m next"],
+    not_match = ["git branch", "git branch --list", "git branch --show-current"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "tag", ["-a", "--annotate", "-s", "--sign", "-u", "--local-user", "-m", "--message", "-F", "--file", "-d", "--delete", "-f", "--force"]],
+    decision = "prompt",
+    justification = "Confirm the release boundary, exact tag, and owner authorization.",
+    match = ["git tag -a v1.0.0", "git tag -d v1.0.0"],
+    not_match = ["git tag", "git tag --list", "git tag -v v1.0.0"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "remote", ["add", "remove", "rm", "rename", "set-url", "set-head", "set-branches", "prune", "update"]],
+    decision = "prompt",
+    justification = "Protect remote configuration and review affected refs without exposing credentials.",
+    match = ["git remote set-url origin example.invalid", "git remote prune origin"],
+    not_match = ["git remote", "git remote -v", "git remote get-url origin"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "config", ["--local", "set", "unset"], ["core.hooksPath", "commit.template"]],
+    decision = "prompt",
+    justification = "Only the owner may authorize repository-local hook or template changes.",
+    match = ["git config --local core.hooksPath .githooks"],
+    not_match = ["git config --local --get core.hooksPath"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], ["push", "send-pack"]],
+    decision = "prompt",
+    justification = "Remote writes require separate owner authorization.",
+    match = ["git.exe push origin main"],
+    not_match = ["git status"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Hard resets can discard local work.",
+    match = ["git reset --hard HEAD"],
+    not_match = ["git reset --soft HEAD"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "clean", ["-f", "-ff", "--force", "-fd", "-df", "-fdx", "-dfx", "-fxd", "-xdf", "-ffdx"]],
+    decision = "forbidden",
+    justification = "Destructive cleaning is prohibited.",
+    match = ["git clean -fd", "git clean -ffdx"],
+    not_match = ["git clean -n"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "branch", ["-D", "-df", "-fd"]],
+    decision = "forbidden",
+    justification = "Forced branch deletion is prohibited.",
+    match = ["git branch -D topic"],
+    not_match = ["git branch -d topic"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "branch", ["-d", "--delete"], ["-f", "--force"]],
+    decision = "forbidden",
+    justification = "Forced branch deletion is prohibited.",
+    match = ["git branch --delete --force topic"],
+    not_match = ["git branch --delete topic"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "push", ["--force", "--force-with-lease", "-f", "--no-verify", "--mirror"]],
+    decision = "forbidden",
+    justification = "Prohibit force pushes, mirror writes, and hook bypass.",
+    match = ["git push --force origin main", "git push --force-with-lease origin topic"],
+    not_match = ["git push origin main"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "push", "origin", ["--force", "--force-with-lease", "-f", "--no-verify", "--mirror"]],
+    decision = "forbidden",
+    justification = "Prohibit force pushes, mirror writes, and hook bypass with origin first.",
+    match = ["git push origin --force-with-lease main"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "commit", ["--no-verify", "-n"]],
+    decision = "forbidden",
+    justification = "Commit hooks may not be bypassed.",
+    match = ["git commit --no-verify -F message.txt"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "commit", "--amend", ["--no-verify", "-n"]],
+    decision = "forbidden",
+    justification = "Commit hooks may not be bypassed during amendment.",
+    match = ["git commit --amend --no-verify"],
+)

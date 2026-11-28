@@ -1,0 +1,8 @@
+# Format: type(scope): imperative subject (72 characters or fewer)
+#
+# What changed and why?
+# What compatibility or operating constraints should reviewers know?
+#
+# Goal: GNNN (when this work has a real goal)
+# Validation: command that actually passed
+# BREAKING CHANGE: impact and migration, when applicable

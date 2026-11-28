@@ -1,0 +1,73 @@
+# DevVisual
+
+**DevVisual helps systems learners understand what tools do internally.** The project is under active development. The current application is a landing page that introduces planned learning areas. Interactive lessons and simulations are not implemented.
+
+## Prerequisites
+
+- Node.js 22.23.5 and Corepack-enabled pnpm 10.12.4
+- Python 3.12 or newer and uv 0.11.8
+- Docker Desktop with Compose for optional container validation
+- Playwright's Chromium browser for end-to-end checks
+
+On Windows PowerShell, use `npm.cmd` and `npx.cmd` where PowerShell script policy blocks their PowerShell shims. No execution policy change is needed. Linux developers can use equivalent package scripts and `uv` commands.
+
+## Setup
+
+From the repository root:
+
+```powershell
+corepack pnpm install --frozen-lockfile
+uv sync --project apps/api --locked
+```
+
+## Development
+
+Start the frontend on loopback:
+
+```powershell
+pnpm dev
+```
+
+Web: `http://127.0.0.1:5173`. In a second PowerShell window, start the API:
+
+```powershell
+uv run --project apps/api uvicorn devvisual_api.main:app --reload --host 127.0.0.1 --port 19000
+```
+
+API health is available at `http://127.0.0.1:19000/api/v1/health`. Vite forwards same-origin `/api` requests to that API origin by default. If you run the API on a different host port, set `DEVVISUAL_API_ORIGIN` in the shell before starting Vite. A running Compose API can also serve the proxy, so use either Compose or the local API command on port 19000.
+
+## Quality checks
+
+```powershell
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
+uv run --project apps/api pytest
+uv run --project apps/api ruff check .
+uv run --project apps/api ruff format --check .
+```
+
+Run `pnpm check` for formatting, lint, type, test and build gates. On CI, Playwright installs Chromium through its locked package command.
+
+If the pinned Playwright browser is unavailable locally but Google Chrome is installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path for that test run. CI uses the pinned Playwright Chromium browser.
+
+If a managed Windows session cannot stop Playwright's preview process, run `pnpm --filter @devvisual/web preview --port 4177 --strictPort` in a separate terminal after building. Set `$env:DEVVISUAL_PLAYWRIGHT_PREVIEW_PORT = '4177'` before running `pnpm test:e2e`, then stop the preview in its terminal.
+
+## Container build
+
+```powershell
+docker compose -p devvisual config --quiet
+docker compose -p devvisual build
+docker compose -p devvisual up -d --no-build --wait --wait-timeout 120
+docker compose -p devvisual ps
+```
+
+Compose serves the production web build at `http://127.0.0.1:4173/` and the API health endpoint at `http://127.0.0.1:19000/api/v1/health`. The containers listen on ports 4173 and 8000 respectively. `DEVVISUAL_WEB_PORT` and `DEVVISUAL_API_PORT` override the loopback host ports and are shown in `.env.example`. Confirm the selected host ports are available before starting Compose.
+
+The landing page runs independently of the API. The Vite development proxy applies only during frontend development. Containers run as non-root users with read-only filesystems, dropped capabilities, and bounded memory and CPU.
+
+See [product overview](docs/product/overview.md), [roadmap](docs/product/roadmap.md), [system architecture](docs/architecture/system-overview.md), [simulation contracts](docs/architecture/simulation-model.md), and [contributing](CONTRIBUTING.md).
