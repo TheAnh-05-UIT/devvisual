@@ -38,6 +38,8 @@ Exclude credentials, private keys, access tokens, real environment files, depend
 
 The reviewed Vercel React skill and its staged provenance copy contain intentional Markdown hard-break spaces at line ends. Preserve these upstream bytes and their Phase 0A hashes. `.gitattributes` narrowly sets `whitespace=-blank-at-eol` for the two copies' `AGENTS.md` and `rules/*.md` files. This exception affects only blank-at-end-of-line checking for those paths. Keep conflict-marker checks and whitespace checks for all other paths enabled. Review any future upstream update before extending the patterns.
 
+The application quality workflow pins its Playwright browser-installation job to `ubuntu-24.04` while the locked Playwright version remains 1.55.0. This avoids the unsupported Ubuntu 26.04 runner reported after `ubuntu-latest` migrated. Preserve `pnpm exec playwright install --with-deps chromium` and the E2E gate. The commit-governance workflow does not install Playwright and remains on `ubuntu-latest`. Validate workflow syntax locally, then verify the runner and browser installation in a real GitHub Actions run before claiming remote CI compatibility.
+
 For security-sensitive operations, review the target and flags before authorization. Prohibit destructive clean and hard resets, forced branch deletion, force pushes including force-with-lease, hook bypass, and published history rewrites. Review branch creation and switching, pulls, amendments, remote configuration, merge and rebase, tags, and reverts explicitly. Prefer an approved revert commit through a PR for deployed or shared changes. Review merge reverts' parent selection and effect when applicable.
 
 ## Pull requests and releases
