@@ -1,6 +1,6 @@
 # G003 — Core simulation engine
 
-Status: Completed. Local acceptance passed after pinned-runtime verification.
+Status: Completed. Local and PR acceptance passed, and G003 is integrated into `main`. The post-merge commit-governance failure is recorded below.
 
 ## Objective
 
@@ -172,3 +172,13 @@ The managed session located the owner-installed portable Node and independently 
 After independent review of the verification workflow, the final pinned run exited 0 on worktree fingerprint `431689c910963df1e7930db43e109393720f782941b7f2f01f327b797c8f5e30` before this evidence update. It passed the three verifier regressions, locked Python environment check, initial-push whitespace comparison, and the same G003 test and build gates. The JSON evidence is in `test-results/verification.json`. The workflow changes are planned as a separate `ci(tooling): unify pinned verification` commit. Local acceptance is complete. Integration remains subject to Git authorization and remote CI results.
 
 The managed attempt to stage the approved 18 G003 paths exited 128 because Git could not create `.git/index.lock`. The index stayed empty. Integration requires repository-scoped Git metadata access before staged review.
+
+### Remote integration and post-merge governance
+
+[PR #1](https://github.com/TheAnh-05-UIT/devvisual/pull/1) integrated the reviewed G003 runtime (`7aedb54`) and verification automation (`8dbb899`). The authorized push used the exact reviewed head. The PR's [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46199368802) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46199368774) passed before merge.
+
+GitHub reports the PR was merged externally as `90235bbd6207ded4bbc00f170c96ca46d18092de`. GitHub's comparison returned zero file changes between the approved feature head and the merged tree. The [post-merge application run](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46199516319) reported `DEVVISUAL_VERIFY` PASS on that exact clean revision. Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Python 3.14.4 ran 43 simulation-core, two React, two FastAPI, two Chromium, and three verifier tests. The lockfile, formatting, lint, typecheck, and production build checks passed.
+
+The [post-merge commit-governance run](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46199516452) failed on the new `Merge pull request #1 ...` header. Passing the actual merge message to `node scripts/check-commit-messages.mjs --stdin` reproduced exit 1 with commitlint exit 3 and the `devvisual-header`, `type-empty`, `scope-empty`, and `subject-empty` findings. The valid feature commits and PR title passed their own check. The default-branch job applies the existing policy to new commits in the push range, including merge commits.
+
+Keep the failed run as the historical result for this immutable revision. Rebase merging is enabled and avoids adding a merge commit for future reviewed atomic batches. Any exceptional merge commit needs a validated Conventional Commit message before merge. A new authorized PR with a valid commit and merge method can verify the next `main` revision under the existing checks.
