@@ -118,8 +118,8 @@ export function ApplicationShell() {
             Cách học
           </a>
         </nav>
-        <a className="topbar-action" href="#lo-trinh">
-          Khám phá <ArrowUpRight size={15} aria-hidden="true" />
+        <a className="topbar-action" href="/workspace">
+          Mở phòng thực hành <ArrowUpRight size={15} aria-hidden="true" />
         </a>
       </header>
 

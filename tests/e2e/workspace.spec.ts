@@ -1,0 +1,127 @@
+import { expect, test } from "@playwright/test";
+
+test("runs a command and replays its ordered state changes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Mở phòng thực hành" }).click();
+  const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
+  const terminal = page.getByRole("region", { name: "Phiên lệnh" });
+  const state = page.getByRole("region", { name: "Trạng thái" });
+  const timeline = page.getByRole("region", { name: "Dòng sự kiện" });
+  await expect(state.getByText("0", { exact: true })).toBeVisible();
+
+  await command.fill("add 2 3");
+  await command.press("Enter");
+  await expect(state.getByText("5", { exact: true })).toBeVisible();
+  await expect(timeline.getByRole("button", { name: /Cộng 2/ })).toBeVisible();
+  await expect(timeline.getByRole("button", { name: /Cộng 3/ })).toBeVisible();
+
+  await timeline.getByRole("button", { name: "Về đầu" }).click();
+  await expect(state.getByText("0", { exact: true })).toBeVisible();
+  await timeline.getByRole("button", { name: "Bước sau" }).click();
+  await expect(state.getByText("2", { exact: true })).toBeVisible();
+  await expect(timeline.getByRole("status")).toContainText("Giá trị 2");
+  await timeline.getByRole("button", { name: "Phát" }).click();
+  await expect(state.getByText("5", { exact: true })).toBeVisible();
+
+  await timeline.getByRole("button", { name: "Về đầu" }).click();
+  await command.fill("show");
+  await command.press("Enter");
+  await expect(terminal.getByRole("list")).toContainText("Giá trị: 5");
+  await expect(terminal.getByRole("status")).toContainText("Giá trị: 5");
+  await expect(state.getByText("5", { exact: true })).toBeVisible();
+
+  await command.fill("add 2 nope");
+  await command.press("Enter");
+  await expect(terminal.getByRole("status")).toContainText("Mỗi số");
+  await expect(command).toHaveValue("add 2 nope");
+  await expect(state.getByText("5", { exact: true })).toBeVisible();
+
+  await command.fill("bash");
+  await command.press("Enter");
+  await expect(terminal.getByRole("status")).toContainText(
+    "không có trong bài",
+  );
+  await expect(state.getByText("5", { exact: true })).toBeVisible();
+});
+
+test("supports deep links, keyboard focus, and reduced motion at mobile widths", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/workspace/command-state");
+  const skipLink = page.getByRole("link", {
+    name: "Chuyển đến nội dung chính",
+  });
+  await expect(skipLink).toBeAttached();
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+
+  const lessons = page.getByRole("navigation", { name: "Danh sách bài học" });
+  const second = lessons.getByRole("link", { name: "Sự kiện và phát lại" });
+  await second.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/workspace\/event-playback$/);
+  await expect(second).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  const state = page.getByRole("region", { name: "Trạng thái" });
+  await expect(state.getByText("10", { exact: true })).toBeVisible();
+
+  const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
+  await command.fill("add 1 2 3 4 5");
+  await command.press("Enter");
+  const timeline = page.getByRole("region", { name: "Dòng sự kiện" });
+  const events = timeline.getByRole("list");
+  await expect
+    .poll(() =>
+      events.evaluate((list) => {
+        const active = list.querySelector('[aria-current="step"]');
+        return Boolean(
+          active &&
+            active.getBoundingClientRect().bottom <=
+              list.getBoundingClientRect().bottom,
+        );
+      }),
+    )
+    .toBe(true);
+  await timeline.getByRole("button", { name: "Về đầu" }).click();
+  await timeline.getByRole("button", { name: "Phát" }).click();
+  await timeline.getByRole("button", { name: "Tạm dừng" }).click();
+  await timeline.getByRole("button", { name: "Bước sau" }).click();
+  await expect(state.getByText("11", { exact: true })).toBeVisible();
+
+  for (const width of [320, 375, 812]) {
+    await page.setViewportSize({ width, height: width === 812 ? 375 : 780 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/workspace\/command-state(?:#main-content)?$/);
+  await expect(state.getByText("0", { exact: true })).toBeVisible();
+});
+
+test("keeps lesson results across navigation and returns to the roadmap section", async ({
+  page,
+}) => {
+  await page.goto("/workspace/command-state");
+  const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
+  const state = page.getByRole("region", { name: "Trạng thái" });
+  const lessons = page.getByRole("navigation", { name: "Danh sách bài học" });
+  await command.fill("add 4");
+  await command.press("Enter");
+  await expect(state.getByText("4", { exact: true })).toBeVisible();
+  await lessons.getByRole("link", { name: "Sự kiện và phát lại" }).click();
+  await expect(state.getByText("10", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(state.getByText("4", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Về lộ trình" }).click();
+  await expect(page).toHaveURL(/\/#lo-trinh$/);
+  await expect(
+    page.getByRole("heading", { name: "Chọn điều bạn muốn hiểu" }),
+  ).toBeInViewport();
+});
