@@ -37,6 +37,8 @@ const learningPaths = [
     icon: Layers3,
     color: "blue",
     level: "Nền tảng",
+    lessonPath: "/workspace/docker-lifecycle",
+    lessonAction: "Bắt đầu học Docker",
   },
   {
     title: "Mạng máy tính",

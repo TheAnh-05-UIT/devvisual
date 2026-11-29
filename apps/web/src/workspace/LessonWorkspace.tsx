@@ -20,6 +20,14 @@ import { CommandTerminal, type CommandRun } from "./CommandTerminal";
 import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
 import { FilesystemStateView } from "./FilesystemStateView";
+import { DockerLifecycleStateView } from "./DockerLifecycleStateView";
+import {
+  applyDockerEvent,
+  DOCKER_LESSON_IMAGE,
+  initialDockerState,
+  runDockerCommand,
+  type DockerState,
+} from "./docker-lifecycle/docker-lifecycle";
 import {
   GitBranchStateView,
   GitRepositoryStateView,
@@ -191,6 +199,27 @@ const LESSONS = [
     takeaway:
       "Nếu topic đi trước và lịch sử của nó chứa commit mà main đang trỏ đến, git merge topic chỉ dịch con trỏ main về phía trước (fast-forward). Khi hai nhánh đã rẽ, Git so sánh thay đổi với tổ tiên chung. Bài này chỉ mô phỏng tệp một dòng.",
   },
+  {
+    id: "docker-lifecycle",
+    domain: "docker",
+    title: "Từ image đến container",
+    description:
+      "Quan sát image cục bộ và các trạng thái của container trong phiên mô phỏng.",
+    examples: [
+      `docker pull ${DOCKER_LESSON_IMAGE}`,
+      `docker run -d --name demo ${DOCKER_LESSON_IMAGE} sleep 600`,
+      "docker ps -a",
+      "docker stop demo",
+    ],
+    steps: [
+      `Chạy docker pull ${DOCKER_LESSON_IMAGE} rồi docker image ls. Image có trong kho cục bộ mô phỏng. Chưa có container nào.`,
+      `Chạy docker run -d --name demo ${DOCKER_LESSON_IMAGE} sleep 600. Lùi một bước để xem trạng thái Đã tạo trước khi container chạy. Nếu chưa có image, run thực hiện bước lấy image trước.`,
+      "Chạy docker stop demo rồi so sánh docker ps và docker ps -a. Dùng docker start demo và quan sát mã container vẫn giữ nguyên.",
+      `Dừng và xóa demo bằng docker stop demo rồi docker rm demo. Image vẫn còn. Sau khi xóa mọi container dùng image, thử docker image rm ${DOCKER_LESSON_IMAGE}.`,
+    ],
+    takeaway:
+      "Một image có thể làm mẫu cho nhiều container. Dừng giữ lại container để bạn khởi động lại. Bài này mô phỏng một image, không tải dữ liệu và không tính thời gian chạy sleep.",
+  },
 ] as const;
 
 const LESSON_TOPICS = {
@@ -198,6 +227,7 @@ const LESSON_TOPICS = {
   linux: "Linux · Hệ thống tệp",
   "linux-system": "Linux · Quyền và tiến trình",
   git: "Git · Working tree, index và HEAD",
+  docker: "Docker · Image và container",
 };
 
 type Lesson = (typeof LESSONS)[number];
@@ -368,6 +398,34 @@ const gitBranchModel: SessionModel<GitRepository> = {
   summarize: (state) =>
     `HEAD ở ${state.currentBranch}, commit ${headCommit(state).id}`,
   View: GitBranchStateView,
+};
+
+const DOCKER_EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
+  "docker.image.pulled": "Lấy image",
+  "docker.image.removed": "Xóa image",
+  "docker.container.created": "Tạo container",
+  "docker.container.started": "Khởi động container",
+  "docker.container.stopped": "Dừng container",
+  "docker.container.removed": "Xóa container",
+};
+
+const dockerModel: SessionModel<DockerState> = {
+  execute(state, command, number) {
+    return runDockerCommand(state, command, {
+      executionId: `docker-${number}`,
+      occurredAt: "2000-01-01T00:00:00.000Z",
+    });
+  },
+  project(state, event) {
+    const subject = event.payload.name ?? event.payload.image;
+    return {
+      state: applyDockerEvent(state, event),
+      caption: `${DOCKER_EVENT_LABELS[event.type] ?? event.type} · ${String(subject)}`,
+    };
+  },
+  summarize: ({ images, containers }) =>
+    `${images.length} image, ${containers.length} container`,
+  View: DockerLifecycleStateView,
 };
 
 function createFrames<State>(
@@ -567,6 +625,8 @@ export function LessonWorkspace() {
   const [gitRuns, setGitRuns] = useState<
     Partial<Record<string, readonly RecordedRun<GitRepository>[]>>
   >({});
+  const [dockerRuns, setDockerRuns] =
+    useState<readonly RecordedRun<DockerState>[]>(EMPTY_RUNS);
   const lesson =
     LESSONS.find(({ id }) => id === lessonId) ?? (lessonId ? null : LESSONS[0]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -690,6 +750,16 @@ export function LessonWorkspace() {
               onRunsChange={(runs) =>
                 setGitRuns((history) => ({ ...history, [lesson.id]: runs }))
               }
+            />
+          )}
+          {lesson?.domain === "docker" && (
+            <WorkspaceSession
+              key={lesson.id}
+              lesson={lesson}
+              model={dockerModel}
+              initialState={initialDockerState}
+              runs={dockerRuns}
+              onRunsChange={setDockerRuns}
             />
           )}
         </main>
