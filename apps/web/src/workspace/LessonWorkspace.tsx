@@ -20,6 +20,7 @@ import { CommandTerminal, type CommandRun } from "./CommandTerminal";
 import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
 import { FilesystemStateView } from "./FilesystemStateView";
+import { PermissionStateView, ProcessStateView } from "./LinuxSystemStateView";
 import {
   initialFilesystem,
   type FilesystemState,
@@ -28,6 +29,13 @@ import {
   applyFilesystemEvent,
   runFilesystemCommand,
 } from "./linux-filesystem/linux-commands";
+import {
+  applySystemEvent,
+  initialLinuxSystem,
+  permissionRows,
+  runSystemCommand,
+  type LinuxSystem,
+} from "./linux-system/linux-system";
 import "./workspace.css";
 
 const LESSONS = [
@@ -97,7 +105,43 @@ const LESSONS = [
     takeaway:
       "rm xử lý tệp thường và rmdir chỉ xóa thư mục rỗng. Bài học giới hạn số mục và không mô phỏng quyền truy cập, liên kết hay thao tác đệ quy.",
   },
+  {
+    id: "linux-permissions",
+    domain: "linux-system",
+    title: "Quyền tệp",
+    description: "Thử đọc tệp và đổi quyền với tư cách người dùng learner.",
+    examples: ["cat private.txt", "chmod 044 private.txt", "cat shared.txt"],
+    steps: [
+      "Đọc private.txt, rồi dùng chmod 044 private.txt. Thử đọc lại để thấy quyền đọc của nhóm và người khác không áp dụng cho chủ sở hữu.",
+      "Đọc shared.txt để thử quyền của nhóm learners. Đọc public.txt để thử quyền của người khác.",
+      "Dùng cat với group-denied.txt và other-denied.txt. Đối chiếu quyền của nhóm và người khác trong bảng.",
+      "Thử chmod 600 shared.txt. learner thuộc nhóm learners nhưng không sở hữu tệp này.",
+    ],
+    takeaway:
+      "Ba chữ số bát phân lần lượt là quyền của chủ sở hữu, nhóm và người khác. Trong mỗi chữ số, đọc có giá trị 4, ghi là 2 và thực thi là 1. Hệ thống chỉ kiểm tra một nhóm quyền phù hợp.",
+  },
+  {
+    id: "linux-processes",
+    domain: "linux-system",
+    title: "Tiến trình và tín hiệu",
+    description:
+      "Theo dõi một tiến trình khi nhận tín hiệu dừng, tiếp tục hoặc kết thúc.",
+    examples: ["ps -e", "kill -STOP 101", "kill -TERM 101", "kill -CONT 101"],
+    steps: [
+      "Chạy ps -e để xem mọi tiến trình trong bài. Kết quả mô phỏng rút gọn còn mã tiến trình (PID), trạng thái và tên lệnh.",
+      "Gửi STOP rồi TERM tới PID 101. Quan sát trạng thái dừng và tín hiệu TERM đang chờ.",
+      "Gửi CONT tới PID 101. Lùi một bước để xem sự kiện tiếp tục mà bài mô phỏng ghi trước sự kiện kết thúc. Thử gửi STOP tới PID 1 để kiểm tra quyền gửi tín hiệu.",
+    ],
+    takeaway:
+      "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Bài này không có bộ xử lý tín hiệu và xóa tiến trình khỏi bảng ngay khi nó kết thúc.",
+  },
 ] as const;
+
+const LESSON_TOPICS = {
+  counter: "Thực hành bộ đếm",
+  linux: "Linux · Hệ thống tệp",
+  "linux-system": "Linux · Quyền và tiến trình",
+};
 
 type Lesson = (typeof LESSONS)[number];
 type RecordedRun<State> = CommandRun<State> & Readonly<{ before: State }>;
@@ -179,6 +223,44 @@ const filesystemModel: SessionModel<FilesystemState> = {
   summarize: ({ cwd, entries }) =>
     `Thư mục ${cwd}. ${Object.keys(entries).length} mục`,
   View: FilesystemStateView,
+};
+
+const PROCESS_EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
+  "linux.process.stopped": "Dừng tiến trình",
+  "linux.process.continued": "Tiếp tục tiến trình",
+  "linux.process.pending": "TERM đang chờ",
+  "linux.process.exited": "Kết thúc tiến trình",
+};
+
+const permissionModel: SessionModel<LinuxSystem> = {
+  execute(state, command, number) {
+    return runSystemCommand(state, command, {
+      executionId: `linux-system-${number}`,
+      occurredAt: new Date(Date.UTC(2000, 0, 1) + number * 1000).toISOString(),
+    });
+  },
+  project(state, event) {
+    const nextState = applySystemEvent(state, event);
+    const row = permissionRows(nextState).find(
+      ({ path }) => path === event.payload.path,
+    );
+    const processLabel = PROCESS_EVENT_LABELS[event.type];
+    const caption =
+      event.type === "linux.mode.changed" && row
+        ? `Đổi quyền ${row.name} thành ${row.mode}`
+        : processLabel
+          ? `${processLabel} · PID ${String(event.payload.pid)}`
+          : event.type;
+    return { state: nextState, caption };
+  },
+  summarize: ({ files }) => `${Object.keys(files).length} tệp`,
+  View: PermissionStateView,
+};
+
+const processModel: SessionModel<LinuxSystem> = {
+  ...permissionModel,
+  summarize: ({ processes }) => `${processes.length} tiến trình`,
+  View: ProcessStateView,
 };
 
 function createFrames<State>(
@@ -372,6 +454,9 @@ export function LessonWorkspace() {
   const [filesystemRuns, setFilesystemRuns] = useState<
     Partial<Record<string, readonly RecordedRun<FilesystemState>[]>>
   >({});
+  const [systemRuns, setSystemRuns] = useState<
+    Partial<Record<string, readonly RecordedRun<LinuxSystem>[]>>
+  >({});
   const lesson =
     LESSONS.find(({ id }) => id === lessonId) ?? (lessonId ? null : LESSONS[0]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -432,11 +517,7 @@ export function LessonWorkspace() {
         <main id="main-content" className="lab-main" tabIndex={-1}>
           <header className="lab-intro">
             {lesson && (
-              <p className="lab-topic">
-                {lesson.domain === "linux"
-                  ? "Linux · Hệ thống tệp"
-                  : "Thực hành bộ đếm"}
-              </p>
+              <p className="lab-topic">{LESSON_TOPICS[lesson.domain]}</p>
             )}
             <h1 ref={heading} tabIndex={-1}>
               {lesson?.title ?? "Không tìm thấy bài học"}
@@ -470,6 +551,22 @@ export function LessonWorkspace() {
                   ...history,
                   [lesson.id]: runs,
                 }))
+              }
+            />
+          )}
+          {lesson?.domain === "linux-system" && (
+            <WorkspaceSession
+              key={lesson.id}
+              lesson={lesson}
+              model={
+                lesson.id === "linux-permissions"
+                  ? permissionModel
+                  : processModel
+              }
+              initialState={initialLinuxSystem}
+              runs={systemRuns[lesson.id] ?? EMPTY_RUNS}
+              onRunsChange={(runs) =>
+                setSystemRuns((history) => ({ ...history, [lesson.id]: runs }))
               }
             />
           )}
