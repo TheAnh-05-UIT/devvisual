@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyGitEvent,
+  headCommit,
   initialGitRepository,
   runGitCommand,
 } from "./git-repository";
@@ -128,5 +129,205 @@ describe("Git lesson", () => {
     });
     expect(failed.nextState).toBe(state);
     expect(failed.events).toEqual([]);
+  });
+});
+
+describe("Git branch and merge lesson", () => {
+  function play(lines: readonly string[], start = initialGitRepository) {
+    let state = start;
+    return lines.map((command, index) => {
+      const result = runGitCommand(state, command, {
+        ...context,
+        executionId: `branches-${index}`,
+      });
+      state = result.nextState;
+      return result;
+    });
+  }
+  function after(...lines: string[]) {
+    return play(lines).at(-1)!.nextState;
+  }
+  const topic = [
+    "git branch topic",
+    "git switch topic",
+    "edit README.md from-topic",
+    "git add README.md",
+    "git commit -m topic-edit",
+  ] as const;
+
+  it("creates a ref at HEAD and fast-forwards without a new commit", () => {
+    const created = run("git branch topic");
+    expect(created.nextState).toMatchObject({
+      currentBranch: "main",
+      branches: { main: "c01", topic: "c01" },
+    });
+    expect(run("git branch", created.nextState).stdout).toBe(
+      "* main\n  topic\n",
+    );
+    const switched = after(...topic);
+    expect(switched).toMatchObject({
+      currentBranch: "topic",
+      branches: { main: "c01", topic: "c02" },
+    });
+    const main = run("git switch main", switched).nextState;
+    expect(main.workingTree["README.md"]).toBe("Bản đầu");
+    expect(run("git log --oneline", main).stdout).not.toContain("c02");
+    const ff = run("git merge topic", main);
+    expect(ff.events.map(({ type }) => type)).toEqual([
+      "git.merge.fastforwarded",
+    ]);
+    expect(ff.nextState.commits).toHaveLength(2);
+    expect(ff.nextState).toMatchObject({
+      branches: { main: "c02", topic: "c02" },
+      workingTree: { "README.md": "from-topic" },
+    });
+    const repeated = run("git merge topic", ff.nextState);
+    expect(repeated.nextState).toBe(ff.nextState);
+    expect(repeated.events).toEqual([]);
+  });
+
+  it("merges disjoint edits with both parent commits", () => {
+    const state = after(
+      ...topic,
+      "git switch main",
+      "edit notes.txt from-main",
+      "git add notes.txt",
+      "git commit -m main-note",
+    );
+    const merged = run("git merge topic", state);
+    expect(merged.status).toBe("succeeded");
+    expect(headCommit(merged.nextState)).toMatchObject({
+      parents: ["c03", "c02"],
+      files: { "README.md": "from-topic", "notes.txt": "from-main" },
+    });
+    expect(merged.nextState.workingTree).toEqual(merged.nextState.index);
+    expect(run("git status --short", merged.nextState).stdout).toBe("");
+    expect(run("git log --oneline", merged.nextState).stdout).toContain(
+      "c02 topic-edit",
+    );
+  });
+
+  it("retains conflict effects, then records a resolved merge with both parents", () => {
+    const lines = [
+      "git branch topic",
+      "git switch topic",
+      "edit README.md from-topic",
+      "git add README.md",
+      "edit notes.txt clean-note",
+      "git add notes.txt",
+      "git commit -m topic-edit",
+      "git switch main",
+      "edit README.md from-main",
+      "git add README.md",
+      "git commit -m main-edit",
+      "git merge topic",
+      "git add README.md",
+      "git commit -m unresolved",
+      "edit README.md resolved",
+      "git add README.md",
+      "git commit -m merged",
+    ];
+    const results = play(lines);
+    const conflict = results[11]!;
+    expect(conflict).toMatchObject({
+      status: "failed",
+      error: { code: "git.merge_conflict" },
+    });
+    expect(conflict.events.map(({ type }) => type)).toEqual([
+      "git.merge.conflicted",
+    ]);
+    expect(conflict.nextState.branches.main).toBe("c03");
+    expect(conflict.nextState.workingTree["README.md"]).toBe(
+      "<<<<<<< HEAD\nfrom-main\n=======\nfrom-topic\n>>>>>>> topic",
+    );
+    expect(conflict.nextState.index["README.md"]).toBeUndefined();
+    expect(conflict.nextState.index["notes.txt"]).toBe("clean-note");
+    expect(run("git status --short", conflict.nextState).stdout).toBe(
+      "UU README.md\nA  notes.txt\n",
+    );
+    expect(results[12]).toMatchObject({
+      status: "failed",
+      error: { code: "git.conflict_markers" },
+    });
+    expect(results[13]).toMatchObject({
+      status: "failed",
+      error: { code: "git.unresolved_conflicts" },
+    });
+    const resolved = results.at(-1)!.nextState;
+    expect(resolved.merge).toBeNull();
+    expect(headCommit(resolved)).toMatchObject({
+      parents: ["c03", "c02"],
+      files: { "README.md": "resolved", "notes.txt": "clean-note" },
+    });
+    expect(results[10]?.nextState.workingTree["README.md"]).toBe("from-main");
+    expect(
+      results
+        .flatMap(({ events }) => events)
+        .reduce(applyGitEvent, initialGitRepository),
+    ).toEqual(resolved);
+    expect(play(lines)).toEqual(results);
+  });
+
+  it("labels add/add conflicts and completes a resolution that keeps the current tree", () => {
+    const state = after(
+      "git branch topic",
+      "git switch topic",
+      "edit notes.txt other",
+      "git add notes.txt",
+      "git commit -m other",
+      "git switch main",
+      "edit notes.txt mine",
+      "git add notes.txt",
+      "git commit -m mine",
+      "git merge topic",
+    );
+    expect(run("git status --short", state).stdout).toBe("AA notes.txt\n");
+    const resolved = play(
+      ["edit notes.txt mine", "git add notes.txt", "git commit -m merge"],
+      state,
+    ).at(-1)!;
+    expect(resolved.status).toBe("succeeded");
+    expect(headCommit(resolved.nextState).parents).toEqual(["c03", "c02"]);
+    expect(headCommit(resolved.nextState).files["notes.txt"]).toBe("mine");
+  });
+
+  it("rejects duplicate, missing, and unsafe branch operations unchanged", () => {
+    const state = after("git branch topic", "edit README.md dirty");
+    expect(run("git switch topic")).toMatchObject({
+      status: "failed",
+      error: { code: "git.missing_branch" },
+      nextState: initialGitRepository,
+      events: [],
+    });
+    for (const [line, code] of [
+      ["git branch topic", "git.branch_exists"],
+      ["git branch ../../main", "git.invalid_arguments"],
+      ["git switch missing", "git.invalid_arguments"],
+      ["git switch topic", "git.dirty_tree"],
+      ["git merge topic", "git.dirty_tree"],
+      ["git merge --abort", "git.invalid_arguments"],
+    ] as const) {
+      expect(run(line, state)).toMatchObject({
+        status: "failed",
+        error: { code },
+        nextState: state,
+        events: [],
+      });
+    }
+  });
+
+  it("keeps branch commands in the branch lesson", () => {
+    const result = runGitCommand(
+      initialGitRepository,
+      "git branch topic",
+      context,
+      "staging",
+    );
+    expect(result).toMatchObject({
+      status: "failed",
+      error: { code: "git.unsupported_command" },
+      nextState: initialGitRepository,
+      events: [],
+    });
   });
 });
