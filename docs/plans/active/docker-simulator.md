@@ -1,6 +1,6 @@
 # G009 — Docker Simulator
 
-Status: In Review on `feat/g009-docker-simulator`, based on green `main` at `d75ffbf`. Local acceptance passed. Git integration and remote CI are pending.
+Status: Completed. G009 is integrated into green `main` at `f04c22a`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use the DevVisual container, simulator, technical content, security, visualizati
 - [x] Observe failing tests before implementation.
 - [x] Pass unit and browser checks.
 - [x] Complete independent review and pinned verification.
-- [ ] Integrate and verify PR and post-merge CI.
+- [x] Integrate and verify PR and post-merge CI.
 
 ## Discoveries and blockers
 
@@ -65,3 +65,4 @@ Direct screen-reader speech verification remains outstanding. Use native tables 
 - Pinned `pnpm verify` exited 0 with Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Python 3.14.4. The worktree SHA-256 before this evidence update was `f44da4f18f08ffbf1038cbfb1d05684cd414c0fc79c4093ceb539581d2a872c8`. Formatting, linting, types, lockfile checks, whitespace and production builds passed. Tests passed (43 simulation-core, 77 web including 14 Docker, 2 API, 12 Chromium, and 3 verifier). The existing Starlette test-client deprecation warning remains.
 - Chromium verified keyboard replay of the created state at 320 CSS pixels with reduced motion. Visual inspection covered two containers sharing one image at 320 and 1,440 pixels. Direct screen-reader speech remains unverified.
 - Proposed batches are `docs(engineering): record g008 integration evidence` with `Goal: G008` (one file) and `feat(docker): teach the simulated container lifecycle` with `Goal: G009` (ten files). Both passed the local commit message check. Exact paths, messages and Git blob hashes are recorded in ignored `test-results/g009-prestage.json`.
+- The approved paths and blob hashes were committed as `ee488d8` and `901cc0d` using the configured Git hook. [PR #8](https://github.com/TheAnh-05-UIT/devvisual/pull/8) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46246099904) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46246099866). Rebase preserved both commit trees and messages. [Application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46246427120) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46246427105) passed on main at `f04c22a9b1a98f31b741d36739cbee4485e39add`.
