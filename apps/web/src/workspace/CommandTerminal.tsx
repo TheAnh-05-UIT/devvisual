@@ -19,7 +19,8 @@ export function CommandTerminal({
 }) {
   const [draft, setDraft] = useState("");
   const [feedback, setFeedback] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  const [failure, setFailure] = useState<"input" | "execution" | null>(null);
+  const invalid = failure === "input";
   const input = useRef<HTMLInputElement>(null);
 
   function errorMessage(error: { code: string; message: string }) {
@@ -41,7 +42,8 @@ export function CommandTerminal({
           error.code.startsWith("filesystem.") ||
           error.code.startsWith("linux.") ||
           error.code.startsWith("git.") ||
-          error.code.startsWith("docker.")
+          error.code.startsWith("docker.") ||
+          error.code.startsWith("network.")
           ? error.message
           : "Không thể chạy lệnh này. Hãy thử lại với một lệnh mẫu.";
     }
@@ -50,10 +52,13 @@ export function CommandTerminal({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = execute(draft);
-    setInvalid(result.status === "failed");
     if (result.status === "failed") {
+      setFailure(
+        result.error.code === "network.nxdomain" ? "execution" : "input",
+      );
       setFeedback(errorMessage(result.error));
     } else {
+      setFailure(null);
       setDraft("");
       setFeedback(result.stdout || "Đã chạy lệnh.");
     }
@@ -62,7 +67,7 @@ export function CommandTerminal({
 
   function edit(value: string) {
     setDraft(value);
-    setInvalid(false);
+    setFailure(null);
     setFeedback("");
   }
 
@@ -127,7 +132,7 @@ export function CommandTerminal({
         <p
           id="lab-command-status"
           role="status"
-          className={invalid ? "lab-error" : "lab-screen-reader"}
+          className={failure ? "lab-error" : "lab-screen-reader"}
         >
           {feedback}
         </p>

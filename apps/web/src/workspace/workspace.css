@@ -449,6 +449,10 @@
   width: 16%;
 }
 
+.lab-network-table td:last-child {
+  width: 76%;
+}
+
 .lab-system-table small {
   display: block;
   font-size: inherit;
