@@ -40,7 +40,8 @@ export function CommandTerminal({
         return error.code.startsWith("counter.") ||
           error.code.startsWith("filesystem.") ||
           error.code.startsWith("linux.") ||
-          error.code.startsWith("git.")
+          error.code.startsWith("git.") ||
+          error.code.startsWith("docker.")
           ? error.message
           : "Không thể chạy lệnh này. Hãy thử lại với một lệnh mẫu.";
     }
