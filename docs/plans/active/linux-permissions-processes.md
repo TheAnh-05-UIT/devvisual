@@ -1,6 +1,6 @@
 # G006 — Linux permissions and processes
 
-Status: In Review on `feat/g006-linux-permissions-processes`, based on green `main` at `e75ff37`. Local acceptance passed. Git integration and remote CI are pending.
+Status: Completed. G006 is integrated into green `main` at `f6f6338`.
 
 ## Objective
 
@@ -12,7 +12,7 @@ Use one fixed, unprivileged virtual learner, five regular files, and an initial 
 
 ## Current repository context
 
-G005 added a virtual filesystem, and the workspace can render a typed domain's outcome and event projection. G006 extends the Linux learning path with a separate fixture so G005 stays reproducible. G005 completion evidence remains a separate documentation change in the worktree.
+G005 added a virtual filesystem, and the workspace can render a typed domain's outcome and event projection. G006 extends the Linux learning path with a separate fixture so G005 stays reproducible. A separate documentation commit records G005 completion evidence.
 
 ## Relevant skills and architecture constraints
 
@@ -32,7 +32,7 @@ Use the DevVisual simulator, technical content, security, architecture, visualiz
 - [x] Observe initial failing tests.
 - [x] Pass domain and browser verification.
 - [x] Complete independent review and pinned verification.
-- [ ] Integrate the reviewed batches with authorization and verify PR and post-merge CI.
+- [x] Integrate the reviewed batches with authorization and verify PR and post-merge CI.
 
 ## Discoveries and blockers
 
@@ -63,4 +63,4 @@ G005 constraints still apply to learner input. Actual screen-reader speech verif
 - Test-first development reproduced the missing domain and lessons in Vitest and Chromium. The independent reviewer identified missing group and other denial examples and requested a stronger SIGCONT simplification note. Two new unit assertions failed with `linux.not_found` before the fixtures were added. Follow-up review confirmed that both findings were resolved.
 - `pnpm verify` exited 0 on Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Python 3.14.4. The verified working-tree SHA-256 before this evidence update was `0f0f58ef832f5ce032e00e9174667f87758e40043221ed0181cbce20a46ad22d`. Lockfile checks, whitespace checks, formatting, linting, typechecks, and production builds passed. The run passed 43 simulation-core tests, 45 web tests (13 G006 domain tests), 2 API tests, 9 Chromium tests (2 G006 lessons), and 3 verifier tests. The existing Starlette test-client deprecation warning remains.
 - Chromium exercised keyboard playback, reduced motion, and the process layout at 320 CSS pixels. Initial desktop and narrow layouts were also visually inspected at 1,440 and 320 pixels. Actual screen-reader speech remains unverified.
-- The unchanged repository hook is configured at `.githooks` and indexed as executable. Both proposed messages passed local commitlint. There are no staged changes. Pending review batches are `docs(engineering): record g005 integration evidence` with `Goal: G005`, followed by `feat(linux): teach file permissions and process signals` with `Goal: G006`. Keep the G005 plan closeout in the first batch. The second batch includes the G006 source, tests and plan, and the goal registry reconciliation. Review exact paths and staged content when integration is authorized.
+- The one-file documentation commit (`66f05d7`) and the nine-file feature commit (`153841d`) matched the approved paths and blob hashes. Both commits passed the configured hook without a bypass. [PR #5](https://github.com/TheAnh-05-UIT/devvisual/pull/5) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46212540134) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46212540104). The rebase preserved both trees and messages. [Application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46212667451) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46212667420) passed on `main` at `f6f63386191802c0bc6a52bc8a5d072a92fa7884`.
