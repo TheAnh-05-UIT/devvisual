@@ -413,6 +413,47 @@
   background: #eff4eb;
 }
 
+.lab-system-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: #eff4eb;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.lab-system-table caption,
+.lab-system-table th,
+.lab-system-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.lab-system-table caption {
+  background: #eff4eb;
+  color: var(--lab-muted);
+}
+
+.lab-system-table th,
+.lab-system-table td {
+  border-bottom: 1px solid var(--lab-line);
+}
+
+.lab-system-table th:last-child,
+.lab-system-table td:last-child {
+  width: 34%;
+}
+
+.lab-process-table th:first-child {
+  width: 16%;
+}
+
+.lab-system-table small {
+  display: block;
+  font-size: inherit;
+}
+
 .lab-filesystem-cwd {
   display: grid;
   gap: 4px;

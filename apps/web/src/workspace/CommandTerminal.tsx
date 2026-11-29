@@ -38,7 +38,8 @@ export function CommandTerminal({
         return "Lệnh quá dài. Hãy thử một lệnh ngắn hơn.";
       default:
         return error.code.startsWith("counter.") ||
-          error.code.startsWith("filesystem.")
+          error.code.startsWith("filesystem.") ||
+          error.code.startsWith("linux.")
           ? error.message
           : "Không thể chạy lệnh này. Hãy thử lại với một lệnh mẫu.";
     }
