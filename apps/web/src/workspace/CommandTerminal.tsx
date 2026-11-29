@@ -39,7 +39,8 @@ export function CommandTerminal({
       default:
         return error.code.startsWith("counter.") ||
           error.code.startsWith("filesystem.") ||
-          error.code.startsWith("linux.")
+          error.code.startsWith("linux.") ||
+          error.code.startsWith("git.")
           ? error.message
           : "Không thể chạy lệnh này. Hãy thử lại với một lệnh mẫu.";
     }

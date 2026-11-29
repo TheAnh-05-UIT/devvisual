@@ -19,6 +19,7 @@ const learningPaths = [
     color: "amber",
     level: "Nền tảng",
     lessonPath: "/workspace/linux-paths",
+    lessonAction: "Bắt đầu học Linux",
   },
   {
     title: "Git & Kiểm soát phiên bản",
@@ -26,6 +27,8 @@ const learningPaths = [
     icon: GitBranch,
     color: "coral",
     level: "Nền tảng",
+    lessonPath: "/workspace/git-staging",
+    lessonAction: "Bắt đầu học Git",
   },
   {
     title: "Docker & Container",
@@ -215,7 +218,7 @@ export function ApplicationShell() {
           <div className="path-grid">
             {learningPaths.map((path, index) => {
               const { title, description, icon: Icon, color, level } = path;
-              const lessonPath = "lessonPath" in path ? path.lessonPath : null;
+              const lesson = "lessonPath" in path ? path : null;
               return (
                 <article className="path-card" key={title}>
                   <div className="path-card-top">
@@ -225,7 +228,7 @@ export function ApplicationShell() {
                     <span
                       className={`path-level path-level-${level === "Nền tảng" ? "available" : "planned"}`}
                     >
-                      {lessonPath
+                      {lesson
                         ? "CÓ BÀI THỰC HÀNH"
                         : level === "Nền tảng"
                           ? "ĐANG ĐƯỢC PHÁT TRIỂN"
@@ -238,9 +241,9 @@ export function ApplicationShell() {
                   <h3>{title}</h3>
                   <p className="path-description">{description}</p>
                   <div className="path-card-footer">
-                    {lessonPath ? (
-                      <a className="path-lesson-link" href={lessonPath}>
-                        Bắt đầu học Linux
+                    {lesson ? (
+                      <a className="path-lesson-link" href={lesson.lessonPath}>
+                        {lesson.lessonAction}
                       </a>
                     ) : (
                       <span>{level}</span>
