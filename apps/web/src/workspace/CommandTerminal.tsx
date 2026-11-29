@@ -1,11 +1,11 @@
 import { CornerDownLeft, Terminal } from "lucide-react";
+import type { CommandExecutionResult } from "@devvisual/simulation-core";
 import { useRef, useState, type FormEvent } from "react";
-import { counterErrorMessage, type runCounterCommand } from "./counter-demo";
 
-export type CommandRun = Readonly<{
+export type CommandRun<State = unknown> = Readonly<{
   number: number;
   command: string;
-  result: ReturnType<typeof runCounterCommand>;
+  result: CommandExecutionResult<State>;
 }>;
 
 export function CommandTerminal({
@@ -22,12 +22,34 @@ export function CommandTerminal({
   const [invalid, setInvalid] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
+  function errorMessage(error: { code: string; message: string }) {
+    switch (error.code) {
+      case "unknown_command":
+        return `Lệnh này không có trong bài. Hãy thử ${examples[0]}.`;
+      case "empty_input":
+        return `Hãy nhập một lệnh, ví dụ: ${examples[0]}.`;
+      case "unmatched_quote":
+      case "trailing_escape":
+      case "invalid_command_name":
+      case "invalid_character":
+        return "Cú pháp lệnh chưa hợp lệ. Hãy kiểm tra lại hoặc thử một lệnh mẫu.";
+      case "input_too_long":
+      case "too_many_tokens":
+        return "Lệnh quá dài. Hãy thử một lệnh ngắn hơn.";
+      default:
+        return error.code.startsWith("counter.") ||
+          error.code.startsWith("filesystem.")
+          ? error.message
+          : "Không thể chạy lệnh này. Hãy thử lại với một lệnh mẫu.";
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = execute(draft);
     setInvalid(result.status === "failed");
     if (result.status === "failed") {
-      setFeedback(counterErrorMessage(result.error));
+      setFeedback(errorMessage(result.error));
     } else {
       setDraft("");
       setFeedback(result.stdout || "Đã chạy lệnh.");
@@ -67,16 +89,14 @@ export function CommandTerminal({
                 <p className="lab-output lab-error">{result.stderr}</p>
               )}
               {result.status === "failed" && (
-                <p className="lab-error">
-                  Lỗi · {counterErrorMessage(result.error)}
-                </p>
+                <p className="lab-error">Lỗi · {errorMessage(result.error)}</p>
               )}
             </li>
           ))}
         </ol>
       ) : (
         <p className="lab-terminal-empty">
-          Nhập một lệnh để quan sát bộ đếm thay đổi.
+          Nhập một lệnh hoặc chọn lệnh mẫu bên dưới.
         </p>
       )}
       <form className="lab-command-form" onSubmit={submit}>
@@ -95,7 +115,7 @@ export function CommandTerminal({
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? "lab-command-status" : undefined}
             maxLength={8192}
-            placeholder="Ví dụ: add 2 3…"
+            placeholder={`Ví dụ: ${examples[0]}…`}
           />
           <button type="submit" className="lab-run">
             <CornerDownLeft size={16} aria-hidden="true" /> Chạy

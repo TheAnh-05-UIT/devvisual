@@ -18,6 +18,7 @@ const learningPaths = [
     icon: TerminalSquare,
     color: "amber",
     level: "Nền tảng",
+    lessonPath: "/workspace/linux-paths",
   },
   {
     title: "Git & Kiểm soát phiên bản",
@@ -212,8 +213,10 @@ export function ApplicationShell() {
             </p>
           </div>
           <div className="path-grid">
-            {learningPaths.map(
-              ({ title, description, icon: Icon, color, level }, index) => (
+            {learningPaths.map((path, index) => {
+              const { title, description, icon: Icon, color, level } = path;
+              const lessonPath = "lessonPath" in path ? path.lessonPath : null;
+              return (
                 <article className="path-card" key={title}>
                   <div className="path-card-top">
                     <span className={`path-icon path-icon-${color}`}>
@@ -222,9 +225,11 @@ export function ApplicationShell() {
                     <span
                       className={`path-level path-level-${level === "Nền tảng" ? "available" : "planned"}`}
                     >
-                      {level === "Nền tảng"
-                        ? "ĐANG ĐƯỢC PHÁT TRIỂN"
-                        : "DỰ KIẾN"}
+                      {lessonPath
+                        ? "CÓ BÀI THỰC HÀNH"
+                        : level === "Nền tảng"
+                          ? "ĐANG ĐƯỢC PHÁT TRIỂN"
+                          : "DỰ KIẾN"}
                     </span>
                   </div>
                   <p className="path-index">
@@ -233,14 +238,20 @@ export function ApplicationShell() {
                   <h3>{title}</h3>
                   <p className="path-description">{description}</p>
                   <div className="path-card-footer">
-                    <span>{level}</span>
+                    {lessonPath ? (
+                      <a className="path-lesson-link" href={lessonPath}>
+                        Bắt đầu học Linux
+                      </a>
+                    ) : (
+                      <span>{level}</span>
+                    )}
                     <span className="path-arrow" aria-hidden="true">
                       ↗
                     </span>
                   </div>
                 </article>
-              ),
-            )}
+              );
+            })}
           </div>
         </section>
 

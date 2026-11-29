@@ -101,24 +101,3 @@ export function readCounterStep(event: SimulationEvent): CounterStep | null {
     ? { amount, value }
     : null;
 }
-
-export function counterErrorMessage(error: { code: string; message: string }) {
-  switch (error.code) {
-    case "unknown_command":
-      return "Lệnh này không có trong bài. Hãy thử add hoặc show.";
-    case "empty_input":
-      return "Hãy nhập một lệnh, ví dụ: add 2 3.";
-    case "unmatched_quote":
-    case "trailing_escape":
-    case "invalid_command_name":
-    case "invalid_character":
-      return "Cú pháp lệnh chưa hợp lệ. Hãy kiểm tra lại hoặc thử một lệnh mẫu.";
-    case "input_too_long":
-    case "too_many_tokens":
-      return "Lệnh quá dài. Hãy thử một lệnh ngắn hơn.";
-    default:
-      return error.code.startsWith("counter.")
-        ? error.message
-        : "Không thể chạy lệnh này. Hãy thử lại với một lệnh mẫu.";
-  }
-}

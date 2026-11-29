@@ -484,6 +484,16 @@ a:focus-visible {
   font-size: 0.875rem;
   line-height: 1.65;
 }
+
+.path-lesson-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: #29654f;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .path-card-footer {
   display: flex;
   justify-content: space-between;
