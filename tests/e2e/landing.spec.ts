@@ -19,7 +19,7 @@ test("renders the DevVisual learning platform landing page", async ({
     name: "Chọn điều bạn muốn hiểu",
   });
   await expect(learningPaths.getByText("DỰ KIẾN")).toHaveCount(6);
-  await expect(learningPaths.getByText("ĐANG ĐƯỢC PHÁT TRIỂN")).toHaveCount(1);
+  await expect(learningPaths.getByText("ĐANG ĐƯỢC PHÁT TRIỂN")).toHaveCount(0);
   await expect(
     learningPaths.getByRole("link", { name: "Bắt đầu học Linux" }),
   ).toHaveAttribute("href", "/workspace/linux-paths");
@@ -29,6 +29,9 @@ test("renders the DevVisual learning platform landing page", async ({
   await expect(
     learningPaths.getByRole("link", { name: "Bắt đầu học Docker" }),
   ).toHaveAttribute("href", "/workspace/docker-lifecycle");
+  await expect(
+    learningPaths.getByRole("link", { name: "Bắt đầu học mạng" }),
+  ).toHaveAttribute("href", "/workspace/network-request");
 });
 
 test("keeps learning cards readable on a narrow viewport", async ({ page }) => {

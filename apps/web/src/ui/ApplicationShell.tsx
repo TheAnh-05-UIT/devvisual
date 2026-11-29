@@ -46,6 +46,8 @@ const learningPaths = [
     icon: Network,
     color: "violet",
     level: "Nền tảng",
+    lessonPath: "/workspace/network-request",
+    lessonAction: "Bắt đầu học mạng",
   },
   {
     title: "Kubernetes",
