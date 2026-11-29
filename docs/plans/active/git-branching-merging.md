@@ -1,6 +1,6 @@
 # G008 — Git Branching and Merging
 
-Status: In Review on `feat/g008-git-branching-merging`, based on green `main` at `f536431`. Local acceptance passed. Git integration and remote CI are pending.
+Status: Completed. G008 is integrated into green `main` at `d75ffbf`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use the DevVisual simulator, technical content, visualization, security, and Git
 - [x] Observe failing tests before implementation.
 - [x] Pass domain and Chromium checks.
 - [x] Resolve independent review and pass pinned verification.
-- [ ] Integrate and verify PR and post-merge CI.
+- [x] Integrate and verify PR and post-merge CI.
 
 ## Discoveries and blockers
 
@@ -65,3 +65,4 @@ Direct screen-reader speech verification remains outstanding. Use keyboard, nati
 - `pnpm verify` exited 0 on Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Python 3.14.4. The verified working-tree SHA-256 before this evidence update was `20071d60f00d68e323415684c99b58bafa24abbc5cf4b8882be462dff7d00605`. Lockfile and whitespace checks, formatting, linting, type checks and builds passed. Results were 43 simulation-core, 63 web (18 virtual Git tests), 2 API, 11 Chromium and 3 verifier tests. The existing Starlette test-client deprecation warning remains.
 - Chromium verified conflict resolution and keyboard playback with reduced motion at 320 CSS pixels. Visual inspection covered the unresolved state, file markers and parent rows at 320 and 1,440 pixels. Direct screen-reader speech remains unverified.
 - Proposed batches are `docs(engineering): record g007 integration evidence` with `Goal: G007` (one file) and `feat(git): teach branching and merge resolution` with `Goal: G008` (eight files). Both messages passed the local commit check. Exact paths, messages and Git blob hashes are recorded in ignored `test-results/g008-prestage.json`.
+- The exact approved batches were committed as `f4fa9d0` and `6236a59` using the configured hook. [PR #7](https://github.com/TheAnh-05-UIT/devvisual/pull/7) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46218537456) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46218537462). The rebase preserved both commit trees and messages. [Application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46218672067) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46218672011) passed on `main` at `d75ffbfd39ddd06befa163c55861329ca3ccd340`.
