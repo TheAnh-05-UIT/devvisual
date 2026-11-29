@@ -20,13 +20,17 @@ import { CommandTerminal, type CommandRun } from "./CommandTerminal";
 import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
 import { FilesystemStateView } from "./FilesystemStateView";
-import { GitRepositoryStateView } from "./GitRepositoryStateView";
+import {
+  GitBranchStateView,
+  GitRepositoryStateView,
+} from "./GitRepositoryStateView";
 import { PermissionStateView, ProcessStateView } from "./LinuxSystemStateView";
 import {
   applyGitEvent,
   headCommit,
   initialGitRepository,
   runGitCommand,
+  type GitLesson,
   type GitRepository,
 } from "./git-repository/git-repository";
 import {
@@ -165,6 +169,28 @@ const LESSONS = [
     takeaway:
       "git add đưa nội dung tại thời điểm chạy vào index. Commit chụp lại index. Dùng git add lại để cập nhật index sau khi sửa. Nội dung tệp đang sửa vẫn giữ nguyên.",
   },
+  {
+    id: "git-branches",
+    domain: "git",
+    title: "Nhánh và hợp nhất",
+    description:
+      "Theo dõi mỗi nhánh trỏ đến commit nào và xử lý hai thay đổi đụng nhau.",
+    examples: [
+      "git branch topic",
+      "git switch topic",
+      "git merge topic",
+      "git status --short",
+    ],
+    steps: [
+      "Chạy git branch topic. Hai nhánh cùng trỏ đến c01. Bản làm việc chưa đổi vì HEAD vẫn chọn main.",
+      'Chạy git switch topic, edit README.md "Bản topic", git add README.md và git commit -m "Sửa trên topic".',
+      'Chạy git switch main, edit README.md "Bản main", git add README.md và git commit -m "Sửa trên main". Bài này yêu cầu thư mục làm việc và index sạch trước khi chuyển sang nhánh khác hoặc hợp nhất.',
+      "Chạy git merge topic. HEAD giữ nguyên và bảng đánh dấu tệp chưa hợp nhất. git status --short hiển thị UU khi hai nhánh cùng sửa tệp theo cách khác nhau.",
+      'Dùng edit README.md "Bản kết hợp" để thay đoạn có dấu xung đột. Chạy git add README.md và git commit -m "Hợp nhất topic". So sánh hai cha của commit và lùi một bước để xem HEAD cũ.',
+    ],
+    takeaway:
+      "Nếu topic đi trước và lịch sử của nó chứa commit mà main đang trỏ đến, git merge topic chỉ dịch con trỏ main về phía trước (fast-forward). Khi hai nhánh đã rẽ, Git so sánh thay đổi với tổ tiên chung. Bài này chỉ mô phỏng tệp một dòng.",
+  },
 ] as const;
 
 const LESSON_TOPICS = {
@@ -294,25 +320,54 @@ const processModel: SessionModel<LinuxSystem> = {
   View: ProcessStateView,
 };
 
+function gitExecution(
+  lesson: GitLesson,
+): SessionModel<GitRepository>["execute"] {
+  return (state, command, number) => {
+    return runGitCommand(
+      state,
+      command,
+      {
+        executionId: `git-${number}`,
+        occurredAt: "2000-01-01T00:00:00.000Z",
+      },
+      lesson,
+    );
+  };
+}
+
 const gitModel: SessionModel<GitRepository> = {
-  execute(state, command, number) {
-    return runGitCommand(state, command, {
-      executionId: `git-${number}`,
-      occurredAt: "2000-01-01T00:00:00.000Z",
-    });
-  },
+  execute: gitExecution("staging"),
   project(state, event) {
     let caption = event.type;
-    const { id, path } = event.payload;
+    const { id, path, branch } = event.payload;
     if (event.type === "git.worktree.edited") caption = `Sửa ${String(path)}`;
     if (event.type === "git.index.updated")
       caption = `Đưa ${String(path)} vào index`;
     if (event.type === "git.commit.created")
       caption = `Tạo commit ${String(id)}`;
+    if (event.type === "git.branch.created")
+      caption = `Tạo nhánh ${String(branch)}`;
+    if (event.type === "git.branch.switched")
+      caption = `Chuyển sang ${String(branch)}`;
+    if (event.type === "git.merge.fastforwarded")
+      caption = `Fast-forward tới ${String(id)}`;
+    if (event.type === "git.merge.committed")
+      caption = `Tạo commit hợp nhất ${String(id)}`;
+    if (event.type === "git.merge.conflicted")
+      caption = `Xung đột khi hợp nhất ${String(branch)}`;
     return { state: applyGitEvent(state, event), caption };
   },
   summarize: (state) => `HEAD ở ${headCommit(state).id}`,
   View: GitRepositoryStateView,
+};
+
+const gitBranchModel: SessionModel<GitRepository> = {
+  ...gitModel,
+  execute: gitExecution("branching"),
+  summarize: (state) =>
+    `HEAD ở ${state.currentBranch}, commit ${headCommit(state).id}`,
+  View: GitBranchStateView,
 };
 
 function createFrames<State>(
@@ -509,8 +564,9 @@ export function LessonWorkspace() {
   const [systemRuns, setSystemRuns] = useState<
     Partial<Record<string, readonly RecordedRun<LinuxSystem>[]>>
   >({});
-  const [gitRuns, setGitRuns] =
-    useState<readonly RecordedRun<GitRepository>[]>(EMPTY_RUNS);
+  const [gitRuns, setGitRuns] = useState<
+    Partial<Record<string, readonly RecordedRun<GitRepository>[]>>
+  >({});
   const lesson =
     LESSONS.find(({ id }) => id === lessonId) ?? (lessonId ? null : LESSONS[0]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -628,10 +684,12 @@ export function LessonWorkspace() {
             <WorkspaceSession
               key={lesson.id}
               lesson={lesson}
-              model={gitModel}
+              model={lesson.id === "git-branches" ? gitBranchModel : gitModel}
               initialState={initialGitRepository}
-              runs={gitRuns}
-              onRunsChange={setGitRuns}
+              runs={gitRuns[lesson.id] ?? EMPTY_RUNS}
+              onRunsChange={(runs) =>
+                setGitRuns((history) => ({ ...history, [lesson.id]: runs }))
+              }
             />
           )}
         </main>

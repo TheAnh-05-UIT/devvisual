@@ -459,6 +459,15 @@
   width: 25%;
 }
 
+.lab-git-conflict th:nth-child(2) {
+  width: 36%;
+}
+
+.lab-git-conflict th:last-child,
+.lab-git-conflict td:last-child {
+  width: 21%;
+}
+
 .lab-git-file-content {
   white-space: pre-wrap;
 }
