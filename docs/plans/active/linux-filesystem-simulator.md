@@ -1,6 +1,6 @@
 # G005 — Linux Filesystem Simulator
 
-Status: In Review on `feat/g005-linux-filesystem`, based on green `main` at `59681a5`.
+Status: Completed. G005 is integrated into green `main` at `e75ff37`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use the DevVisual simulator, technical-content, architecture, security, visualiz
 - [x] Observe failing domain and browser tests before implementation.
 - [x] Verify domain and workspace behavior and address independent findings.
 - [x] Verify the pinned toolchain and prepare the atomic commit review.
-- [ ] Integrate the separately reviewed documentation and feature commits and verify remote checks.
+- [x] Integrate the separately reviewed documentation and feature commits and verify remote checks.
 
 ## Discoveries and blockers
 
@@ -85,4 +85,4 @@ Pinned `pnpm verify` passed with Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Pyth
 
 Independent technical and browser review confirmed the final-dot and trailing-slash cases, replay with an unchanged live state, and the browser accessibility fixes. Chromium renders were inspected at 1,440 and 320 px. Direct screen-reader speech verification remains outstanding. The model runs locally on virtual state with no host or network access from learner commands.
 
-The documentation batch contains the goal registry, product roadmap, and G004 closeout. The G005 feature batch contains the workspace changes, simulator, tests, and this plan. The final index review, commit hooks, and remote checks are pending Git integration.
+The three-file documentation commit (`0adc365`) preserved G004 completion evidence and reordered the roadmap. The 14-file simulator commit (`80a0991`) added the feature. Both staged inventories matched their reviewed blobs and both commits passed the configured hook. [PR #4](https://github.com/TheAnh-05-UIT/devvisual/pull/4) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46209021274) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46209021297). The rebase preserved each commit tree and message, and both [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46209196903) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46209196906) passed on the resulting main revision `e75ff37825d6aeaf4c0541dd28cbf807458db2a1`.
