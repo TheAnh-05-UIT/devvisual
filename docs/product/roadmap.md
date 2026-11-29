@@ -10,10 +10,20 @@ This roadmap distinguishes an implemented engineering foundation from product wo
 - Minimal TypeScript simulation contracts independent of React and browser APIs.
 - Local format, lint, type, unit, API and end-to-end checks.
 
-## Planned
+## Integrated learning foundation
 
-1. Design the first bounded Git simulation, define its supported command surface against current Git documentation, and record state transitions and events.
-2. Build a lesson workspace from independently accessible terminal, explanation, visualization, and timeline components that consume simulation results.
-3. Add one technically reviewed learning path and validate its language and accessibility with learners.
-4. Evaluate persistence, authentication, and progress only after product requirements and a data and privacy review establish a need.
-5. Design real-execution environments as an independently threat-modeled subsystem. They are excluded from the simulation engine and current APIs.
+- G003 provides a deterministic command runtime with typed state transitions and ordered events.
+- G004 provides a Vietnamese lesson workspace with command input, explanations, state visualization, and playback. Direct screen-reader speech verification is still outstanding.
+
+## Approved sequence
+
+1. **G005 — Linux Filesystem Simulator.** Deliver the first technically reviewed learning path for virtual files, directories, and paths.
+2. **G006 — Linux Permissions and Processes.** Extend the Linux learning path with permission and process models.
+3. **G007 — Git Simulator.** Teach the working tree, index, and commits using a bounded command set.
+4. **G008 — Git Branching and Merging.** Visualize branches, merge outcomes, and conflicts.
+5. **G009 — Docker Simulator.** Teach images and the container lifecycle using simulated state.
+6. **G010 — Container Networking and Storage.** Extend the container model with networking and storage.
+7. **G011 — Networking Simulator.** Visualize protocol behavior in bounded scenarios.
+8. **G012 — Production Release.** Verify release readiness and publish through the approved release process.
+
+Evaluate persistence, authentication, and progress after requirements and a data and privacy review establish a need. Any real-execution environment requires a separate threat model and approval.
