@@ -7,16 +7,33 @@ import {
   Layers2,
   RotateCcw,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import type { SimulationEvent } from "@devvisual/simulation-core";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import { Link, useParams } from "react-router-dom";
 import { CommandTerminal, type CommandRun } from "./CommandTerminal";
 import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
+import { FilesystemStateView } from "./FilesystemStateView";
+import {
+  initialFilesystem,
+  type FilesystemState,
+} from "./linux-filesystem/filesystem";
+import {
+  applyFilesystemEvent,
+  runFilesystemCommand,
+} from "./linux-filesystem/linux-commands";
 import "./workspace.css";
 
 const LESSONS = [
   {
     id: "command-state",
+    domain: "counter",
     title: "Lệnh và trạng thái",
     description: "Quan sát cách một lệnh làm thay đổi giá trị của bộ đếm.",
     initialValue: 0,
@@ -31,6 +48,7 @@ const LESSONS = [
   },
   {
     id: "event-playback",
+    domain: "counter",
     title: "Sự kiện và phát lại",
     description:
       "Lùi về một bước trước để hiểu trạng thái hiện tại hình thành như thế nào.",
@@ -44,19 +62,134 @@ const LESSONS = [
     takeaway:
       "Phát lại chỉ thay đổi bước đang xem. Lệnh mới vẫn dùng giá trị mới nhất của phiên.",
   },
+  {
+    id: "linux-paths",
+    domain: "linux",
+    title: "Đường dẫn và vị trí",
+    description:
+      "Đọc cây thư mục ảo và định vị bằng đường dẫn tuyệt đối hoặc tương đối.",
+    examples: ["pwd", "ls -A", "cd projects"],
+    steps: [
+      "Chạy pwd để biết thư mục hiện tại. Đường dẫn bắt đầu bằng / được tính từ thư mục gốc.",
+      "Dùng ls để xem nội dung, rồi thử ls -A để thấy cả tên bắt đầu bằng dấu chấm.",
+      "Chạy cd projects, rồi cd .. để quay về thư mục cha. Xem sự kiện đổi vị trí trong dòng thời gian.",
+    ],
+    takeaway:
+      "Một đường dẫn tương đối bắt đầu từ thư mục hiện tại. Cây mô phỏng chỉ chứa tệp thường và thư mục ảo.",
+  },
+  {
+    id: "linux-files",
+    domain: "linux",
+    title: "Tệp và thư mục",
+    description:
+      "Tạo thư mục, sao chép tệp và quan sát từng thay đổi trong cây.",
+    examples: [
+      "mkdir -p work/day",
+      "cp README.txt work/day/note.txt",
+      "cat work/day/note.txt",
+    ],
+    steps: [
+      "Chạy mkdir -p work/day, rồi phát lại để quan sát thứ tự tạo các thư mục cha.",
+      "Dùng cp README.txt work/day/note.txt để sao chép tệp mẫu. Dùng cat work/day/note.txt để đọc nó.",
+      "Thử rmdir work/day khi thư mục còn tệp. Dùng rm work/day/note.txt rồi chạy lại rmdir work/day.",
+      "Thử touch work/draft.txt để tạo tệp trống và mv work/draft.txt work/archive.txt để đổi tên.",
+    ],
+    takeaway:
+      "rm xử lý tệp thường và rmdir chỉ xóa thư mục rỗng. Bài học giới hạn số mục và không mô phỏng quyền truy cập, liên kết hay thao tác đệ quy.",
+  },
 ] as const;
 
 type Lesson = (typeof LESSONS)[number];
-type RecordedRun = CommandRun & Readonly<{ before: number }>;
-const EMPTY_RUNS: readonly RecordedRun[] = [];
+type RecordedRun<State> = CommandRun<State> & Readonly<{ before: State }>;
+type StateFrame<State> = PlaybackFrame & Readonly<{ state: State }>;
+type SessionModel<State> = Readonly<{
+  execute: (
+    state: State,
+    command: string,
+    number: number,
+  ) => CommandRun<State>["result"];
+  project: (
+    state: State,
+    event: SimulationEvent,
+  ) => { state: State; caption: string };
+  summarize: (state: State) => string;
+  View: ComponentType<{ state: State }>;
+}>;
+const EMPTY_RUNS: readonly never[] = [];
 const HISTORY_LIMIT = 20;
 const STEP_DURATION_MS = 550;
 
-function createFrames(runs: readonly RecordedRun[], initialValue: number) {
-  const frames: PlaybackFrame[] = [
+function CounterStateView({ state }: { state: number }) {
+  return (
+    <div className="lab-state-view">
+      <p>Giá trị bộ đếm</p>
+      <strong>{state}</strong>
+      <meter
+        min={0}
+        max={99}
+        value={state}
+        aria-label="Giá trị trên thang 0 đến 99"
+      />
+      <div className="lab-state-scale" aria-hidden="true">
+        <span>0 · Tối thiểu</span>
+        <span>99 · Tối đa</span>
+      </div>
+    </div>
+  );
+}
+
+const counterModel: SessionModel<number> = {
+  execute(state, command, number) {
+    const result = runCounterCommand(state, command, number);
+    return { ...result, nextState: result.nextState.value };
+  },
+  project(state, event) {
+    const step = readCounterStep(event);
+    return step
+      ? { state: step.value, caption: `Cộng ${step.amount}` }
+      : { state, caption: event.type };
+  },
+  summarize: (state) => `Giá trị ${state}`,
+  View: CounterStateView,
+};
+
+const FILESYSTEM_EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
+  "filesystem.cwd.changed": "Đổi thư mục hiện tại",
+  "filesystem.directory.created": "Tạo thư mục",
+  "filesystem.file.created": "Tạo tệp",
+  "filesystem.entry.touched": "Cập nhật thời gian sửa đổi",
+  "filesystem.file.copied": "Sao chép tệp",
+  "filesystem.entry.moved": "Di chuyển mục",
+  "filesystem.entry.removed": "Xóa mục",
+};
+
+const filesystemModel: SessionModel<FilesystemState> = {
+  execute(state, command, number) {
+    return runFilesystemCommand(state, command, {
+      executionId: `filesystem-${number}`,
+      occurredAt: new Date(Date.UTC(2000, 0, 1) + number * 1000).toISOString(),
+    });
+  },
+  project(state, event) {
+    return {
+      state: applyFilesystemEvent(state, event),
+      caption: `${FILESYSTEM_EVENT_LABELS[event.type] ?? event.type} · ${String(event.payload.path)}`,
+    };
+  },
+  summarize: ({ cwd, entries }) =>
+    `Thư mục ${cwd}. ${Object.keys(entries).length} mục`,
+  View: FilesystemStateView,
+};
+
+function createFrames<State>(
+  runs: readonly RecordedRun<State>[],
+  initialState: State,
+  model: SessionModel<State>,
+) {
+  const frames: StateFrame<State>[] = [
     {
       id: "initial",
-      value: runs[0]?.before ?? initialValue,
+      state: runs[0]?.before ?? initialState,
       caption:
         runs[0] && runs[0].number > 1
           ? "Đầu lịch sử lưu lại"
@@ -64,44 +197,50 @@ function createFrames(runs: readonly RecordedRun[], initialValue: number) {
       detail: "Ảnh chụp trước lệnh đầu tiên trong dòng này",
     },
   ];
-  for (const { number, result } of runs) {
+  for (const { number, result, before } of runs) {
     if (!result.events.length) {
       frames.push({
         id: String(number),
-        value: result.nextState.value,
-        caption:
-          result.status === "failed" ? "Lệnh thất bại" : "Đọc trạng thái",
+        state: result.nextState,
+        caption: result.status === "failed" ? "Lệnh thất bại" : "Lệnh hoàn tất",
         detail: `Lệnh ${number} · Không có sự kiện thay đổi`,
       });
     }
+    let state = before;
     for (const event of result.events) {
-      const step = readCounterStep(event);
-      if (step) {
-        frames.push({
-          id: event.id,
-          value: step.value,
-          caption: `Cộng ${step.amount}`,
-          detail: `Lệnh ${number} · Sự kiện ${event.sequence}`,
-        });
-      }
+      const projected = model.project(state, event);
+      state = projected.state;
+      frames.push({
+        id: event.id,
+        state,
+        caption: projected.caption,
+        detail: `Lệnh ${number} · Sự kiện ${event.sequence}`,
+      });
     }
   }
   return frames;
 }
 
-function WorkspaceSession({
+function WorkspaceSession<State>({
   lesson,
+  initialState,
+  model,
   runs,
   onRunsChange,
 }: {
   lesson: Lesson;
-  runs: readonly RecordedRun[];
-  onRunsChange: (runs: readonly RecordedRun[]) => void;
+  initialState: State;
+  model: SessionModel<State>;
+  runs: readonly RecordedRun<State>[];
+  onRunsChange: (runs: readonly RecordedRun<State>[]) => void;
 }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [resetCount, setResetCount] = useState(0);
-  const frames = createFrames(runs, lesson.initialValue);
+  const frames = useMemo(
+    () => createFrames(runs, initialState, model),
+    [runs, initialState, model],
+  );
   const lastIndex = frames.length - 1;
   const frameIndex = cursor ?? lastIndex;
   const frame = frames[frameIndex]!;
@@ -116,11 +255,11 @@ function WorkspaceSession({
     return () => window.clearTimeout(timer);
   }, [playing, frameIndex, lastIndex]);
 
-  function execute(command: string): CommandRun["result"] {
+  function execute(command: string): CommandRun<State>["result"] {
     const previous = runs.at(-1);
     const number = (previous?.number ?? 0) + 1;
-    const before = previous?.result.nextState.value ?? lesson.initialValue;
-    const result = runCounterCommand(before, command, number);
+    const before = previous?.result.nextState ?? initialState;
+    const result = model.execute(before, command, number);
     const displayCommand =
       command.length > 160 ? command.slice(0, 160) + "…" : command;
     onRunsChange([
@@ -148,7 +287,8 @@ function WorkspaceSession({
   }
 
   function resetSession() {
-    if (!window.confirm("Đặt lại bộ đếm và xóa lịch sử của bài này?")) return;
+    if (!window.confirm("Đặt lại trạng thái và xóa lịch sử của bài này?"))
+      return;
     onRunsChange(EMPTY_RUNS);
     setPlaying(false);
     setCursor(null);
@@ -173,20 +313,7 @@ function WorkspaceSession({
               {frameIndex === lastIndex ? "Mới nhất" : "Đang xem lại"}
             </span>
           </header>
-          <div className="lab-state-view">
-            <p>Giá trị bộ đếm</p>
-            <strong>{frame.value}</strong>
-            <meter
-              min={0}
-              max={99}
-              value={frame.value}
-              aria-label="Giá trị trên thang 0 đến 99"
-            />
-            <div className="lab-state-scale" aria-hidden="true">
-              <span>0 · Tối thiểu</span>
-              <span>99 · Tối đa</span>
-            </div>
-          </div>
+          <model.View state={frame.state} />
           <div className="lab-state-caption">
             <span>{frame.caption}</span>
             <small>{frame.detail}</small>
@@ -198,7 +325,7 @@ function WorkspaceSession({
           playing={playing}
           announcement={
             cursor !== null && !playing
-              ? `Bước ${frameIndex}. Giá trị ${frame.value}. ${frame.caption}.`
+              ? `Bước ${frameIndex}. ${model.summarize(frame.state)}. ${frame.caption}.`
               : ""
           }
           onSeek={seek}
@@ -239,8 +366,11 @@ function WorkspaceSession({
 
 export function LessonWorkspace() {
   const { lessonId } = useParams();
-  const [lessonRuns, setLessonRuns] = useState<
-    Partial<Record<Lesson["id"], readonly RecordedRun[]>>
+  const [counterRuns, setCounterRuns] = useState<
+    Partial<Record<string, readonly RecordedRun<number>[]>>
+  >({});
+  const [filesystemRuns, setFilesystemRuns] = useState<
+    Partial<Record<string, readonly RecordedRun<FilesystemState>[]>>
   >({});
   const lesson =
     LESSONS.find(({ id }) => id === lessonId) ?? (lessonId ? null : LESSONS[0]);
@@ -301,7 +431,13 @@ export function LessonWorkspace() {
         </nav>
         <main id="main-content" className="lab-main" tabIndex={-1}>
           <header className="lab-intro">
-            {lesson && <p className="lab-topic">Thực hành bộ đếm</p>}
+            {lesson && (
+              <p className="lab-topic">
+                {lesson.domain === "linux"
+                  ? "Linux · Hệ thống tệp"
+                  : "Thực hành bộ đếm"}
+              </p>
+            )}
             <h1 ref={heading} tabIndex={-1}>
               {lesson?.title ?? "Không tìm thấy bài học"}
             </h1>
@@ -310,13 +446,30 @@ export function LessonWorkspace() {
                 "Chọn một bài trong danh sách để bắt đầu thực hành."}
             </p>
           </header>
-          {lesson && (
+          {lesson?.domain === "counter" && (
             <WorkspaceSession
               key={lesson.id}
               lesson={lesson}
-              runs={lessonRuns[lesson.id] ?? EMPTY_RUNS}
+              model={counterModel}
+              initialState={lesson.initialValue}
+              runs={counterRuns[lesson.id] ?? EMPTY_RUNS}
               onRunsChange={(runs) =>
-                setLessonRuns((history) => ({ ...history, [lesson.id]: runs }))
+                setCounterRuns((history) => ({ ...history, [lesson.id]: runs }))
+              }
+            />
+          )}
+          {lesson?.domain === "linux" && (
+            <WorkspaceSession
+              key={lesson.id}
+              lesson={lesson}
+              model={filesystemModel}
+              initialState={initialFilesystem}
+              runs={filesystemRuns[lesson.id] ?? EMPTY_RUNS}
+              onRunsChange={(runs) =>
+                setFilesystemRuns((history) => ({
+                  ...history,
+                  [lesson.id]: runs,
+                }))
               }
             />
           )}

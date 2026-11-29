@@ -10,7 +10,6 @@ import { useEffect, useRef } from "react";
 
 export type PlaybackFrame = Readonly<{
   id: string;
-  value: number;
   caption: string;
   detail: string;
 }>;
