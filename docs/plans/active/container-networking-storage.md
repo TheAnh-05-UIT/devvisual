@@ -1,6 +1,6 @@
 # G010 — Container Networking and Storage
 
-Status: In Review on `feat/g010-container-networking-storage`, based on green `main` at `f04c22a`. Local acceptance passed. Git integration and remote CI are pending.
+Status: Completed. G010 is integrated into green `main` at `d6da55d`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use DevVisual container, simulator, technical content, security, visualization, 
 - [x] Observe failing tests before implementation.
 - [x] Pass domain and Chromium checks.
 - [x] Complete independent review and pinned verification.
-- [ ] Integrate and verify PR and post-merge CI.
+- [x] Integrate and verify PR and post-merge CI.
 
 ## Discoveries and blockers
 
@@ -65,3 +65,4 @@ Actual screen-reader speech verification remains outstanding. Record Chromium ac
 - Pinned `pnpm verify` exited 0 on Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Python 3.14.4. The worktree SHA-256 before this evidence update was `e6e149cc3c76656d9341bd9de4978042d391a9c80b554db0d99b9eeee7a1b704`. Formatting, lint, type, lockfile, whitespace, and production build checks passed, along with 43 simulation-core, 91 web (14 G010 domain), 2 API, 14 Chromium, and 3 verifier tests. The existing Starlette test-client warning remains.
 - Chromium verified keyboard replay and reduced motion at 320 CSS pixels, and the resource tables were visually inspected at 320 and 1,440 pixels. Direct screen-reader speech remains unverified.
 - Proposed batches are `docs(engineering): record g009 integration evidence` with `Goal: G009` (one file) and `feat(docker): teach networking and volume persistence` with `Goal: G010` (ten files). Both passed the local commit message check. Exact paths, messages and Git blob hashes are recorded in ignored `test-results/g010-prestage.json`.
+- The exact approved paths and blob hashes passed staged checks and were committed using the configured hook as `beac3fe` and `08a504f`. [PR #9](https://github.com/TheAnh-05-UIT/devvisual/pull/9) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46285152387) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46285152417). Rebase preserved the two commit trees and messages in `ab29bfe` and `d6da55d`. [Application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46285419383) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46285419398) passed on main at `d6da55d025096c7f6665d2b26f8ff25935a2c07c`.
