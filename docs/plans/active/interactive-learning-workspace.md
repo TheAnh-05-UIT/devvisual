@@ -1,6 +1,6 @@
 # G004 — Interactive learning workspace
 
-Status: In Review on `feat/g004-learning-workspace`, based on green `main` at `02ed5b0`.
+Status: Completed. G004 is integrated into green `main` at `59681a5`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Apply the DevVisual visualization, simulator, architecture, security, and Git wo
 - [x] Implement workspace and demo behavior and pass focused browser checks.
 - [x] Inspect the rendered workspace and address independent review findings.
 - [x] Run pinned verification and record the accepted snapshot.
-- [ ] Follow the authorized integration and rebase-merge workflow.
+- [x] Follow the authorized integration and rebase-merge workflow.
 
 ## Discoveries and blockers
 
@@ -64,4 +64,10 @@ Pinned `pnpm verify` exited 0 on Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Pyth
 
 Reviewed rendered Chromium views at 1440 px and 375 px, including the active event in the mobile scroll area. The contrast samples ranged from 5.26:1 to 8.71:1. The sampled workspace buttons were at least 44 CSS px high. Browser tests covered 320 and 375 px widths and an 812 px landscape viewport. The independent reviewer rechecked all four findings and found no remaining material issue in those paths.
 
-Keyboard interaction, accessibility roles, and live-region content were verified in Chromium. Actual screen-reader speech and other browsers were outside this verification. Submitted runs are held in memory and retained across lesson navigation. Draft text and playback position reset on changing lessons. Remote G004 CI and integration require the authorized staged review and PR workflow.
+Keyboard interaction, accessibility roles, and live-region content were verified in Chromium. Screen-reader speech remains an outstanding accessibility check. Other browser engines were outside this verification. Submitted runs are held in memory and retained across lesson navigation. Draft text and playback position reset on changing lessons.
+
+### Remote integration
+
+The staged review confirmed 11 approved paths and exact blob IDs, a passing whitespace check, and a valid `Goal: G004` commit message. The credential-pattern scan had no matches. Commit `a041323` passed its configured hook. [PR #3](https://github.com/TheAnh-05-UIT/devvisual/pull/3) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46203442000) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46203441897) before GitHub reported it had been merged.
+
+The resulting `main` commit `59681a5e588b4f0123fe0cfdcd804926a599c475` has one parent (`02ed5b0`) and the same tree and message as the reviewed feature commit. [Post-merge application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46203553461) reported `DEVVISUAL_VERIFY` PASS on that clean revision, including 43 simulation-core, nine web, two FastAPI, five Chromium, and three verifier tests. [Post-merge commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46203553481) passed under the existing rules.
