@@ -21,11 +21,13 @@ import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
 import { FilesystemStateView } from "./FilesystemStateView";
 import { DockerLifecycleStateView } from "./DockerLifecycleStateView";
+import { DockerResourcesStateView } from "./DockerResourcesStateView";
 import {
   applyDockerEvent,
   DOCKER_LESSON_IMAGE,
   initialDockerState,
   runDockerCommand,
+  type DockerLesson,
   type DockerState,
 } from "./docker-lifecycle/docker-lifecycle";
 import {
@@ -220,6 +222,28 @@ const LESSONS = [
     takeaway:
       "Một image có thể làm mẫu cho nhiều container. Dừng giữ lại container để bạn khởi động lại. Bài này mô phỏng một image, không tải dữ liệu và không tính thời gian chạy sleep.",
   },
+  {
+    id: "docker-resources",
+    domain: "docker",
+    title: "Mạng, cổng và volume",
+    description:
+      "Thử kết nối hai container, quan sát ánh xạ cổng và đọc dữ liệu sau khi thay container.",
+    examples: [
+      "docker network create lab",
+      `docker run -d --name web --network lab -p 127.0.0.1:8080:80 ${DOCKER_LESSON_IMAGE} httpd -f -p 80`,
+      "docker network connect lab client",
+      "docker volume create notes",
+    ],
+    steps: [
+      `Tạo mạng lab và chạy lệnh mẫu tạo web. Tạo client trên bridge mặc định bằng docker run -d --name client ${DOCKER_LESSON_IMAGE} httpd -f -p 80.`,
+      "Thử probe container client web trước và sau docker network connect lab client. Khi cả hai container cùng ở mạng lab, client tìm được web theo tên.",
+      "Thử probe host 8080, rồi docker stop web và thử lại. Cấu hình cổng vẫn còn trong bảng, nhưng ánh xạ chỉ hoạt động khi container đang chạy. Xóa web và dừng rồi xóa client để dọn chỗ cho phần volume.",
+      `Tạo notes bằng docker volume create notes. Chạy docker run -d --name writer --mount type=volume,src=notes,dst=/data ${DOCKER_LESSON_IMAGE} httpd -f -p 80.`,
+      'Dùng note write writer "Chào Docker". Chạy docker stop writer và docker rm writer. Chạy lại lệnh tạo container với tên reader, vẫn gắn notes, rồi dùng note read reader.',
+    ],
+    takeaway:
+      "Cổng công bố và tra tên trên mạng lab là hai đường riêng. Dữ liệu notes thuộc volume và giữ lại trong phiên dù container bị xóa. probe và note là thao tác mô phỏng dành cho bài học.",
+  },
 ] as const;
 
 const LESSON_TOPICS = {
@@ -407,25 +431,48 @@ const DOCKER_EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
   "docker.container.started": "Khởi động container",
   "docker.container.stopped": "Dừng container",
   "docker.container.removed": "Xóa container",
+  "docker.network.created": "Tạo mạng",
+  "docker.network.connected": "Nối vào mạng lab",
+  "docker.volume.created": "Tạo volume",
+  "docker.volume.removed": "Xóa volume",
+  "docker.volume.written": "Ghi dữ liệu volume",
 };
 
+function dockerExecution(
+  lesson: DockerLesson,
+): SessionModel<DockerState>["execute"] {
+  return (state, command, number) =>
+    runDockerCommand(
+      state,
+      command,
+      {
+        executionId: `docker-${number}`,
+        occurredAt: "2000-01-01T00:00:00.000Z",
+      },
+      lesson,
+    );
+}
+
 const dockerModel: SessionModel<DockerState> = {
-  execute(state, command, number) {
-    return runDockerCommand(state, command, {
-      executionId: `docker-${number}`,
-      occurredAt: "2000-01-01T00:00:00.000Z",
-    });
-  },
+  execute: dockerExecution("lifecycle"),
   project(state, event) {
-    const subject = event.payload.name ?? event.payload.image;
+    const { name, image, network, volume } = event.payload;
     return {
       state: applyDockerEvent(state, event),
-      caption: `${DOCKER_EVENT_LABELS[event.type] ?? event.type} · ${String(subject)}`,
+      caption: `${DOCKER_EVENT_LABELS[event.type] ?? event.type} · ${String(name ?? image ?? network ?? volume)}`,
     };
   },
   summarize: ({ images, containers }) =>
     `${images.length} image, ${containers.length} container`,
   View: DockerLifecycleStateView,
+};
+
+const dockerResourcesModel: SessionModel<DockerState> = {
+  ...dockerModel,
+  execute: dockerExecution("resources"),
+  summarize: ({ containers, labNetwork, notesVolume }) =>
+    `${containers.length} container. Mạng lab ${labNetwork ? "đã tạo" : "chưa tạo"}. Volume notes ${notesVolume ? "đã tạo" : "chưa tạo"}`,
+  View: DockerResourcesStateView,
 };
 
 function createFrames<State>(
@@ -625,8 +672,9 @@ export function LessonWorkspace() {
   const [gitRuns, setGitRuns] = useState<
     Partial<Record<string, readonly RecordedRun<GitRepository>[]>>
   >({});
-  const [dockerRuns, setDockerRuns] =
-    useState<readonly RecordedRun<DockerState>[]>(EMPTY_RUNS);
+  const [dockerRuns, setDockerRuns] = useState<
+    Partial<Record<string, readonly RecordedRun<DockerState>[]>>
+  >({});
   const lesson =
     LESSONS.find(({ id }) => id === lessonId) ?? (lessonId ? null : LESSONS[0]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -756,10 +804,16 @@ export function LessonWorkspace() {
             <WorkspaceSession
               key={lesson.id}
               lesson={lesson}
-              model={dockerModel}
+              model={
+                lesson.id === "docker-resources"
+                  ? dockerResourcesModel
+                  : dockerModel
+              }
               initialState={initialDockerState}
-              runs={dockerRuns}
-              onRunsChange={setDockerRuns}
+              runs={dockerRuns[lesson.id] ?? EMPTY_RUNS}
+              onRunsChange={(runs) =>
+                setDockerRuns((history) => ({ ...history, [lesson.id]: runs }))
+              }
             />
           )}
         </main>

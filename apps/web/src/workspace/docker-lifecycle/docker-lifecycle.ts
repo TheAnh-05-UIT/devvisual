@@ -4,112 +4,34 @@ import {
   type CommandHandler,
   type DomainEvent,
   type ExecutionContext,
-  type HandlerOutcome,
 } from "@devvisual/simulation-core";
 
-export const DOCKER_LESSON_IMAGE = "busybox:1.37.0";
+import {
+  activePortOwner,
+  CONTAINER_NAME,
+  DOCKER_LESSON_IMAGE,
+  failed,
+  succeeded,
+  type DockerRunSettings,
+  type DockerState,
+} from "./docker-state";
+import {
+  networkCommand,
+  note,
+  parseResourceRun,
+  probe,
+  volumeCommand,
+} from "./docker-resources";
+
+export {
+  applyDockerEvent,
+  DOCKER_LESSON_IMAGE,
+  initialDockerState,
+} from "./docker-state";
+export type { DockerState } from "./docker-state";
+
 const CONTAINER_LIMIT = 4;
 const CREATION_LIMIT = 99;
-const CONTAINER_NAME = /^[a-z][a-z0-9-]{0,23}$/u;
-type ContainerStatus = "created" | "running" | "exited";
-type LessonContainer = Readonly<{
-  id: string;
-  name: string;
-  image: typeof DOCKER_LESSON_IMAGE;
-  status: ContainerStatus;
-}>;
-export type DockerState = Readonly<{
-  images: readonly (typeof DOCKER_LESSON_IMAGE)[];
-  containers: readonly LessonContainer[];
-  creations: number;
-}>;
-
-export const initialDockerState: DockerState = Object.freeze({
-  images: Object.freeze([]),
-  containers: Object.freeze([]),
-  creations: 0,
-});
-
-export function applyDockerEvent(
-  state: DockerState,
-  { type, payload }: DomainEvent,
-): DockerState {
-  const { id, name, image } = payload;
-  if (type === "docker.image.pulled" && image === DOCKER_LESSON_IMAGE)
-    return Object.freeze({ ...state, images: Object.freeze([image] as const) });
-  if (type === "docker.image.removed" && image === DOCKER_LESSON_IMAGE)
-    return Object.freeze({ ...state, images: initialDockerState.images });
-  if (typeof id !== "string") return state;
-  if (
-    type === "docker.container.created" &&
-    typeof name === "string" &&
-    image === DOCKER_LESSON_IMAGE
-  ) {
-    const container: LessonContainer = Object.freeze({
-      id,
-      name,
-      image,
-      status: "created",
-    });
-    return Object.freeze({
-      ...state,
-      containers: Object.freeze([...state.containers, container]),
-      creations: state.creations + 1,
-    });
-  }
-  if (type === "docker.container.removed")
-    return Object.freeze({
-      ...state,
-      containers: Object.freeze(
-        state.containers.filter((container) => container.id !== id),
-      ),
-    });
-  const status =
-    type === "docker.container.started"
-      ? "running"
-      : type === "docker.container.stopped"
-        ? "exited"
-        : null;
-  if (!status) return state;
-  return Object.freeze({
-    ...state,
-    containers: Object.freeze(
-      state.containers.map((container) =>
-        container.id === id
-          ? Object.freeze({ ...container, status })
-          : container,
-      ),
-    ),
-  });
-}
-
-function succeeded(
-  state: DockerState,
-  stdout: string,
-  events: readonly DomainEvent[] = [],
-): HandlerOutcome<DockerState> {
-  return {
-    status: "succeeded",
-    nextState: events.reduce(applyDockerEvent, state),
-    events,
-    output: { stdout, stderr: "" },
-  };
-}
-
-function failed(
-  state: DockerState,
-  code: string,
-  message: string,
-): HandlerOutcome<DockerState> {
-  return {
-    status: "failed",
-    code: `docker.${code}`,
-    message,
-    nextState: state,
-    events: [],
-    output: { stdout: "", stderr: "" },
-  };
-}
 
 function pullEvents(state: DockerState): DomainEvent[] {
   return state.images.includes(DOCKER_LESSON_IMAGE)
@@ -139,6 +61,15 @@ function runContainer(state: DockerState, args: readonly string[]) {
       `Dùng docker run -d --name demo ${DOCKER_LESSON_IMAGE} sleep 600 với tên từ 1 đến 24 ký tự hợp lệ.`,
     );
   }
+  return launchContainer(state, name, image);
+}
+
+function launchContainer(
+  state: DockerState,
+  name: string,
+  image: string | undefined,
+  settings?: DockerRunSettings,
+) {
   if (image !== DOCKER_LESSON_IMAGE)
     return failed(
       state,
@@ -159,12 +90,29 @@ function runContainer(state: DockerState, args: readonly string[]) {
       "creation_limit",
       `Đã tạo ${CREATION_LIMIT} container. Hãy đặt lại phiên để tiếp tục.`,
     );
+  if (settings?.network === "lab" && !state.labNetwork)
+    return failed(state, "missing_network", "Hãy tạo mạng lab trước.");
+  if (settings?.mountsNotes && !state.notesVolume)
+    return failed(state, "missing_volume", "Hãy tạo volume notes trước.");
+  if (settings?.hostPort && activePortOwner(state, settings.hostPort))
+    return portInUse(state, settings.hostPort);
   const id = `c${String(state.creations + 1).padStart(2, "0")}`;
   return succeeded(state, `${id}\n`, [
     ...pullEvents(state),
-    { type: "docker.container.created", payload: { id, name, image } },
+    {
+      type: "docker.container.created",
+      payload: { id, name, image, ...settings },
+    },
     { type: "docker.container.started", payload: { id, name } },
   ]);
+}
+
+function portInUse(state: DockerState, port: number) {
+  return failed(
+    state,
+    "port_in_use",
+    `Cổng loopback ${port} đã được container khác sử dụng.`,
+  );
 }
 
 function changeContainer(
@@ -201,6 +149,9 @@ function changeContainer(
   const start = command === "start";
   if (start === (container.status === "running"))
     return succeeded(state, `${name}\n`);
+  const port = container.resources?.hostPort;
+  if (start && port && activePortOwner(state, port))
+    return portInUse(state, port);
   return succeeded(state, `${name}\n`, [
     {
       type: start ? "docker.container.started" : "docker.container.stopped",
@@ -294,12 +245,47 @@ const docker: CommandHandler<DockerState> = ({
   }
 };
 
-const registry = createCommandRegistry([{ name: "docker", handler: docker }]);
+const dockerWithResources: CommandHandler<DockerState> = (input) => {
+  const {
+    state,
+    args: [command, ...args],
+  } = input;
+  if (command === "network") return networkCommand(state, args);
+  if (command === "volume") return volumeCommand(state, args);
+  if (command === "run") {
+    const launch = parseResourceRun(args);
+    return launch
+      ? launchContainer(state, launch.name, launch.image, launch.settings)
+      : failed(
+          state,
+          "invalid_arguments",
+          "Dùng dạng docker run trong hướng dẫn. Bài này chỉ hỗ trợ mạng lab, cổng loopback 8080/8081 và volume notes.",
+        );
+  }
+  return docker(input);
+};
+
+const registries = {
+  lifecycle: createCommandRegistry([{ name: "docker", handler: docker }]),
+  resources: createCommandRegistry([
+    { name: "docker", handler: dockerWithResources },
+    { name: "probe", handler: probe },
+    { name: "note", handler: note },
+  ]),
+};
+
+export type DockerLesson = keyof typeof registries;
 
 export function runDockerCommand(
   state: DockerState,
   commandLine: string,
   context: ExecutionContext,
+  lesson: DockerLesson = "lifecycle",
 ) {
-  return executeCommand({ registry, state, commandLine, context });
+  return executeCommand({
+    registry: registries[lesson],
+    state,
+    commandLine,
+    context,
+  });
 }

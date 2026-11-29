@@ -481,6 +481,24 @@
   overflow-wrap: anywhere;
 }
 
+.lab-docker-networks {
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--lab-line);
+  background: #eff4eb;
+  color: var(--lab-muted);
+  font-size: 0.875rem;
+}
+
+.lab-docker-connections th:last-child,
+.lab-docker-connections td:last-child {
+  width: 45%;
+}
+
+.lab-docker-note {
+  white-space: pre-wrap;
+}
+
 .lab-filesystem-cwd {
   display: grid;
   gap: 4px;
