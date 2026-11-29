@@ -454,6 +454,24 @@
   font-size: inherit;
 }
 
+.lab-git-table th:last-child,
+.lab-git-table td:last-child {
+  width: 25%;
+}
+
+.lab-git-file-content {
+  white-space: pre-wrap;
+}
+
+.lab-git-head {
+  margin: 0;
+  padding: 8px 10px;
+  background: #eff4eb;
+  color: var(--lab-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
 .lab-filesystem-cwd {
   display: grid;
   gap: 4px;

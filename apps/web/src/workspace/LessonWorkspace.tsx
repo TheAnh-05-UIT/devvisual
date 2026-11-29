@@ -20,7 +20,15 @@ import { CommandTerminal, type CommandRun } from "./CommandTerminal";
 import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
 import { FilesystemStateView } from "./FilesystemStateView";
+import { GitRepositoryStateView } from "./GitRepositoryStateView";
 import { PermissionStateView, ProcessStateView } from "./LinuxSystemStateView";
+import {
+  applyGitEvent,
+  headCommit,
+  initialGitRepository,
+  runGitCommand,
+  type GitRepository,
+} from "./git-repository/git-repository";
 import {
   initialFilesystem,
   type FilesystemState,
@@ -135,12 +143,35 @@ const LESSONS = [
     takeaway:
       "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Bài này không có bộ xử lý tín hiệu và xóa tiến trình khỏi bảng ngay khi nó kết thúc.",
   },
+  {
+    id: "git-staging",
+    domain: "git",
+    title: "Từ thay đổi đến commit",
+    description:
+      "So sánh nội dung tệp đang sửa, bản đã đưa vào index, và bản trong commit hiện tại (HEAD).",
+    examples: [
+      'edit README.md "Bản đã chọn"',
+      "git add README.md",
+      "git status --short",
+      'git commit -m "Lưu bản đã chọn"',
+      "git log --oneline",
+    ],
+    steps: [
+      'Dùng edit README.md "Bản đã chọn" để sửa tệp trong mô phỏng. Chạy git status --short rồi quan sát chữ M ở cột thứ hai. edit chỉ có trong bài này.',
+      'Chạy git add README.md, rồi edit README.md "Bản mới hơn". Chạy lại git status --short. Hai chữ M cho thấy index khác HEAD và thư mục làm việc khác index.',
+      'Dùng git commit -m "Lưu bản đã chọn". So sánh ba bản của tệp, rồi lùi một bước để xem HEAD trước commit.',
+      "Chạy git log --oneline để xem lịch sử. Ký hiệu c01, c02 là số thứ tự trong bài. Git thật hiển thị một phần mã băm của commit.",
+    ],
+    takeaway:
+      "git add đưa nội dung tại thời điểm chạy vào index. Commit chụp lại index. Dùng git add lại để cập nhật index sau khi sửa. Nội dung tệp đang sửa vẫn giữ nguyên.",
+  },
 ] as const;
 
 const LESSON_TOPICS = {
   counter: "Thực hành bộ đếm",
   linux: "Linux · Hệ thống tệp",
   "linux-system": "Linux · Quyền và tiến trình",
+  git: "Git · Working tree, index và HEAD",
 };
 
 type Lesson = (typeof LESSONS)[number];
@@ -261,6 +292,27 @@ const processModel: SessionModel<LinuxSystem> = {
   ...permissionModel,
   summarize: ({ processes }) => `${processes.length} tiến trình`,
   View: ProcessStateView,
+};
+
+const gitModel: SessionModel<GitRepository> = {
+  execute(state, command, number) {
+    return runGitCommand(state, command, {
+      executionId: `git-${number}`,
+      occurredAt: "2000-01-01T00:00:00.000Z",
+    });
+  },
+  project(state, event) {
+    let caption = event.type;
+    const { id, path } = event.payload;
+    if (event.type === "git.worktree.edited") caption = `Sửa ${String(path)}`;
+    if (event.type === "git.index.updated")
+      caption = `Đưa ${String(path)} vào index`;
+    if (event.type === "git.commit.created")
+      caption = `Tạo commit ${String(id)}`;
+    return { state: applyGitEvent(state, event), caption };
+  },
+  summarize: (state) => `HEAD ở ${headCommit(state).id}`,
+  View: GitRepositoryStateView,
 };
 
 function createFrames<State>(
@@ -457,6 +509,8 @@ export function LessonWorkspace() {
   const [systemRuns, setSystemRuns] = useState<
     Partial<Record<string, readonly RecordedRun<LinuxSystem>[]>>
   >({});
+  const [gitRuns, setGitRuns] =
+    useState<readonly RecordedRun<GitRepository>[]>(EMPTY_RUNS);
   const lesson =
     LESSONS.find(({ id }) => id === lessonId) ?? (lessonId ? null : LESSONS[0]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -568,6 +622,16 @@ export function LessonWorkspace() {
               onRunsChange={(runs) =>
                 setSystemRuns((history) => ({ ...history, [lesson.id]: runs }))
               }
+            />
+          )}
+          {lesson?.domain === "git" && (
+            <WorkspaceSession
+              key={lesson.id}
+              lesson={lesson}
+              model={gitModel}
+              initialState={initialGitRepository}
+              runs={gitRuns}
+              onRunsChange={setGitRuns}
             />
           )}
         </main>
