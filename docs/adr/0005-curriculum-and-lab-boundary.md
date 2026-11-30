@@ -1,6 +1,6 @@
 # ADR 0005 — Keep curriculum separate from simulation sessions
 
-Status — Proposed for G013 review. Decision owner — DevVisual maintainer.
+Status — Accepted and integrated in G013. Decision owner — DevVisual maintainer.
 
 ## Context
 
