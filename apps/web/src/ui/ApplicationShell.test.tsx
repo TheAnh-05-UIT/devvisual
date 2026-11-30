@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ApplicationShell } from "./ApplicationShell";
 
 describe("application shell", () => {
-  it("presents the Vietnamese learning paths as planned content", () => {
+  it("offers the course catalog and preserves direct practice", () => {
     render(<ApplicationShell />);
 
     expect(
@@ -13,7 +13,12 @@ describe("application shell", () => {
     expect(
       screen.getByRole("navigation", { name: "Điều hướng chính" }),
     ).toBeVisible();
-    expect(screen.getAllByText("DỰ KIẾN")).toHaveLength(6);
+    expect(
+      screen.getByRole("link", { name: "Khám phá khóa học" }),
+    ).toHaveAttribute("href", "/courses");
+    expect(
+      screen.getByRole("link", { name: "Thực hành Docker" }),
+    ).toHaveAttribute("href", "/workspace/docker-lifecycle");
     expect(screen.queryByText(/người học/)).not.toBeInTheDocument();
   });
 

@@ -46,8 +46,32 @@
   min-height: 44px;
 }
 
+.lab-topbar .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.lab-topbar .wordmark-icon {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid #bbc7bf;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+.lab-topbar .wordmark-icon > span {
+  color: #d3784f;
+}
+
 .lab-topbar .wordmark-light {
   color: var(--lab-muted);
+  font-weight: 500;
 }
 
 .lab-topbar-title,

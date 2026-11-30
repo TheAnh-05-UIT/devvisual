@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("renders the DevVisual learning platform landing page", async ({
+test("opens the catalog while preserving the standalone Docker lab", async ({
   page,
 }) => {
   const externalRequests: string[] = [];
@@ -12,41 +12,48 @@ test("renders the DevVisual learning platform landing page", async ({
     },
   );
   await page.goto("/");
-
   await expect(page).toHaveTitle(/DevVisual/);
+  await page.getByRole("link", { name: "Khám phá khóa học" }).click();
+  await expect(page).toHaveURL(/\/courses$/u);
+  await expect(page).toHaveTitle("Khóa học | DevVisual");
+
+  const docker = page.getByRole("article", { name: "Docker & Container" });
+  await expect(docker.getByText("Có bài mô phỏng")).toBeVisible();
+  const future = page.getByRole("region", { name: "Dự kiến" });
+  await expect(future.getByRole("link")).toHaveCount(0);
+  await expect(future.getByText("Kubernetes")).toBeVisible();
+
+  await docker.getByRole("link", { name: "Thực hành Docker" }).click();
+  await expect(page).toHaveURL(/\/workspace\/docker-lifecycle$/u);
   await expect(
-    page.getByRole("heading", {
-      name: "Hiểu cách công nghệ vận hành",
-      level: 1,
-    }),
+    page.getByRole("link", { name: "DevVisual, trang chủ" }),
+  ).toHaveCSS("gap", "10px");
+  await page.getByRole("link", { name: "Về lộ trình" }).click();
+  await expect(page).toHaveURL(/\/#lo-trinh$/u);
+  await expect(
+    page.getByRole("heading", { name: "Chọn điều bạn muốn hiểu" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Khám phá lộ trình" }),
-  ).toHaveAttribute("href", "#lo-trinh");
-  const learningPaths = page.getByRole("region", {
-    name: "Chọn điều bạn muốn hiểu",
-  });
-  await expect(learningPaths.getByText("DỰ KIẾN")).toHaveCount(6);
-  await expect(learningPaths.getByText("ĐANG ĐƯỢC PHÁT TRIỂN")).toHaveCount(0);
-  await expect(
-    learningPaths.getByRole("link", { name: "Bắt đầu học Linux" }),
-  ).toHaveAttribute("href", "/workspace/linux-paths");
-  await expect(
-    learningPaths.getByRole("link", { name: "Bắt đầu học Git" }),
-  ).toHaveAttribute("href", "/workspace/git-staging");
-  await expect(
-    learningPaths.getByRole("link", { name: "Bắt đầu học Docker" }),
-  ).toHaveAttribute("href", "/workspace/docker-lifecycle");
-  await expect(
-    learningPaths.getByRole("link", { name: "Bắt đầu học mạng" }),
-  ).toHaveAttribute("href", "/workspace/network-request");
   expect(externalRequests).toEqual([]);
 });
 
-test("keeps learning cards readable on a narrow viewport", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
+test("shows the featured path on mobile with keyboard access", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const topic = page.getByRole("heading", {
+    name: "Docker & Container",
+    level: 2,
+  });
+  const action = page.getByRole("link", { name: "Xem chủ đề Docker" });
+  for (const element of [topic, action]) {
+    await expect(element).toBeVisible();
+    const box = await element.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  }
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Chuyển đến nội dung chính" }),
@@ -54,60 +61,56 @@ test("keeps learning cards readable on a narrow viewport", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("link", { name: "Khám phá lộ trình" }),
+    page.getByRole("link", { name: "Khám phá khóa học" }),
   ).toBeFocused();
-
-  const measured = await page.evaluate(() => {
-    function luminance(color: string) {
-      const rgb = color.match(/\d+/g)?.slice(0, 3).map(Number);
-      if (rgb?.length !== 3) throw new Error(`Expected an RGB color: ${color}`);
-      return rgb.reduce((total, channel, i) => {
-        const value = channel / 255;
-        const linear =
-          value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-        return total + linear * ([0.2126, 0.7152, 0.0722][i] ?? 0);
-      }, 0);
-    }
-
-    const samples = [
-      [".path-level-available", ".path-card"],
-      [".path-level-planned", ".path-card"],
-      [".path-description", ".path-card"],
-      [".path-card-footer > span:first-child", ".path-card"],
-      ['.nav-link[href="#cach-hoc"]', "html"],
-      [".hero-note", "html"],
-      [".section-caption", "html"],
-      [".approach-steps p", "html"],
-    ];
-    const contrast = samples.map(([selector, surface]) => {
-      const sample = document.querySelector(selector);
-      const backgroundSurface = sample?.closest(surface);
-      if (!sample || !backgroundSurface)
-        throw new Error(`Missing contrast sample: ${selector}`);
-      const foreground = luminance(getComputedStyle(sample).color);
-      const background = luminance(
-        getComputedStyle(backgroundSurface).backgroundColor,
-      );
-      return {
-        selector,
-        ratio:
-          (Math.max(foreground, background) + 0.05) /
-          (Math.min(foreground, background) + 0.05),
-      };
-    });
-    return {
-      viewport: innerWidth,
-      contentWidth: document.documentElement.scrollWidth,
-      contrast,
-    };
-  });
-
-  expect(measured.contentWidth).toBeLessThanOrEqual(measured.viewport);
-  for (const { selector, ratio } of measured.contrast) {
-    expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
-  }
-  const contact = await page
-    .getByRole("link", { name: "Liên hệ" })
-    .boundingBox();
-  expect(contact?.height).toBeGreaterThanOrEqual(24);
+  await page.keyboard.press("Tab");
+  await expect(action).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/courses#docker$/u);
+  await expect(
+    page.getByRole("article", { name: "Docker & Container" }),
+  ).toBeFocused();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`reflows the catalog and uses readable ${colorScheme} contrast`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/courses");
+      const docker = page.getByRole("article", { name: "Docker & Container" });
+      await expect(docker).toBeVisible();
+      const result = await docker.evaluate((card) => {
+        function luminance(color: string) {
+          const rgb = color.match(/\d+/g)?.slice(0, 3).map(Number);
+          if (rgb?.length !== 3)
+            throw new Error(`Expected an RGB color: ${color}`);
+          return rgb.reduce((total, channel, i) => {
+            const value = channel / 255;
+            const linear =
+              value <= 0.04045
+                ? value / 12.92
+                : ((value + 0.055) / 1.055) ** 2.4;
+            return total + linear * ([0.2126, 0.7152, 0.0722][i] ?? 0);
+          }, 0);
+        }
+        const surface = luminance(getComputedStyle(card).backgroundColor);
+        const status = card.querySelector(".course-status")!;
+        const foreground = luminance(getComputedStyle(status).color);
+        return {
+          width: document.documentElement.scrollWidth,
+          surface,
+          ratio:
+            (Math.max(foreground, surface) + 0.05) /
+            (Math.min(foreground, surface) + 0.05),
+        };
+      });
+      expect(result.width).toBeLessThanOrEqual(width);
+      expect(result.ratio).toBeGreaterThanOrEqual(4.5);
+      if (colorScheme === "dark") expect(result.surface).toBeLessThan(0.1);
+      else expect(result.surface).toBeGreaterThan(0.9);
+    }
+  });
+}
