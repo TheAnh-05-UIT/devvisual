@@ -12,7 +12,14 @@ export const dockerTopic = {
   outcome: "Theo dõi cách tạo và chạy container từ một image.",
   labPath: "/workspace/docker-lifecycle",
   labAction: "Thực hành Docker",
-} satisfies PracticeTopic;
+} as const satisfies PracticeTopic;
+
+export const courseLabel = {
+  docker: "Docker",
+  linux: "Linux",
+  git: "Git",
+  networking: "mạng máy tính",
+} as const;
 
 export const practiceTopics = [
   dockerTopic,

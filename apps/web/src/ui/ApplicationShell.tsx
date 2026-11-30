@@ -30,7 +30,7 @@ export function ApplicationShell() {
               <Play size={18} aria-hidden="true" /> Container
             </span>
           </div>
-          <a className="learning-link" href="/courses#docker">
+          <a className="learning-link" href="/courses/docker">
             Xem chủ đề Docker <ArrowRight size={18} aria-hidden="true" />
           </a>
         </aside>
