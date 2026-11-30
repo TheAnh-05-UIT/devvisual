@@ -1,6 +1,6 @@
 # G012 — Production release readiness
 
-Status: In Review on `chore/g012-release-readiness`. Public rollout is a no-go on the assessed candidate.
+Status: In Review. The readiness assessment is integrated on main. Public rollout remains NO-GO pending the [security and release gates](g012-security-remediation.md).
 
 ## Objective
 
@@ -31,7 +31,7 @@ Use the DevVisual production-readiness, architecture, container, infrastructure,
 - [x] Complete independent reviews and scoped remediations.
 - [x] Verify builds, local behavior, and isolated image runtime.
 - [x] Record the release decision and its evidence.
-- [ ] Integrate approved changes and verify CI on the resulting main revision.
+- [x] Integrate approved changes and verify CI on the resulting main revision.
 
 ## Discoveries and blockers
 
@@ -39,7 +39,9 @@ Direct screen-reader speech has remained unverified since G004. No public target
 
 The four approved commits were pushed as [PR #11](https://github.com/TheAnh-05-UIT/devvisual/pull/11) at `e2b75d4`. [Container smoke](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46342200723/job/141596219614) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46342200681/job/141596219306) passed. [Application quality](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46342200723/job/141596219387) failed because the Docker resources lesson scrolled horizontally at a 320px viewport on GitHub's Ubuntu Chromium runner. GitHub reported a width of 330px on both attempts.
 
-An isolated Ubuntu Chromium run reproduced the overflow with text enlarged to 125% (350px for a 320px viewport). The oversized elements were the lesson instruction list items containing command examples. The regression test failed on pinned Windows Chromium before the fix (352px for a 320px viewport). Allowing long words to wrap in that list reduced the measured Ubuntu width to 320px. The pinned local production build and both focused Docker resource browser tests passed. The PR remains pending approval of the follow-up commit and fresh results for all three gates.
+An isolated Ubuntu Chromium run reproduced the overflow with text enlarged to 125% (350px for a 320px viewport). The oversized elements were the lesson instruction list items containing command examples. The regression test failed on pinned Windows Chromium before the fix (352px for a 320px viewport). Allowing long words to wrap in that list reduced the measured Ubuntu width to 320px. The pinned local production build and both focused Docker resource browser tests passed.
+
+The owner-approved three-file follow-up `c105a7a` passed [application quality](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46345305310/job/141606098275), [container smoke](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46345305310/job/141606098624) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46345305196/job/141606098224). PR #11 rebase-merged to `54d5c5da97ace84e7175354c9c605289329a50a1`. The same three checks passed on [main application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46346222317) and [main commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46346222306). The resulting main tree matches the reviewed PR head.
 
 ## Decision log
 
@@ -81,7 +83,9 @@ Baseline application CI and commit governance are recorded in the [G011 executio
 | CI/CD                               | G011 application CI and commit governance passed on the baseline remote main. The proposed action keeps contents read-only, the pinned checkout and credential persistence disabled. Its job uses an isolated Compose project, loopback ports and teardown to test both images. YAML parsing, Bash syntax, and equivalent local image checks passed. The proposed job awaits its first authorized PR run. No production release workflow or artifact promotion was exercised.                                                                                                                                                                                                                                                                         |
 | Security and packaging              | The web build now includes the notices for the locked runtime dependency tree and Vite browser helpers. The installed notice text was compared with the delivered file. Removing externally hosted fonts eliminates a third-party request on initial page load. App manifests, dependency locks and simulation trust boundaries are unchanged. Outstanding advisory and promotion checks prevent a public go decision.                                                                                                                                                                                                                                                                                                                                |
 
-### Dependency and image evidence
+### Original dependency and image evidence
+
+The following findings describe the readiness assessment's original pins and images. Track patched pins, newer exact image scans and residual release blockers in the [security remediation plan](g012-security-remediation.md).
 
 - `pnpm audit --prod --json` exited 1 with 13 advisories (seven high and six moderate) against the locked React Router 7.9.4. The current browser uses Data Mode, and the reviewed routes use fixed destinations without server handlers, loader/action redirects, SSR or RSC. Those facts constrain several advisory paths without resolving the package baseline. Review a compatible 7.x version outside all reported affected ranges before promoting. [React Router advisories](https://github.com/remix-run/react-router/security/advisories).
 - The full JavaScript audit exited 1 with 21 advisories (three critical, eight high and ten moderate). The critical findings were in development tooling. The runtime audit had none at critical severity. Triage the advisories for Vitest, tinypool, Playwright and other locked tooling against the CI configuration, then review and verify compatible updates. `uv audit --no-dev --locked --python-version 3.14.3 --python-platform x86_64-unknown-linux-gnu --project apps/api` exited 0 for 20 packages. Its full dependency audit exited 1 for pytest 8.4.2. The two reported IDs refer to the same CVE. These audits do not cover the OS, Python interpreter, package-manager bootstraps, or all newly disclosed issues. [Vitest advisories](https://github.com/vitest-dev/vitest/security/advisories), [pytest advisory](https://github.com/advisories/GHSA-6w46-j5rx-g56g).
@@ -94,4 +98,4 @@ Baseline application CI and commit governance are recorded in the [G011 executio
 
 For an authorized rollout, retain the previous approved immutable web and API digests and configuration before changing traffic. Verify web root, lesson deep links and API health in staging. Compare error and latency signals to the approved thresholds during rollout. If health, routing or those thresholds fail, restore the previous pair and configuration and recheck health and lesson navigation before reopening traffic. The current app has no stored learner data or migrations. The production procedure has not been rehearsed.
 
-No tags, artifact uploads, public deployment, paid infrastructure changes, or real learner execution occurred. The proposed changes remain subject to exact-batch Git approval, followed by PR and post-merge workflow verification.
+No tags, artifact uploads, public deployment, paid infrastructure changes, or real learner execution occurred. The [release runbook](../../engineering/release-runbook.md) describes release acceptance, rollout and recovery. The separate security changes require exact-batch Git approval, followed by their own CI verification.
