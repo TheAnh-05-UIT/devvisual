@@ -7,6 +7,18 @@ export const router = createBrowserRouter([
     element: <ApplicationShell />,
   },
   {
+    path: "/courses",
+    hydrateFallbackElement: (
+      <main id="main-content" className="not-found">
+        <p role="status">Đang mở danh mục khóa học…</p>
+      </main>
+    ),
+    lazy: async () => ({
+      Component: (await import("./learning/CourseCatalogPage"))
+        .CourseCatalogPage,
+    }),
+  },
+  {
     path: "/workspace/:lessonId?",
     hydrateFallbackElement: (
       <main id="main-content" className="not-found">

@@ -6,7 +6,7 @@ test("commits the index and replays the staged copy on a narrow keyboard layout"
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#lo-trinh");
-  await page.getByRole("link", { name: "Bắt đầu học Git" }).click();
+  await page.getByRole("link", { name: "Thực hành Git" }).click();
   await expect(page).toHaveURL(/\/workspace\/git-staging$/u);
   const table = page.getByRole("table", { name: "Ba bản của tệp" });
   const row = table.getByRole("row", { name: /README\.md/u });

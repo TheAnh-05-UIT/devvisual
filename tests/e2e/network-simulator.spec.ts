@@ -6,7 +6,7 @@ test("replays DNS, TCP and HTTP locally and distinguishes two failures", async (
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("link", { name: "Bắt đầu học mạng" }).click();
+  await page.getByRole("link", { name: "Thực hành mạng" }).click();
   await expect(page).toHaveURL(/\/workspace\/network-request$/u);
 
   const terminal = page.getByRole("region", { name: "Phiên lệnh" });
