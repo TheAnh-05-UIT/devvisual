@@ -37,6 +37,10 @@ Use the DevVisual production-readiness, architecture, container, infrastructure,
 
 Direct screen-reader speech has remained unverified since G004. No public target, artifact registry, credentials, on-call owner, or public rollout has been authorized. Assess their effect on the release decision separately from local candidate behavior.
 
+The four approved commits were pushed as [PR #11](https://github.com/TheAnh-05-UIT/devvisual/pull/11) at `e2b75d4`. [Container smoke](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46342200723/job/141596219614) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46342200681/job/141596219306) passed. [Application quality](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46342200723/job/141596219387) failed because the Docker resources lesson scrolled horizontally at a 320px viewport on GitHub's Ubuntu Chromium runner. GitHub reported a width of 330px on both attempts.
+
+An isolated Ubuntu Chromium run reproduced the overflow with text enlarged to 125% (350px for a 320px viewport). The oversized elements were the lesson instruction list items containing command examples. The regression test failed on pinned Windows Chromium before the fix (352px for a 320px viewport). Allowing long words to wrap in that list reduced the measured Ubuntu width to 320px. The pinned local production build and both focused Docker resource browser tests passed. The PR remains pending approval of the follow-up commit and fresh results for all three gates.
+
 ## Decision log
 
 - Use the integrated G011 source as the assessment baseline. Identify later evidence by candidate commit or worktree hash.
