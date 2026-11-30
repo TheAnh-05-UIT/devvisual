@@ -10,6 +10,12 @@ Public rollout is **NO-GO**. Use this runbook to prepare a release and collect e
 - Check the pinned verification result, application CI, container smoke, and commit governance for the integrated revision. Require review of unresolved vulnerability findings and the intended target's threat model. Test the supported browser matrix and direct screen-reader speech in the approved release process.
 - Retain the previous approved image pair and configuration by digest. Confirm the previous pair can start and pass smoke checks. For a first deployment with no prior release, keep traffic disabled until checks pass, and withdraw the candidate if release acceptance fails.
 
+### Browser and speech evidence
+
+The release browser suite uses the locked Playwright Chromium, Firefox and WebKit builds. Install the three browsers with `pnpm exec playwright install chromium firefox webkit`. On the supported Linux runner, include `--with-deps` when browser system libraries need installation. Build with `pnpm build`, then run `DEVVISUAL_PLAYWRIGHT_MATRIX=1 pnpm exec playwright test` on Linux, or set `$env:DEVVISUAL_PLAYWRIGHT_MATRIX = '1'` before the same test command in PowerShell. Run `--project=webkit` on a supported environment for link tab navigation if the local WebKit port skips links. The standard verifier continues to use Chromium unless matrix mode is selected explicitly.
+
+For actual speech evidence, use an isolated interactive desktop running a supported screen reader and real browser. Verify announcements for skip navigation, the lesson heading, the labelled input, an invalid command, and timeline step changes. Record the reader, browser, language, artifact digest and observed utterances from the test session only. Windows Narrator Speech Recap records live utterances. Playwright accessibility snapshots cover computed roles, names and content, and speech needs separate evidence. [Playwright browser coverage](https://playwright.dev/docs/browsers), [Narrator Speech Recap](https://support.microsoft.com/en-us/accessibility/windows/narrator/chapter-2-narrator-basics).
+
 ## Staging and promotion
 
 1. Run the candidate pair by digest with the reviewed configuration in an isolated staging environment. Verify the image identities and runtime restrictions from the running containers. Record actual digest and configuration evidence before changing traffic.
