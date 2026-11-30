@@ -18,13 +18,13 @@ packages/simulation-core
   └── TypeScript; no React, browser, API, database, infrastructure or execution imports
 ```
 
-Vite proxies `/api` to `http://127.0.0.1:19000` during development. The shell variable `DEVVISUAL_API_ORIGIN` overrides this origin. The landing page currently works without the API. FastAPI has one application route, `GET /api/v1/health`, and serves its generated schema at `GET /openapi.json`. No persistence, authentication, worker, sandbox or external service exists.
+Vite proxies `/api` to `http://127.0.0.1:19000` during development. The shell variable `DEVVISUAL_API_ORIGIN` overrides this origin. The landing page and lesson workspace work without the API. FastAPI has one application route, `GET /api/v1/health`, and serves its generated schema at `GET /openapi.json`. The current platform has no accounts, persistence or simulation workers.
 
 ## Dependency rules
 
 - `apps/web` may depend on public simulation-core contracts and platform UI packages. UI adapts rendering and interaction to results.
 - `packages/simulation-core` owns execution-result and event contracts and the bounded command runtime. Its inputs are caller-owned state, command text, registered handlers, and explicit context. See the [simulation engine architecture](simulation-engine.md).
-- Future `packages/simulators` may implement tool behavior using simulation-core. Domain state changes and events stay in that simulator/core boundary.
+- Current tool-specific simulators live under `apps/web/src/workspace/` with pure domain transitions. The web views consume their state and events. Future consumers can share modules through `packages/simulators` when needed.
 - `apps/api` serves platform operations and must not control UI behavior or import browser-specific code.
 - Infrastructure config builds and runs deployable apps. It does not own product domain behavior.
 - Real-execution infrastructure remains outside the simulation core and API surface until an independently reviewed design authorizes it.

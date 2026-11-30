@@ -259,6 +259,11 @@
   scrollbar-width: thin;
 }
 
+.lab-transcript:focus-visible {
+  outline: 3px solid var(--lab-focus);
+  outline-offset: -3px;
+}
+
 .lab-transcript li + li {
   margin-top: 10px;
   padding-top: 10px;

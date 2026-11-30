@@ -13,6 +13,11 @@ test("shows branch targets and resolves a merge conflict with keyboard playback"
     await input.fill(command);
     await input.press("Enter");
   }
+  await run(`edit README.md ${"a".repeat(121)}`);
+  await expect(
+    page.getByRole("region", { name: "Phiên lệnh" }).getByRole("status"),
+  ).toContainText("tối đa 120 ký tự");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
   const refs = page.getByRole("table", { name: "Nhánh và HEAD" });
   const topic = refs.getByRole("row", { name: /topic/u });
   await run("git branch topic");
@@ -35,6 +40,7 @@ test("shows branch targets and resolves a merge conflict with keyboard playback"
     .getByRole("row", { name: /README\.md/u });
   await expect(row).toContainText("Chưa hợp nhất");
   await expect(row).toContainText("<<<<<<< HEAD");
+  await expect(input).not.toHaveAttribute("aria-invalid", "true");
   await run("edit README.md Combined");
   await run("git add README.md");
   await run("git commit -m Merge");

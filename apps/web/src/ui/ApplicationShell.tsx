@@ -14,7 +14,7 @@ import {
 const learningPaths = [
   {
     title: "Linux & Hệ điều hành",
-    description: "Tiến trình, bộ nhớ và cách hệ điều hành phân bổ tài nguyên.",
+    description: "Đường dẫn, tệp, quyền truy cập và tín hiệu tiến trình.",
     icon: TerminalSquare,
     color: "amber",
     level: "Nền tảng",

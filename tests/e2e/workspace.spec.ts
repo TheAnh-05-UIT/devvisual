@@ -36,6 +36,7 @@ test("runs a command and replays its ordered state changes", async ({
   await command.press("Enter");
   await expect(terminal.getByRole("status")).toContainText("Mỗi số");
   await expect(command).toHaveValue("add 2 nope");
+  await expect(command).toHaveAttribute("aria-invalid", "true");
   await expect(state.getByText("5", { exact: true })).toBeVisible();
 
   await command.fill("bash");
@@ -44,6 +45,26 @@ test("runs a command and replays its ordered state changes", async ({
     "không có trong bài",
   );
   await expect(state.getByText("5", { exact: true })).toBeVisible();
+});
+
+test("lets keyboard users focus and scroll the command transcript", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/workspace/command-state");
+  const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
+  for (let i = 0; i < 8; i++) {
+    await command.fill("show");
+    await command.press("Enter");
+  }
+  const transcript = page.getByRole("list", { name: "Kết quả lệnh" });
+  await expect(transcript).toHaveAttribute("tabindex", "0");
+  await page.keyboard.press("Shift+Tab");
+  await expect(transcript).toBeFocused();
+  await page.keyboard.press("End");
+  await expect
+    .poll(() => transcript.evaluate((list) => list.scrollTop))
+    .toBeGreaterThan(0);
 });
 
 test("supports deep links, keyboard focus, and reduced motion at mobile widths", async ({

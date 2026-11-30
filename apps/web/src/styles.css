@@ -1,7 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;450;500;550;600;650;700;750&family=Manrope:wght@400;500;600;650;700;750;800&display=swap");
-
 :root {
-  font-family: "DM Sans", sans-serif;
+  font-family: system-ui, "Segoe UI", sans-serif;
   color: #192327;
   background: #f7f8f7;
   font-synthesis: none;
@@ -10,10 +8,10 @@
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  --muted: #77817f;
+  --muted: #5b6862;
   --line: #e4e8e5;
-  --serif: "Manrope", sans-serif;
-  --mono: "DM Mono", monospace;
+  --serif: system-ui, "Segoe UI", sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
 }
 
 * {
@@ -61,6 +59,7 @@ a:focus-visible {
 }
 .wordmark {
   display: inline-flex;
+  min-height: 24px;
   align-items: center;
   gap: 10px;
   font-size: 17px;
@@ -80,7 +79,7 @@ a:focus-visible {
   color: #d3784f;
 }
 .wordmark-light {
-  color: #8d9692;
+  color: var(--muted);
   font-weight: 500;
 }
 .primary-nav {
@@ -93,7 +92,7 @@ a:focus-visible {
   display: inline-flex;
   height: 100%;
   align-items: center;
-  color: #727d79;
+  color: var(--muted);
   font-size: 12px;
 }
 .nav-link-active {
@@ -136,7 +135,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #77817a;
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 1px;
@@ -193,8 +192,8 @@ a:focus-visible {
   align-items: center;
   gap: 11px;
   margin-top: 28px;
-  color: #89918b;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .note-line {
   width: 23px;
@@ -395,8 +394,8 @@ a:focus-visible {
 .section-caption {
   max-width: 320px;
   margin: 0 0 4px;
-  color: #78837d;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.7;
 }
 .path-grid {
@@ -499,7 +498,7 @@ a:focus-visible {
   justify-content: space-between;
   padding-top: 8px;
   border-top: 1px solid #e9ece8;
-  color: #859088;
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 8px;
 }
@@ -541,20 +540,20 @@ a:focus-visible {
   list-style: none;
 }
 .approach-steps li > span {
-  color: #90a094;
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 8px;
 }
 .approach-steps strong {
   display: block;
   margin-top: 7px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 650;
 }
 .approach-steps p {
   margin: 5px 0 0;
-  color: #818b84;
-  font-size: 9px;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.55;
 }
 .site-footer {
@@ -573,15 +572,16 @@ a:focus-visible {
   font-size: 13px;
 }
 .site-footer > p {
-  color: #88928b;
+  color: var(--muted);
   font-size: 9px;
 }
 .site-footer > a:last-child {
   display: inline-flex;
+  min-height: 32px;
   align-items: center;
   gap: 5px;
-  color: #65776b;
-  font-size: 9px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .not-found {
   min-height: 68vh;
@@ -736,10 +736,8 @@ a:focus-visible {
     font-size: 19px;
   }
   .approach-steps {
+    grid-template-columns: 1fr;
     gap: 11px;
-  }
-  .approach-steps p {
-    font-size: 8px;
   }
   .site-footer {
     min-height: 68px;

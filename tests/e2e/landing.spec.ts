@@ -3,6 +3,14 @@ import { expect, test } from "@playwright/test";
 test("renders the DevVisual learning platform landing page", async ({
   page,
 }) => {
+  const externalRequests: string[] = [];
+  await page.route(
+    (url) => url.hostname !== "127.0.0.1",
+    (route) => {
+      externalRequests.push(route.request().url());
+      return route.abort();
+    },
+  );
   await page.goto("/");
 
   await expect(page).toHaveTitle(/DevVisual/);
@@ -32,6 +40,7 @@ test("renders the DevVisual learning platform landing page", async ({
   await expect(
     learningPaths.getByRole("link", { name: "Bắt đầu học mạng" }),
   ).toHaveAttribute("href", "/workspace/network-request");
+  expect(externalRequests).toEqual([]);
 });
 
 test("keeps learning cards readable on a narrow viewport", async ({ page }) => {
@@ -60,18 +69,25 @@ test("keeps learning cards readable on a narrow viewport", async ({ page }) => {
       }, 0);
     }
 
-    const selectors = [
-      ".path-level-available",
-      ".path-level-planned",
-      ".path-description",
+    const samples = [
+      [".path-level-available", ".path-card"],
+      [".path-level-planned", ".path-card"],
+      [".path-description", ".path-card"],
+      [".path-card-footer > span:first-child", ".path-card"],
+      ['.nav-link[href="#cach-hoc"]', "html"],
+      [".hero-note", "html"],
+      [".section-caption", "html"],
+      [".approach-steps p", "html"],
     ];
-    const contrast = selectors.map((selector) => {
+    const contrast = samples.map(([selector, surface]) => {
       const sample = document.querySelector(selector);
-      const card = sample?.closest(".path-card");
-      if (!sample || !card)
+      const backgroundSurface = sample?.closest(surface);
+      if (!sample || !backgroundSurface)
         throw new Error(`Missing contrast sample: ${selector}`);
       const foreground = luminance(getComputedStyle(sample).color);
-      const background = luminance(getComputedStyle(card).backgroundColor);
+      const background = luminance(
+        getComputedStyle(backgroundSurface).backgroundColor,
+      );
       return {
         selector,
         ratio:
@@ -90,4 +106,8 @@ test("keeps learning cards readable on a narrow viewport", async ({ page }) => {
   for (const { selector, ratio } of measured.contrast) {
     expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
   }
+  const contact = await page
+    .getByRole("link", { name: "Liên hệ" })
+    .boundingBox();
+  expect(contact?.height).toBeGreaterThanOrEqual(24);
 });
