@@ -1,6 +1,6 @@
 # G011 — Networking Simulator
 
-Status: In Review on `feat/g011-networking-simulator`. Integration requires the Git batch approvals and both required workflows.
+Status: Completed. G011 is integrated into green `origin/main` at `b1ba497`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use the DevVisual simulator, technical content, visualization, security, and Git
 - [x] Observe test-first failures.
 - [x] Implement and pass the domain and browser tests.
 - [x] Complete independent review and pinned verification.
-- [ ] Integrate and verify pull request and main CI.
+- [x] Integrate and verify pull request and main CI.
 
 ## Discoveries and blockers
 
@@ -66,3 +66,4 @@ Direct screen-reader speech verification remains outstanding. Carry forward that
 - Pinned `pnpm verify` exited 0 using Node 22.23.5, pnpm 10.12.4, uv 0.11.8, and Python 3.14.4. The worktree SHA-256 before this evidence update was `eb782ae9dd7d1d7e142a1ca697d3a425364d29cf93d6540346b9afdd110445a1`. Lockfile checks, whitespace, formatting, lint, types, and builds passed. Tests passed (43 simulation-core, 103 web including 12 networking, 2 API, 15 Chromium, and 3 verifier). Chromium distinguished NXDOMAIN from invalid entry, verified keyboard playback at 320 CSS pixels, and captured zero learner-triggered HTTP requests, including same-origin requests.
 - Proposed batches are `docs(engineering): record g010 integration evidence` with `Goal: G010` (one file) and `feat(networking): teach the dns to http journey` with `Goal: G011` (twelve files). Both passed commit message validation. Exact paths, messages and reviewed Git blob hashes are recorded in ignored `test-results/g011-prestage.json`.
 - The existing Starlette test-client deprecation warning and the direct screen-reader speech limitation remain tracked.
+- The approved blobs and commit messages were committed through the configured hook as `589c91c` and `7c512a3`. [PR #10](https://github.com/TheAnh-05-UIT/devvisual/pull/10) passed [application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46290144107) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46290143952). Rebase preserved the reviewed trees and messages in `923a036` and `b1ba497`. [Application CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46290378631) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46290378584) passed on `origin/main` at `b1ba49718094ddd37ec5b5b37b58a56672aaeb2d`.
