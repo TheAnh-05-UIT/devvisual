@@ -9,6 +9,8 @@ if (
   throw new Error("DEVVISUAL_PLAYWRIGHT_PREVIEW_PORT must be a TCP port.");
 }
 const baseURL = `http://127.0.0.1:${runningPreviewPort ?? "4175"}`;
+const runBrowserMatrix = process.env.DEVVISUAL_PLAYWRIGHT_MATRIX === "1";
+const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -19,19 +21,23 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
-    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
-      ? {
-          launchOptions: {
-            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-          },
-        }
-      : {}),
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(chromiumExecutable
+          ? { launchOptions: { executablePath: chromiumExecutable } }
+          : {}),
+      },
     },
+    ...(runBrowserMatrix
+      ? [
+          { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+          { name: "webkit", use: { ...devices["Desktop Safari"] } },
+        ]
+      : []),
   ],
   webServer: runningPreviewPort
     ? undefined
