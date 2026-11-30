@@ -19,6 +19,7 @@ test("changes name-based reachability and replays a loopback mapping", async ({
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const command = await openResources(page);
+  await page.addStyleTag({ content: "html { font-size: 125%; }" });
   await command("docker network create lab");
   await command(
     "docker run -d --name web --network lab -p 127.0.0.1:8080:80 busybox:1.37.0 httpd -f -p 80",

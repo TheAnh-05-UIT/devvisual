@@ -738,6 +738,7 @@
   gap: 12px;
   margin: 0;
   padding: 16px 20px 16px 36px;
+  overflow-wrap: anywhere;
   line-height: 1.55;
 }
 
