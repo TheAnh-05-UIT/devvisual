@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- Python 3.12 or newer
-- uv 0.11.8
+- Python 3.14.10 for local and CI verification
+- uv 0.13.10
 
 ## Setup
 

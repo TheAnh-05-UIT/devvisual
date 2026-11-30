@@ -4,8 +4,8 @@
 
 ## Prerequisites
 
-- Node.js 22.23.5 and Corepack-enabled pnpm 10.12.4
-- Python 3.12 or newer and uv 0.11.8
+- Node.js 22.23.5 and Corepack-enabled pnpm 11.29.0
+- Python 3.14.10 and uv 0.13.10 for the verified toolchain
 - Docker Desktop with Compose for optional container validation
 - Playwright's Chromium browser for end-to-end checks
 
