@@ -1,6 +1,6 @@
 # G014 — Application UI redesign
 
-Status — In Review. Landing and catalog integrated in PR #15. The course-reader and appearance slice passed verification and awaits exact batch approval.
+Status — Completed. Landing and catalog integrated in PR #15. The course-reader and appearance slice integrated in PR #16.
 
 ## Objective
 
@@ -35,7 +35,7 @@ Use the visual audit and palette from G013, the DevVisual architecture and Git s
 - [x] Prepare the exact first-slice Git batches.
 - [x] Integrate the approved first-slice batches and verify remote checks.
 - [x] Implement and verify the course-reader and preference slice.
-- [ ] Integrate the approved second-slice batch and verify main before G015.
+- [x] Integrate the approved second-slice batch and verify main before G015.
 
 ## Discoveries and blockers
 
@@ -82,4 +82,4 @@ The final serial `corepack pnpm verify` passed on the pinned toolchain, includin
 
 The final visual audit inspected Docker overview and theory pages in both explicit themes. It recorded 12 screenshots at 1440×900, 768×1024 and 390×844, with DOM checks also at 320×700 and an overview reflow check at 200% text size. The tested pages had no horizontal overflow or external requests. Sampled text contrast was at least 6.4:1. The mobile review exposed stale header and footer link colors immediately after switching themes. Direct color tokens fixed that and the subsequent screenshots and regression assertions passed. Evidence is stored locally in `playwright-report/g014-reader-visual/`.
 
-The proposed second-slice commit and exact path/blob inventory are in `test-results/g014-reader-prestage.json`. Integration still requires owner approval, the three required PR checks and post-merge verification. G015 starts after main is green. G012 remains In Review and public rollout remains NO-GO.
+The owner approved the exact second-slice batch in `test-results/g014-reader-prestage.json`. Commit `ea42163` passed the configured hook and integrated in [PR #16](https://github.com/TheAnh-05-UIT/devvisual/pull/16). Rebase preserved the reviewed tree and complete commit message at main `f380c7f6bfb231f5cc38f5eb96b25e604dfce27c`. Application quality, container smoke and commit governance passed on the PR and on that exact main revision. [Main application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46435134657), [main commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46435134804). The verified revision is the base for [G015](guided-workspace.md). G012 remains In Review and public rollout remains NO-GO.

@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
 import { courseLabel } from "./course-catalog";
@@ -10,6 +10,12 @@ import {
   type CourseLesson,
   type TheoryLesson,
 } from "./course-outlines";
+import { dockerGuidePath, dockerGuides } from "./docker-guides";
+
+const GuidedDockerWorkspace = lazy(async () => ({
+  default: (await import("../workspace/GuidedDockerWorkspace"))
+    .GuidedDockerWorkspace,
+}));
 
 function CoursePageFrame({
   title,
@@ -109,6 +115,23 @@ function CourseOverview({
           ))}
         </ul>
       </section>
+      {course.topic.slug === "docker" && (
+        <section className="learning-section" aria-labelledby="guided-practice">
+          <h2 id="guided-practice">Thực hành có hướng dẫn</h2>
+          <ul className="learning-grid" role="list">
+            {dockerGuides.map((guide) => (
+              <li className="learning-card" key={guide.slug}>
+                <h3>{guide.title}</h3>
+                <p>{guide.objective}</p>
+                <Link className="learning-link" to={dockerGuidePath(guide)}>
+                  Mở bài · {guide.title}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="learning-section" aria-labelledby="outline">
         <h2 id="outline">Nội dung theo mô-đun</h2>
         <div className="course-modules">
@@ -228,6 +251,12 @@ function TheoryReader({
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             )}
+            {!next && course.topic.slug === "docker" && (
+              <Link to={dockerGuidePath(dockerGuides[0])}>
+                <span>Bắt đầu thực hành có hướng dẫn</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
             {!next && practice && (
               <a href={practice.href}>
                 <span>
@@ -278,6 +307,24 @@ export function CoursePages() {
           </Link>
         </div>
       </CoursePageFrame>
+    );
+  }
+
+  const guide =
+    course.topic.slug === "docker"
+      ? dockerGuides.find((practice) => practice.slug === lessonSlug)
+      : undefined;
+  if (guide) {
+    return (
+      <Suspense
+        fallback={
+          <main className="not-found">
+            <p role="status">Đang mở bài thực hành…</p>
+          </main>
+        }
+      >
+        <GuidedDockerWorkspace guide={guide} />
+      </Suspense>
     );
   }
 

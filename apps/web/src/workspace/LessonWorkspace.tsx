@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type ReactNode,
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CommandTerminal, type CommandRun } from "./CommandTerminal";
@@ -572,12 +573,16 @@ function WorkspaceSession<State>({
   model,
   runs,
   onRunsChange,
+  guidance,
+  examples = lesson.examples,
 }: {
   lesson: Lesson;
   initialState: State;
   model: SessionModel<State>;
   runs: readonly RecordedRun<State>[];
-  onRunsChange: (runs: readonly RecordedRun<State>[]) => void;
+  onRunsChange: (runs: readonly RecordedRun<State>[], command?: string) => void;
+  guidance?: ReactNode;
+  examples?: readonly string[];
 }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -607,10 +612,13 @@ function WorkspaceSession<State>({
     const result = model.execute(before, command, number);
     const displayCommand =
       command.length > 160 ? command.slice(0, 160) + "…" : command;
-    onRunsChange([
-      ...runs.slice(1 - HISTORY_LIMIT),
-      { number, command: displayCommand, before, result },
-    ]);
+    onRunsChange(
+      [
+        ...runs.slice(1 - HISTORY_LIMIT),
+        { number, command: displayCommand, before, result },
+      ],
+      command,
+    );
     setPlaying(false);
     setCursor(null);
     return result;
@@ -640,13 +648,30 @@ function WorkspaceSession<State>({
     setResetCount((count) => count + 1);
   }
 
+  const reset = (
+    <button
+      type="button"
+      className="lab-reset"
+      aria-disabled={!runs.length}
+      onClick={() => runs.length && resetSession()}
+    >
+      <RotateCcw size={16} aria-hidden="true" /> Đặt lại phiên
+    </button>
+  );
+
   return (
     <>
+      {guidance && (
+        <aside className="lab-guide guided-instructions" aria-label="Hướng dẫn">
+          {guidance}
+          {reset}
+        </aside>
+      )}
       <div className="lab-workspace-grid">
         <CommandTerminal
           key={resetCount}
           runs={runs}
-          examples={lesson.examples}
+          examples={examples}
           execute={execute}
         />
         <section className="lab-panel lab-state" aria-labelledby="state-title">
@@ -677,35 +702,73 @@ function WorkspaceSession<State>({
           onToggle={togglePlayback}
         />
       </div>
-      <aside className="lab-guide" aria-labelledby="guide-title">
-        <section className="lab-panel">
-          <header className="lab-panel-header">
-            <h2 id="guide-title">
-              <BookOpen size={18} aria-hidden="true" /> Hướng dẫn
-            </h2>
-          </header>
-          <ol className="lab-lesson-steps">
-            {lesson.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <div className="lab-takeaway">
-            <h3>
-              <CircleHelp size={16} aria-hidden="true" /> Điều cần nhớ
-            </h3>
-            <p>{lesson.takeaway}</p>
-          </div>
-        </section>
-        <button
-          type="button"
-          className="lab-reset"
-          aria-disabled={!runs.length}
-          onClick={() => runs.length && resetSession()}
-        >
-          <RotateCcw size={16} aria-hidden="true" /> Đặt lại phiên
-        </button>
-      </aside>
+      {!guidance && (
+        <aside className="lab-guide" aria-labelledby="guide-title">
+          <section className="lab-panel">
+            <header className="lab-panel-header">
+              <h2 id="guide-title">
+                <BookOpen size={18} aria-hidden="true" /> Hướng dẫn
+              </h2>
+            </header>
+            <ol className="lab-lesson-steps">
+              {lesson.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <div className="lab-takeaway">
+              <h3>
+                <CircleHelp size={16} aria-hidden="true" /> Điều cần nhớ
+              </h3>
+              <p>{lesson.takeaway}</p>
+            </div>
+          </section>
+          {reset}
+        </aside>
+      )}
     </>
+  );
+}
+
+export type DockerWorkspaceRun = RecordedRun<DockerState>;
+
+export function DockerWorkspaceSession({
+  lessonId,
+  runs,
+  onRunsChange,
+  guidance,
+  examples,
+}: {
+  lessonId: Extract<Lesson, { domain: "docker" }>["id"];
+  runs: readonly DockerWorkspaceRun[];
+  onRunsChange: (runs: readonly DockerWorkspaceRun[], command?: string) => void;
+  guidance?: ReactNode;
+  examples?: readonly string[];
+}) {
+  const lesson = LESSONS.find(
+    (entry) => entry.id === lessonId && entry.domain === "docker",
+  );
+  if (!lesson) {
+    return (
+      <section className="learning-section" aria-labelledby="missing-practice">
+        <h2 id="missing-practice">Không tìm thấy bài mô phỏng</h2>
+        <Link className="learning-link" to="/courses/docker">
+          Về lộ trình Docker
+        </Link>
+      </section>
+    );
+  }
+  return (
+    <WorkspaceSession
+      lesson={lesson}
+      model={
+        lessonId === "docker-resources" ? dockerResourcesModel : dockerModel
+      }
+      initialState={initialDockerState}
+      runs={runs}
+      onRunsChange={onRunsChange}
+      guidance={guidance}
+      examples={examples}
+    />
   );
 }
 
@@ -854,15 +917,9 @@ export function LessonWorkspace() {
             />
           )}
           {lesson?.domain === "docker" && (
-            <WorkspaceSession
+            <DockerWorkspaceSession
               key={lesson.id}
-              lesson={lesson}
-              model={
-                lesson.id === "docker-resources"
-                  ? dockerResourcesModel
-                  : dockerModel
-              }
-              initialState={initialDockerState}
+              lessonId={lesson.id}
               runs={dockerRuns[lesson.id] ?? EMPTY_RUNS}
               onRunsChange={(runs) =>
                 setDockerRuns((history) => ({ ...history, [lesson.id]: runs }))
