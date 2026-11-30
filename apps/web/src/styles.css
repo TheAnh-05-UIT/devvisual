@@ -174,7 +174,7 @@ a:focus-visible {
   line-height: 1.17;
 }
 
-.learning-app p {
+:where(.learning-app) p {
   margin: 8px 0 0;
   color: var(--muted-text);
 }
