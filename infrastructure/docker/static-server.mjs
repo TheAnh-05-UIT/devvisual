@@ -16,6 +16,7 @@ const contentTypes = new Map([
   [".json", "application/json; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
+  [".txt", "text/plain; charset=utf-8"],
   [".webp", "image/webp"],
 ]);
 
@@ -51,7 +52,11 @@ createServer(async (request, response) => {
   try {
     if (!(await stat(filePath)).isFile()) throw new Error("Not a file");
   } catch {
-    if (extname(requestedPath) || requestedPath.startsWith("/api/")) {
+    if (
+      extname(requestedPath) ||
+      requestedPath === "/api" ||
+      requestedPath.startsWith("/api/")
+    ) {
       response.writeHead(404).end();
       return;
     }

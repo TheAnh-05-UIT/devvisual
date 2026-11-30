@@ -52,3 +52,33 @@ jobs:
         env:
           DEVVISUAL_VERIFY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: pnpm verify
+
+  container-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: devvisual-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      DEVVISUAL_WEB_PORT: "0"
+      DEVVISUAL_API_PORT: "0"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Build and check local runtime images
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose() { docker compose --env-file .env.example "$@"; }
+          trap 'compose down' EXIT
+          compose config --quiet
+          compose build --pull
+          compose up -d --no-build --wait --wait-timeout 120
+          web=$(compose port web 4173)
+          api=$(compose port api 8000)
+          [[ "$web" == 127.0.0.1:* && "$api" == 127.0.0.1:* ]]
+          curl --fail --silent --show-error --max-time 10 "http://$web/" > /tmp/devvisual-index.html
+          curl --fail --silent --show-error --max-time 10 "http://$web/workspace/network-request" | cmp /tmp/devvisual-index.html -
+          curl --fail --silent --show-error --max-time 10 "http://$web/third-party-notices.txt" | cmp apps/web/public/third-party-notices.txt -
+          curl --fail --silent --show-error --max-time 10 "http://$api/api/v1/health" | jq -e '.status == "ok"'
