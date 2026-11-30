@@ -1,11 +1,12 @@
 import { ArrowRight } from "lucide-react";
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
-import { plannedTopics, practiceTopics } from "./course-catalog";
+import { courseLabel, plannedTopics, practiceTopics } from "./course-catalog";
 
 export function CourseCatalogPage() {
   const { hash } = useLocation();
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -17,15 +18,19 @@ export function CourseCatalogPage() {
 
   useEffect(() => {
     const slug = hash.slice(1);
-    if (practiceTopics.some((topic) => topic.slug === slug)) {
-      document.getElementById(slug)?.focus();
-    }
+    const target = practiceTopics.some((topic) => topic.slug === slug)
+      ? document.getElementById(slug)
+      : null;
+    if (hash === "#main-content") return;
+    (target ?? heading.current)?.focus();
   }, [hash]);
 
   return (
     <LearningShell page="courses">
       <header className="learning-intro catalog-intro">
-        <h1>Khóa học</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          Khóa học
+        </h1>
         <p>Chọn một chủ đề, xem mục tiêu học và thử bài mô phỏng đang có.</p>
       </header>
       <section className="learning-section" aria-labelledby="practice-heading">
@@ -43,6 +48,10 @@ export function CourseCatalogPage() {
                   <p className="course-status">Có bài mô phỏng</p>
                   <h3 id={`course-${slug}`}>{title}</h3>
                   <p>{outcome}</p>
+                  <Link className="learning-link" to={`/courses/${slug}`}>
+                    Xem lộ trình {courseLabel[slug]}{" "}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
                   <a className="learning-link" href={labPath}>
                     {labAction} <ArrowRight size={16} aria-hidden="true" />
                   </a>

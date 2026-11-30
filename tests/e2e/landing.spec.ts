@@ -66,7 +66,11 @@ test("shows the featured path on mobile with keyboard access", async ({
   await page.keyboard.press("Tab");
   await expect(action).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/courses#docker$/u);
+  await expect(page).toHaveURL(/\/courses\/docker$/u);
+  await expect(
+    page.getByRole("heading", { name: "Docker & Container", level: 1 }),
+  ).toBeFocused();
+  await page.goto("/courses#docker");
   await expect(
     page.getByRole("article", { name: "Docker & Container" }),
   ).toBeFocused();

@@ -1,6 +1,15 @@
 import { createBrowserRouter } from "react-router-dom";
 import { ApplicationShell } from "./ui/ApplicationShell";
 
+const loadCoursePages = async () => ({
+  Component: (await import("./learning/CoursePages")).CoursePages,
+});
+const courseLoading = (
+  <main id="main-content" className="not-found">
+    <p role="status">Đang mở lộ trình…</p>
+  </main>
+);
+
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -17,6 +26,21 @@ export const router = createBrowserRouter([
       Component: (await import("./learning/CourseCatalogPage"))
         .CourseCatalogPage,
     }),
+  },
+  {
+    path: "/courses/:courseSlug",
+    hydrateFallbackElement: courseLoading,
+    lazy: loadCoursePages,
+  },
+  {
+    path: "/courses/:courseSlug/lessons/:lessonSlug",
+    hydrateFallbackElement: courseLoading,
+    lazy: loadCoursePages,
+  },
+  {
+    path: "/courses/:courseSlug/*",
+    hydrateFallbackElement: courseLoading,
+    lazy: loadCoursePages,
   },
   {
     path: "/workspace/:lessonId?",
