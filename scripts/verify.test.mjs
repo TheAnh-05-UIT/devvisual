@@ -15,7 +15,11 @@ import { test } from "node:test";
 function runPreflight(
   t,
   nodeVersion,
-  { nodeOverride, blockedEvidence = false } = {},
+  {
+    nodeOverride,
+    blockedEvidence = false,
+    packageManager = `pnpm@11.29.0+sha512.${"a".repeat(128)}`,
+  } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), "devvisual-verify-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -25,10 +29,7 @@ function runPreflight(
     join(root, "scripts", "verify.mjs"),
   );
   writeFileSync(join(root, ".node-version"), nodeVersion);
-  writeFileSync(
-    join(root, "package.json"),
-    '{"packageManager":"pnpm@10.12.4"}',
-  );
+  writeFileSync(join(root, "package.json"), JSON.stringify({ packageManager }));
   if (blockedEvidence) writeFileSync(join(root, "test-results"), "");
   const env = { ...process.env };
   delete env.DEVVISUAL_NODE;
@@ -81,5 +82,12 @@ test("emits a single BLOCKED record when saving the evidence fails", (t) => {
   assert.match(
     runPreflight(t, "0.0.0", { blockedEvidence: true }).reason,
     /evidence file/u,
+  );
+});
+
+test("rejects a package-manager pin without the reviewed artifact digest", (t) => {
+  assert.match(
+    runPreflight(t, "0.0.0", { packageManager: "pnpm@11.29.0" }).reason,
+    /SHA-512/u,
   );
 });

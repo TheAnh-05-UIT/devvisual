@@ -156,17 +156,17 @@ async function run(
 async function main() {
   const expectedNode = read(".node-version");
   const manager = JSON.parse(read("package.json")).packageManager;
+  const managerPin = /^pnpm@(\d+\.\d+\.\d+)\+sha512\.[a-f0-9]{128}$/u.exec(
+    manager,
+  );
   report.toolchain.node = {
     expected: expectedNode,
     actual: process.versions.node,
   };
-  if (
-    !/^\d+\.\d+\.\d+$/u.test(expectedNode) ||
-    !/^pnpm@\d+\.\d+\.\d+$/u.test(manager)
-  ) {
+  if (!/^\d+\.\d+\.\d+$/u.test(expectedNode) || !managerPin) {
     return finish(
       "BLOCKED",
-      "Expected an exact Node and pnpm version in the repository configuration.",
+      "Expected an exact Node version and a pnpm version with its SHA-512 digest.",
     );
   }
   const portable = windows
@@ -246,11 +246,12 @@ async function main() {
   const pnpm = (args, options = {}) =>
     run(node, [...pnpmArgs, ...args], { ...options, label: ["pnpm", ...args] });
   const version = await pnpm(["--version"]);
+  const [, expectedPnpm] = managerPin;
   report.toolchain.pnpm = {
-    expected: manager.slice(5),
+    expected: expectedPnpm,
     actual: version.firstLine,
   };
-  if (!version.ok || version.firstLine !== manager.slice(5)) {
+  if (!version.ok || version.firstLine !== expectedPnpm) {
     return finish(
       "BLOCKED",
       "The selected pnpm did not report " + manager + ".",
