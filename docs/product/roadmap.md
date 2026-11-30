@@ -14,6 +14,7 @@ This roadmap distinguishes an implemented engineering foundation from product wo
 
 - G003 provides a deterministic command runtime with typed state transitions and ordered events.
 - G004 provides a Vietnamese lesson workspace with command input, explanations, state visualization, and playback. Direct screen-reader speech verification is still outstanding.
+- G005–G011 delivered bounded Linux, Git, Docker and networking lessons in that workspace.
 
 ## Approved sequence
 
@@ -24,6 +25,6 @@ This roadmap distinguishes an implemented engineering foundation from product wo
 5. **G009 — Docker Simulator.** Teach images and the container lifecycle using simulated state.
 6. **G010 — Container Networking and Storage.** Extend the container model with networking and storage.
 7. **G011 — Networking Simulator.** Visualize protocol behavior in bounded scenarios.
-8. **G012 — Production Release.** Verify release readiness and publish through the approved release process.
+8. **G012 — Production Release Readiness.** Verify the candidate and document the conditions for a separately approved public rollout.
 
 Evaluate persistence, authentication, and progress after requirements and a data and privacy review establish a need. Any real-execution environment requires a separate threat model and approval.

@@ -8,6 +8,25 @@ export type CommandRun<State = unknown> = Readonly<{
   result: CommandExecutionResult<State>;
 }>;
 
+const INVALID_INPUT_CODES = new Set([
+  "unknown_command",
+  "empty_input",
+  "input_too_long",
+  "too_many_tokens",
+  "invalid_character",
+  "invalid_command_name",
+  "unmatched_quote",
+  "trailing_escape",
+  "invalid_arguments",
+  "invalid_path",
+  "text_limit",
+  "unsupported_argument",
+  "unsupported_command",
+  "unsupported_option",
+  "unsupported_image",
+  "unsupported_destination",
+]);
+
 export function CommandTerminal({
   runs,
   examples,
@@ -53,9 +72,8 @@ export function CommandTerminal({
     event.preventDefault();
     const result = execute(draft);
     if (result.status === "failed") {
-      setFailure(
-        result.error.code === "network.nxdomain" ? "execution" : "input",
-      );
+      const code = result.error.code.split(".").at(-1) ?? result.error.code;
+      setFailure(INVALID_INPUT_CODES.has(code) ? "input" : "execution");
       setFeedback(errorMessage(result.error));
     } else {
       setFailure(null);
@@ -85,7 +103,13 @@ export function CommandTerminal({
         </span>
       </header>
       {runs.length ? (
-        <ol className="lab-transcript" aria-label="Kết quả lệnh" reversed>
+        <ol
+          className="lab-transcript"
+          role="list"
+          aria-label="Kết quả lệnh"
+          tabIndex={0}
+          reversed
+        >
           {[...runs].reverse().map(({ number, command, result }) => (
             <li key={number} value={number}>
               <p className="lab-command-line">

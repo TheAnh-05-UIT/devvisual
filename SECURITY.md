@@ -6,7 +6,7 @@ Report potential vulnerabilities privately to the maintainers through the reposi
 
 ## Current security boundary
 
-DevVisual provides a learning-path landing page, a browser learning workspace, a same-origin development proxy, and a minimal health endpoint. The browser workspace passes learner command text to explicitly registered in-memory simulation handlers. Its Git exercise works with a fixed virtual repository. Learner input has no route to host Git, real repositories, or the network.
+DevVisual provides a learning-path landing page, a browser learning workspace, a same-origin development proxy, and a minimal health endpoint. The Linux, Git, Docker, and networking lessons pass learner command text to registered in-memory simulation handlers. Their fixtures and state live in the browser. Learner input has no route to host files, processes, repositories, the Docker daemon, or the network.
 
 Treat simulated commands as input data. Keep them out of host shells, `eval` and privileged execution environments. The core trusts registered handlers to avoid external side effects, preserve previous state, and bound their payload construction, object key counts, and synchronous computation. The serialized event byte quota limits validation and publication. Payload construction and property enumeration can allocate memory before the quota is enforced. See the [simulation engine architecture](docs/architecture/simulation-engine.md). Do not expose the host Docker socket, add secrets to images or commits, or configure production credentials in this foundation.
 

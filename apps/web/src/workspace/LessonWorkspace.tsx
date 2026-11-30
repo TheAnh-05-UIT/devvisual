@@ -161,10 +161,10 @@ const LESSONS = [
     steps: [
       "Chạy ps -e để xem mọi tiến trình trong bài. Kết quả mô phỏng rút gọn còn mã tiến trình (PID), trạng thái và tên lệnh.",
       "Gửi STOP rồi TERM tới PID 101. Quan sát trạng thái dừng và tín hiệu TERM đang chờ.",
-      "Gửi CONT tới PID 101. Lùi một bước để xem sự kiện tiếp tục mà bài mô phỏng ghi trước sự kiện kết thúc. Thử gửi STOP tới PID 1 để kiểm tra quyền gửi tín hiệu.",
+      "Gửi CONT tới PID 101. Lùi một bước để xem sự kiện tiếp tục trước sự kiện kết thúc. Thử gửi STOP tới PID 1: bài mô phỏng từ chối vì tiến trình thuộc root.",
     ],
     takeaway:
-      "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Bài này không có bộ xử lý tín hiệu và xóa tiến trình khỏi bảng ngay khi nó kết thúc.",
+      "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Bài này bỏ qua bộ xử lý tín hiệu và quy tắc riêng của PID 1 trên Linux. Tiến trình kết thúc sẽ biến mất khỏi bảng.",
   },
   {
     id: "git-staging",
@@ -180,7 +180,7 @@ const LESSONS = [
       "git log --oneline",
     ],
     steps: [
-      'Dùng edit README.md "Bản đã chọn" để sửa tệp trong mô phỏng. Chạy git status --short rồi quan sát chữ M ở cột thứ hai. edit chỉ có trong bài này.',
+      'Dùng edit README.md "Bản đã chọn" để sửa tệp trong mô phỏng. Chạy git status --short rồi quan sát chữ M ở cột thứ hai. edit là thao tác mô phỏng của DevVisual.',
       'Chạy git add README.md, rồi edit README.md "Bản mới hơn". Chạy lại git status --short. Hai chữ M cho thấy index khác HEAD và thư mục làm việc khác index.',
       'Dùng git commit -m "Lưu bản đã chọn". So sánh ba bản của tệp, rồi lùi một bước để xem HEAD trước commit.',
       "Chạy git log --oneline để xem lịch sử. Ký hiệu c01, c02 là số thứ tự trong bài. Git thật hiển thị một phần mã băm của commit.",
@@ -208,7 +208,7 @@ const LESSONS = [
       'Dùng edit README.md "Bản kết hợp" để thay đoạn có dấu xung đột. Chạy git add README.md và git commit -m "Hợp nhất topic". So sánh hai cha của commit và lùi một bước để xem HEAD cũ.',
     ],
     takeaway:
-      "Nếu topic đi trước và lịch sử của nó chứa commit mà main đang trỏ đến, git merge topic chỉ dịch con trỏ main về phía trước (fast-forward). Khi hai nhánh đã rẽ, Git so sánh thay đổi với tổ tiên chung. Bài này chỉ mô phỏng tệp một dòng.",
+      "Khi fast-forward, main tiến đến commit của topic, còn index và thư mục làm việc nhận bản chụp từ commit đó. Không có commit hợp nhất mới. Khi hai nhánh đã rẽ, Git so sánh thay đổi với tổ tiên chung. Bài này chỉ mô phỏng tệp một dòng.",
   },
   {
     id: "docker-lifecycle",
@@ -247,7 +247,7 @@ const LESSONS = [
       `Tạo mạng lab và chạy lệnh mẫu tạo web. Tạo client trên bridge mặc định bằng docker run -d --name client ${DOCKER_LESSON_IMAGE} httpd -f -p 80.`,
       "Thử probe container client web trước và sau docker network connect lab client. Khi cả hai container cùng ở mạng lab, client tìm được web theo tên.",
       "Thử probe host 8080, rồi docker stop web và thử lại. Cấu hình cổng vẫn còn trong bảng, nhưng ánh xạ chỉ hoạt động khi container đang chạy. Xóa web và dừng rồi xóa client để dọn chỗ cho phần volume.",
-      `Tạo notes bằng docker volume create notes. Chạy docker run -d --name writer --mount type=volume,src=notes,dst=/data ${DOCKER_LESSON_IMAGE} httpd -f -p 80.`,
+      `Tạo notes bằng docker volume create notes. Bài này yêu cầu tạo trước, còn Docker có thể tự tạo named volume khi chạy container. Chạy docker run -d --name writer --mount type=volume,src=notes,dst=/data ${DOCKER_LESSON_IMAGE} httpd -f -p 80.`,
       'Dùng note write writer "Chào Docker". Chạy docker stop writer và docker rm writer. Chạy lại lệnh tạo container với tên reader, vẫn gắn notes, rồi dùng note read reader.',
     ],
     takeaway:
