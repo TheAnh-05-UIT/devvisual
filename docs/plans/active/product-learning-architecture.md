@@ -1,6 +1,6 @@
 # G013 — Product UX and learning architecture
 
-Status — In Review. The observed baseline and proposed V2 architecture are ready for review. G014 is the first application change and depends on the reviewed G013 design.
+Status — Completed. The planning batch was reviewed and integrated. G014 is the first application change.
 
 ## Objective
 
@@ -35,11 +35,11 @@ Use UI UX Pro Max and Web Design Guidelines for visual audit, Vercel React Best 
 - [x] Compare educational references, propose a design system, and specify the Docker syllabus and route boundary.
 - [x] Reconcile milestones and validation criteria without changing the G012 status.
 - [x] Resolve independent proposal findings on read-only checks, attempt isolation, landing discovery and audit reproducibility.
-- [ ] Obtain exact review-batch approval, integrate the planning docs and record CI results.
+- [x] Obtain exact review-batch approval, integrate the planning docs and record CI results.
 
 ## Discoveries and blockers
 
-The course navigation problem is both structural and visual. A beginner currently lands in a flat terminal workspace, and the 390px lesson list takes 471px before the heading. The original experience has strong deterministic behavior and useful accessibility primitives. It also lacks a dark-theme surface and a theory-first route. No browser screenshot can substantiate direct screen-reader speech. That G012 condition remains unresolved. Review of the proposed G013 design and exact Git approval are the gating steps for integration.
+The baseline course navigation problem is both structural and visual. A beginner landed in a flat terminal workspace, and the 390px lesson list took 471px before the heading. The baseline has strong deterministic behavior and useful accessibility primitives. It lacked a dark-theme surface and a theory-first route. Direct screen-reader speech remains an unresolved G012 condition.
 
 ## Decision log
 
@@ -68,3 +68,5 @@ The course navigation problem is both structural and visual. A beginner currentl
 The running audit captured 6 screenshots, verified a named input and keyboard focus, and measured no horizontal document overflow on 4 viewports. It also returned `c01` for the supported lifecycle scenario and replayed the creation event using the keyboard. The proposal records measurable layout and discovery improvements for G014/G015. V2 product UX and its dark theme need their own rendered review after implementation. Useful future failure cases are invalid slugs, unknown lab IDs, stale or unavailable local storage, wrapped Vietnamese command hints and focus placement on browser history navigation.
 
 Proposed atomic commit — `docs(product): define v2 learning architecture`, with `Goal: G013`. Publication, release readiness and the G012 operational decision remain separate.
+
+Owner approved the exact six-document batch. Hooked commit `4923933` passed application quality, container smoke and commit governance before rebase merge in [PR #14](https://github.com/TheAnh-05-UIT/devvisual/pull/14). The merged revision `22876e34928cd3b61baf75d23d47b11be60d2410` has the same tree. All three checks passed on main. [Main application and container CI](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46401238012), [main commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46401238144).
