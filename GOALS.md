@@ -24,6 +24,8 @@ Statuses are **Planned**, **Ready**, **In Progress**, **Blocked**, **In Review**
 
 Priorities indicate sequencing, not permission. Dependencies denote prerequisites. The state of this table is a planning record, not a claim that a feature is implemented. Keep implementation details, checklists, decisions and validation evidence in the linked plan rather than duplicating them here.
 
+The G012 readiness assessment is integrated and verified on main. G012 remains in review while the [security candidate and release gates](docs/plans/active/g012-security-remediation.md) are open. Public rollout requires a separate owner decision.
+
 ## Native Codex goals
 
 This repository's goal IDs and status table are version-controlled team records. Codex's native `/goal` feature is separate session-level assistance for tracking work in a Codex conversation. A native goal does not update this file automatically, and editing this file does not create or resume a native Codex goal. When a native goal is used, keep it aligned manually with the repository record and plan. Continue to use ordinary instructions and execution plans when native goal tracking is unavailable.
