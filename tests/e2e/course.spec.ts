@@ -66,7 +66,7 @@ test("recovers from unknown course and lesson URLs", async ({ page }) => {
   await expect(page).toHaveURL(/\/courses\/docker$/u);
 });
 
-test("offers an honest Linux outline and a working practice entry", async ({
+test("offers Linux reading and preserves standalone file practice", async ({
   page,
 }) => {
   await page.goto("/courses/linux");
@@ -75,12 +75,13 @@ test("offers an honest Linux outline and a working practice entry", async ({
   );
   await expect(
     page.getByRole("link", { name: "Đọc bài đầu tiên" }),
-  ).toHaveCount(0);
+  ).toHaveAttribute("href", "/courses/linux/lessons/linux-path-basics");
   await expect(
-    page.getByRole("link", { name: "Tệp và thư mục" }),
+    page.getByRole("link", { name: "Tệp và thư mục", exact: true }),
   ).toHaveAttribute("href", "/workspace/linux-files");
   await page
-    .getByRole("link", { name: "Thực hành Linux", exact: true })
+    .getByRole("region", { name: "Mô phỏng độc lập" })
+    .getByRole("link", { name: "Đường dẫn và vị trí" })
     .click();
   await expect(page).toHaveURL(/\/workspace\/linux-paths$/u);
   await expect(
@@ -111,7 +112,10 @@ test("every available outline opens its registered simulator routes", async ({
   for (const [topic, labs] of Object.entries(practiceRoutes)) {
     await page.goto(`/courses/${topic}`);
     const outline = page.getByRole("region", {
-      name: topic === "docker" ? "Mô phỏng độc lập" : "Nội dung theo mô-đun",
+      name:
+        topic === "docker" || topic === "linux"
+          ? "Mô phỏng độc lập"
+          : "Nội dung theo mô-đun",
     });
     await expect(outline).toBeVisible();
     await expect(outline.getByRole("link")).toHaveCount(labs.length);

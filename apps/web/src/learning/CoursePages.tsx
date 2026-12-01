@@ -10,14 +10,22 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
 import { courseLabel } from "./course-catalog";
-import type { CourseLesson, PublishedLesson } from "./course-lessons";
+import type {
+  CourseLesson,
+  GuidedLesson,
+  PublishedLesson,
+} from "./course-lessons";
 import {
   findCourse,
   lessonPath,
   publishedLessons,
   type Course,
 } from "./course-outlines";
-import { dockerGuidePath, dockerGuides } from "./docker-guides";
+import {
+  dockerGuidePath,
+  dockerGuides,
+  type DockerGuide,
+} from "./docker-guides";
 import {
   LessonSources,
   QuickCheck,
@@ -29,6 +37,11 @@ import {
 const GuidedDockerWorkspace = lazy(async () => ({
   default: (await import("../workspace/GuidedDockerWorkspace"))
     .GuidedDockerWorkspace,
+}));
+
+const GuidedLinuxWorkspace = lazy(async () => ({
+  default: (await import("../workspace/GuidedLinuxWorkspace"))
+    .GuidedLinuxWorkspace,
 }));
 
 function CoursePageFrame({
@@ -163,23 +176,22 @@ function CourseOverview({
               ))}
             </ul>
           </section>
-          <section
-            className="learning-section course-module"
-            aria-labelledby="docker-standalone"
-          >
-            <h2 id="docker-standalone">Mô phỏng độc lập</h2>
-            <ul role="list">
-              <li>
-                <a href="/workspace/docker-lifecycle">Vòng đời container</a>
-              </li>
-              <li>
-                <a href="/workspace/docker-resources">
-                  Mạng và lưu trữ container
-                </a>
-              </li>
-            </ul>
-          </section>
         </>
+      )}
+      {course.standalone && (
+        <section
+          className="learning-section course-module"
+          aria-labelledby="standalone-practice"
+        >
+          <h2 id="standalone-practice">Mô phỏng độc lập</h2>
+          <ul role="list">
+            {course.standalone.map(({ title, href }) => (
+              <li key={href}>
+                <a href={href}>{title}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </CoursePageFrame>
   );
@@ -398,6 +410,35 @@ export function CoursePages() {
       : undefined);
 
   if (guide) {
+    const related = lessons.filter((entry) => entry.kind === "guided");
+    const details = guided
+      ? {
+          sequence,
+          position,
+          context: (
+            <>
+              <p>
+                <strong>Chuẩn bị</strong> {guided.prerequisites}
+              </p>
+              <p>{guided.context}</p>
+            </>
+          ),
+          reading: (
+            <>
+              <QuickCheck check={guided.check} />
+              <LessonSources sources={guided.sources} />
+              {guided.labId === "docker-resources" && (
+                <Link
+                  className="learning-link"
+                  to={lessonPath(course, { slug: "diagnose-service" })}
+                >
+                  Mở bài chẩn đoán <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
+            </>
+          ),
+        }
+      : {};
     return (
       <Suspense
         fallback={
@@ -406,42 +447,26 @@ export function CoursePages() {
           </main>
         }
       >
-        <GuidedDockerWorkspace
-          guide={guide}
-          sequence={guided ? sequence : undefined}
-          relatedGuides={
-            guided
-              ? lessons.filter((entry) => entry.kind === "guided")
-              : dockerGuides
-          }
-          position={guided ? position : undefined}
-          context={
-            guided && (
-              <>
-                <p>
-                  <strong>Chuẩn bị</strong> {guided.prerequisites}
-                </p>
-                <p>{guided.context}</p>
-              </>
-            )
-          }
-          reading={
-            guided && (
-              <>
-                <QuickCheck check={guided.check} />
-                <LessonSources sources={guided.sources} />
-                {guided.labId === "docker-resources" && (
-                  <Link
-                    className="learning-link"
-                    to={lessonPath(course, { slug: "diagnose-service" })}
-                  >
-                    Mở bài chẩn đoán <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                )}
-              </>
-            )
-          }
-        />
+        {"domain" in guide ? (
+          <GuidedLinuxWorkspace
+            {...details}
+            guide={guide}
+            relatedGuides={related.filter((entry) => "domain" in entry)}
+          />
+        ) : (
+          <GuidedDockerWorkspace
+            {...details}
+            guide={guide}
+            relatedGuides={
+              guided
+                ? related.filter(
+                    (entry): entry is GuidedLesson & DockerGuide =>
+                      !("domain" in entry),
+                  )
+                : dockerGuides
+            }
+          />
+        )}
       </Suspense>
     );
   }

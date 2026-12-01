@@ -155,7 +155,8 @@
 
 .guided-session .lab-system-table,
 .guided-session .lab-system-table caption,
-.guided-session .lab-docker-networks {
+.guided-session .lab-docker-networks,
+.guided-session .lab-filesystem {
   background: var(--surface);
 }
 
