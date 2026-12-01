@@ -15,7 +15,7 @@ RUN pnpm --filter @devvisual/simulation-core build && pnpm --filter @devvisual/w
 FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS web-runtime
 ENV NODE_ENV=production
 WORKDIR /app
-RUN apk add --no-cache --upgrade libstdc++=15.2.0-r5 libcrypto3=3.5.9-r1 libssl3=3.5.9-r1 zlib=1.4-r0 \
+RUN apk add --no-cache --upgrade libstdc++=15.2.0-r5 libcrypto3=3.5.9-r2 libssl3=3.5.9-r2 zlib=1.4-r0 \
     && addgroup -S -g 10001 devvisual && adduser -S -D -H -u 10001 -G devvisual devvisual
 COPY --from=web-base /usr/local/bin/node /usr/local/bin/node
 COPY --from=web-base /usr/local/LICENSE /usr/local/share/licenses/node/LICENSE
