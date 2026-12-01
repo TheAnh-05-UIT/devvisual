@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("reads the Docker preview in order before entering the practice lab", async ({
+test("opens the complete Docker course and keeps standalone practice available", async ({
   page,
 }) => {
   await page.goto("/courses");
   const card = page.getByRole("article", { name: "Docker & Container" });
+  await expect(card.getByText("Có lộ trình đầy đủ")).toBeVisible();
   await card.getByRole("link", { name: "Xem lộ trình Docker" }).click();
   await expect(page).toHaveURL(/\/courses\/docker$/u);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
@@ -14,48 +15,34 @@ test("reads the Docker preview in order before entering the practice lab", async
   await expect(
     page.getByRole("heading", { name: "Kiến thức cần có" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Dự kiến", { exact: true }).first(),
-  ).toBeVisible();
+  const standalone = page.getByRole("region", { name: "Mô phỏng độc lập" });
+  await expect(standalone.getByRole("link")).toHaveCount(2);
 
   await page.getByRole("link", { name: "Đọc bài đầu tiên" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Vì sao cần Docker?", level: 1 }),
-  ).toBeFocused();
-  const sequence = page.getByRole("navigation", { name: "Thứ tự bài đọc" });
+  const first = page.getByRole("heading", {
+    name: "Vì sao cần Docker?",
+    level: 1,
+  });
+  const second = page.getByRole("heading", {
+    name: "Máy ảo, tiến trình và cách ly",
+    level: 1,
+  });
+  await expect(first).toBeFocused();
+  const sequence = page.getByRole("navigation", { name: "Điều hướng bài học" });
   await expect(sequence.getByRole("link", { name: /Bài trước/u })).toHaveCount(
     0,
   );
   await sequence.getByRole("link", { name: /Bài tiếp theo/u }).click();
-  await expect(
-    page.getByRole("heading", {
-      name: "Docker hoạt động như thế nào?",
-      level: 1,
-    }),
-  ).toBeFocused();
-  await expect(
-    page.getByRole("heading", { name: "Client, daemon và registry" }),
-  ).toBeVisible();
+  await expect(second).toBeFocused();
   await page.goBack();
-  await expect(
-    page.getByRole("heading", { name: "Vì sao cần Docker?", level: 1 }),
-  ).toBeFocused();
+  await expect(first).toBeFocused();
   await page.goForward();
-  await expect(
-    page.getByRole("heading", {
-      name: "Docker hoạt động như thế nào?",
-      level: 1,
-    }),
-  ).toBeFocused();
-
+  await expect(second).toBeFocused();
   await sequence.getByRole("link", { name: /Bài trước/u }).click();
-  await expect(
-    page.getByRole("heading", { name: "Vì sao cần Docker?", level: 1 }),
-  ).toBeFocused();
-  await sequence.getByRole("link", { name: /Bài tiếp theo/u }).click();
-  await page
-    .getByRole("link", { name: "Thử mô phỏng vòng đời container" })
-    .click();
+  await expect(first).toBeFocused();
+
+  await page.goto("/courses/docker");
+  await standalone.getByRole("link", { name: "Vòng đời container" }).click();
   await expect(
     page.getByRole("textbox", { name: "Lệnh mô phỏng" }),
   ).toBeVisible();
@@ -73,7 +60,7 @@ test("recovers from unknown course and lesson URLs", async ({ page }) => {
 
   await page.goto("/courses/docker/lessons/unpublished");
   await expect(
-    page.getByRole("heading", { name: "Không tìm thấy bài đọc" }),
+    page.getByRole("heading", { name: "Không tìm thấy bài học" }),
   ).toBeFocused();
   await page.getByRole("link", { name: "Về lộ trình Docker" }).click();
   await expect(page).toHaveURL(/\/courses\/docker$/u);
@@ -123,11 +110,11 @@ test("every available outline opens its registered simulator routes", async ({
   } as const;
   for (const [topic, labs] of Object.entries(practiceRoutes)) {
     await page.goto(`/courses/${topic}`);
-    const outline = page.getByRole("region", { name: "Nội dung theo mô-đun" });
+    const outline = page.getByRole("region", {
+      name: topic === "docker" ? "Mô phỏng độc lập" : "Nội dung theo mô-đun",
+    });
     await expect(outline).toBeVisible();
-    await expect(outline.getByRole("link")).toHaveCount(
-      labs.length + (topic === "docker" ? 2 : 0),
-    );
+    await expect(outline.getByRole("link")).toHaveCount(labs.length);
     for (const [name, id] of labs) {
       await expect(
         outline.getByRole("link", { name, exact: true }),

@@ -1,35 +1,20 @@
 import { practiceTopics } from "./course-catalog";
-
-type CourseSource = Readonly<{ label: string; href: `https://${string}` }>;
-
-export type TheoryLesson = Readonly<{
-  kind: "theory";
-  slug: string;
-  title: string;
-  objective: string;
-  sections: readonly { title: string; text: string }[];
-  sources: readonly CourseSource[];
-}>;
-
-export type CourseLesson =
-  | TheoryLesson
-  | Readonly<{ kind: "practice"; title: string; href: `/workspace/${string}` }>
-  | Readonly<{ kind: "planned"; title: string }>;
+import type {
+  CourseLesson,
+  CourseModule,
+  PublishedLesson,
+} from "./course-lessons";
+import { dockerModules } from "./docker-course";
 
 type CourseOutline = Readonly<{
   audience: string;
   prerequisites: string;
   objectives: readonly string[];
-  modules: readonly { title: string; lessons: readonly CourseLesson[] }[];
+  modules: readonly CourseModule[];
 }>;
 
 type PracticeTopic = (typeof practiceTopics)[number];
 export type Course = CourseOutline & { topic: PracticeTopic };
-
-const containerGuide = {
-  label: "Docker Learn · Container là gì?",
-  href: "https://docs.docker.com/learn/content/what-is-a-container/",
-} as const;
 
 const outlines: Record<PracticeTopic["slug"], CourseOutline> = {
   docker: {
@@ -38,98 +23,13 @@ const outlines: Record<PracticeTopic["slug"], CourseOutline> = {
     prerequisites:
       "Nên biết ứng dụng có thể chạy như một tiến trình và có thể đọc một lệnh ngắn. Bạn chỉ cần trình duyệt.",
     objectives: [
-      "Giải thích vấn đề khác biệt môi trường khi đưa ứng dụng sang máy khác.",
-      "Phân biệt image và container, rồi chỉ ra vai trò của client, daemon và registry.",
-      "Quan sát việc tạo và chạy container trong bài mô phỏng.",
+      "Giải thích vì sao các nhóm dùng image để lặp lại môi trường chạy.",
+      "Phân biệt máy ảo, image và container, rồi lần theo yêu cầu từ client đến daemon và registry.",
+      "Theo dõi vòng đời container, phân biệt cổng công bố với tên nội bộ và đọc lại dữ liệu từ volume.",
     ],
-    modules: [
-      {
-        title: "Từ lỗi môi trường đến container",
-        lessons: [
-          {
-            kind: "theory",
-            slug: "why-docker",
-            title: "Vì sao cần Docker?",
-            objective:
-              "Giải thích việc đóng gói ứng dụng giúp giảm lỗi do khác môi trường như thế nào.",
-            sections: [
-              {
-                title: "Cùng mã nguồn, khác kết quả",
-                text: "Một dịch vụ chạy trên máy bạn nhưng lỗi ở máy đồng đội vì thiếu thư viện. Mã nguồn giống nhau, song hệ điều hành, phiên bản thư viện và cách khởi động có thể khác. Bạn cần mô tả cả môi trường chạy, ngoài việc gửi mã nguồn.",
-              },
-              {
-                title: "Ứng dụng được đóng gói ra sao?",
-                text: "Image chứa tệp ứng dụng, các phụ thuộc và cấu hình khởi động. Với container Linux trên Docker Engine 29, các tiến trình trong container dùng chung nhân Linux với hệ điều hành chạy Engine. Trên macOS và Windows, Docker Desktop dùng môi trường máy ảo Linux để chạy container Linux. Image vẫn cần phù hợp với hệ điều hành và kiến trúc mà Engine dùng để chạy container.",
-              },
-              {
-                title: "Thử tự giải thích",
-                text: "Bạn và đồng đội dùng hai phiên bản khác nhau của một thư viện. Nếu cả hai chạy cùng image trên máy tương thích, phần nào được chuẩn hóa? Đó là bản thư viện được đóng gói trong image. Các thiết lập bên ngoài như mạng, cấu hình và dữ liệu vẫn có thể khác.",
-              },
-            ],
-            sources: [containerGuide],
-          },
-          { kind: "planned", title: "Máy ảo, tiến trình và cách ly" },
-        ],
-      },
-      {
-        title: "Kiến trúc Docker và cách tạo image",
-        lessons: [
-          {
-            kind: "theory",
-            slug: "docker-architecture",
-            title: "Docker hoạt động như thế nào?",
-            objective:
-              "Lần theo yêu cầu từ Docker CLI đến daemon và phân biệt image với container.",
-            sections: [
-              {
-                title: "Client, daemon và registry",
-                text: "Client là công cụ dòng lệnh Docker. Nó gửi yêu cầu qua API đến daemon, chương trình chạy nền quản lý image và container trên máy chạy Engine. Registry là dịch vụ lưu và phân phối image. Khi bạn yêu cầu tải image, daemon lấy các lớp còn thiếu từ registry rồi lưu image vào kho cục bộ. Việc có image trong kho chưa tạo ra tiến trình đang chạy.",
-              },
-              {
-                title: "Từ image đến tiến trình",
-                text: "Docker dùng các lớp chỉ đọc của image làm nền và thêm một lớp có thể ghi cho container. Khi khởi động, tiến trình chạy trong môi trường của container. Có thể tạo nhiều container từ cùng một image. Chúng có lớp ghi riêng và có thể chia sẻ dữ liệu nếu bạn chủ động gắn cùng một volume.",
-              },
-              {
-                title: "Điều bạn sẽ thấy trong bài mô phỏng",
-                text: "Hãy quan sát cả danh sách image và trạng thái container trước và sau khi chạy lệnh. Mô phỏng trong trình duyệt biểu diễn các thay đổi trạng thái bằng dữ liệu có sẵn. Nó không khởi động tiến trình hoặc kết nối đến registry hay Docker daemon.",
-              },
-            ],
-            sources: [
-              {
-                label: "Tài liệu Docker Engine",
-                href: "https://docs.docker.com/engine/",
-              },
-              containerGuide,
-              {
-                label: "Docker · Các lớp lưu trữ",
-                href: "https://docs.docker.com/engine/storage/drivers/",
-              },
-            ],
-          },
-          { kind: "planned", title: "Image, lớp lưu trữ và Dockerfile" },
-        ],
-      },
-      {
-        title: "Thực hành với mô hình",
-        lessons: [
-          {
-            kind: "practice",
-            title: "Vòng đời container",
-            href: "/workspace/docker-lifecycle",
-          },
-          {
-            kind: "practice",
-            title: "Mạng và lưu trữ container",
-            href: "/workspace/docker-resources",
-          },
-        ],
-      },
-      {
-        title: "Vận dụng và chẩn đoán",
-        lessons: [{ kind: "planned", title: "Chẩn đoán một dịch vụ nhỏ" }],
-      },
-    ],
+    modules: dockerModules,
   },
+
   linux: {
     audience:
       "Người mới làm quen với tệp, quyền truy cập và tiến trình trên Linux.",
@@ -233,6 +133,16 @@ export function findCourse(slug: string | undefined): Course | undefined {
   return topic ? { topic, ...outlines[topic.slug] } : undefined;
 }
 
-export function lessonPath(course: Course, lesson: TheoryLesson) {
+export function publishedLessons(course: Course): PublishedLesson[] {
+  function hasRoute(lesson: CourseLesson): lesson is PublishedLesson {
+    return "slug" in lesson;
+  }
+  return course.modules.flatMap(({ lessons }) => lessons.filter(hasRoute));
+}
+
+export function lessonPath(
+  course: Course,
+  lesson: Pick<PublishedLesson, "slug">,
+) {
   return `/courses/${course.topic.slug}/lessons/${lesson.slug}`;
 }

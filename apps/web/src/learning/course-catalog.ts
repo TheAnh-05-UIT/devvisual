@@ -9,7 +9,7 @@ type PracticeTopic = Readonly<{
 export const dockerTopic = {
   slug: "docker",
   title: "Docker & Container",
-  outcome: "Theo dõi cách tạo và chạy container từ một image.",
+  outcome: "Từ image và cách ly đến vòng đời, mạng và lưu trữ container.",
   labPath: "/workspace/docker-lifecycle",
   labAction: "Thực hành Docker",
 } as const satisfies PracticeTopic;

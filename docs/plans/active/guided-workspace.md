@@ -1,6 +1,6 @@
 # G015 — Interactive learning experience
 
-Status — In Review. Work started from verified main at `f380c7f6bfb231f5cc38f5eb96b25e604dfce27c`.
+Status — Completed. Work started from verified main at `f380c7f6bfb231f5cc38f5eb96b25e604dfce27c`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Follow [G013 experience design](../../product/learning-experience-v2.md), [ADR 0
 - [x] Verify the new guided tests fail on the integrated base.
 - [x] Implement the guided lesson and separate attempts, then pass focused browser checks.
 - [x] Review browser rendering, accessibility and all required local quality checks.
-- [ ] Obtain exact batch approval and verify integration.
+- [x] Obtain exact batch approval and verify integration.
 
 ## Discoveries and blockers
 
@@ -64,6 +64,6 @@ The production screenshot audit found that light-theme stdout used the page's mu
 
 Pinned verification used Node 22.23.5, pnpm 11.29.0, uv 0.13.10 and Python 3.14.10. On the final implementation `corepack pnpm verify` passed frozen-lock checks, formatting, lint, typing, 4 verifier tests, 43 simulation-core tests, 103 web tests, 2 API tests and both production builds. The combined command exited 1 after parallel Chromium workers exhausted Windows resources. The full production preview suite then passed separately with one worker in Chromium, with 27 passes, zero failures, zero skips and zero flaky retries. Firefox and WebKit each passed the same 27 tests in the isolated Ubuntu 24.04 runner against a byte-identical copy of the production build, also with zero failures, skips or flaky retries. The API test-client deprecation warning remains. Verified source digest `ab674d64dbdac6c5f04d4a7a74b63ae647208d19d604323d716dd224e9c3bbc5` precedes this evidence-only update.
 
-The index remains empty. The exact commit message, paths and Git blob IDs are recorded in `test-results/g015-prestage.json`. G015 requires owner approval for that batch, green PR checks and post-merge verification on main.
+The owner approved the exact eleven-file batch in `test-results/g015-prestage.json`. Hooked commit `b3906da` integrated in [PR #17](https://github.com/TheAnh-05-UIT/devvisual/pull/17). The rebase retained the approved tree and full commit message on main at `b08d31cfe7625d507d9b48672502d2de21cdc4f7`. Application quality, container smoke and commit governance passed on the PR and on that exact main revision. [PR quality and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46471865523), [PR governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46471865410), [main quality and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46472306432), [main governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46472306229).
 
 G012 public rollout remains NO-GO. Direct screen-reader speech remains a release gate.

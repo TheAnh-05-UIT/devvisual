@@ -18,7 +18,7 @@ test("opens the catalog while preserving the standalone Docker lab", async ({
   await expect(page).toHaveTitle("Khóa học | DevVisual");
 
   const docker = page.getByRole("article", { name: "Docker & Container" });
-  await expect(docker.getByText("Có bài mô phỏng")).toBeVisible();
+  await expect(docker.getByText("Có lộ trình đầy đủ")).toBeVisible();
   const future = page.getByRole("region", { name: "Dự kiến" });
   await expect(future.getByRole("link")).toHaveCount(0);
   await expect(future.getByText("Kubernetes")).toBeVisible();
