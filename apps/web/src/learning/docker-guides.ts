@@ -1,5 +1,30 @@
 export type DockerGuideStep = Readonly<{
-  check: "image-available" | "container-started" | "images-listed";
+  check:
+    | "image-available"
+    | "image-before-container"
+    | "images-before-container"
+    | "container-started"
+    | "images-listed"
+    | "demo-started"
+    | "demo-stopped"
+    | "running-listed"
+    | "all-listed"
+    | "demo-restarted"
+    | "demo-removed"
+    | "network-created"
+    | "web-published"
+    | "client-started"
+    | "names-unreachable"
+    | "client-connected"
+    | "names-reachable"
+    | "host-reachable"
+    | "volume-created"
+    | "writer-mounted"
+    | "note-written"
+    | "writer-stopped"
+    | "writer-removed"
+    | "reader-mounted"
+    | "note-read";
   title: string;
   instruction: string;
   command: string;
@@ -8,13 +33,13 @@ export type DockerGuideStep = Readonly<{
 
 export type DockerGuide = Readonly<{
   slug: string;
-  labId: "docker-lifecycle";
+  labId: "docker-lifecycle" | "docker-resources";
   title: string;
   objective: string;
   steps: readonly DockerGuideStep[];
 }>;
 
-const pullImage: DockerGuideStep = {
+export const pullImage: DockerGuideStep = {
   check: "image-available",
   title: "Lấy image mẫu",
   instruction:

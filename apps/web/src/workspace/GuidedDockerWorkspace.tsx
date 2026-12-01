@@ -1,9 +1,8 @@
 import { ArrowLeft, ArrowRight, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   dockerGuidePath,
-  dockerGuides,
   type DockerGuide,
   type DockerGuideStep,
 } from "../learning/docker-guides";
@@ -57,7 +56,21 @@ function ActiveTask({ step }: { step: DockerGuideStep }) {
   );
 }
 
-export function GuidedDockerWorkspace({ guide }: { guide: DockerGuide }) {
+export function GuidedDockerWorkspace({
+  guide,
+  relatedGuides,
+  sequence,
+  context,
+  position,
+  reading,
+}: {
+  guide: DockerGuide;
+  relatedGuides: readonly DockerGuide[];
+  sequence?: ReactNode;
+  context?: ReactNode;
+  position?: string;
+  reading?: ReactNode;
+}) {
   const [attempts, setAttempts] = useState<Partial<Record<string, Attempt>>>(
     {},
   );
@@ -65,11 +78,11 @@ export function GuidedDockerWorkspace({ guide }: { guide: DockerGuide }) {
   const attemptKey = `docker:${guide.slug}:${guide.labId}`;
   const attempt = attempts[attemptKey] ?? EMPTY_ATTEMPT;
   const activeStep = guide.steps[attempt.completed];
-  const lessonIndex = dockerGuides.findIndex(
+  const lessonIndex = relatedGuides.findIndex(
     (item) => item.slug === guide.slug,
   );
-  const previous = dockerGuides[lessonIndex - 1];
-  const next = dockerGuides[lessonIndex + 1];
+  const previous = relatedGuides[lessonIndex - 1];
+  const next = relatedGuides[lessonIndex + 1];
 
   useEffect(() => {
     const previous = document.title;
@@ -97,11 +110,12 @@ export function GuidedDockerWorkspace({ guide }: { guide: DockerGuide }) {
         <h1 id="practice-title" ref={heading} tabIndex={-1}>
           {guide.title}
         </h1>
+        {position && <p className="course-status">{position}</p>}
         <details className="guided-outline" key={guide.slug}>
           <summary>Danh sách bài thực hành</summary>
           <nav aria-label="Các bài thực hành Docker">
             <ul>
-              {dockerGuides.map((item) => (
+              {relatedGuides.map((item) => (
                 <li key={item.slug}>
                   <Link
                     to={dockerGuidePath(item)}
@@ -114,6 +128,12 @@ export function GuidedDockerWorkspace({ guide }: { guide: DockerGuide }) {
             </ul>
           </nav>
         </details>
+        {context && (
+          <details className="guided-outline">
+            <summary>Bối cảnh và giới hạn mô phỏng</summary>
+            {context}
+          </details>
+        )}
       </header>
       <div className="guided-session">
         <DockerWorkspaceSession
@@ -175,29 +195,34 @@ export function GuidedDockerWorkspace({ guide }: { guide: DockerGuide }) {
           }
         />
       </div>
-      <nav
-        className="reader-sequence guided-sequence"
-        aria-label="Điều hướng thực hành"
-      >
-        {previous && (
-          <Link className="reader-previous" to={dockerGuidePath(previous)}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>
-              <small>Bài trước</small>
-              {previous.title}
-            </span>
-          </Link>
-        )}
-        {next && (
-          <Link to={dockerGuidePath(next)}>
-            <span>
-              <small>Bài tiếp theo</small>
-              {next.title}
-            </span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        )}
-      </nav>
+      {reading && <div className="guided-reading">{reading}</div>}
+      {sequence ? (
+        <div className="guided-sequence">{sequence}</div>
+      ) : (
+        <nav
+          className="reader-sequence guided-sequence"
+          aria-label="Điều hướng thực hành"
+        >
+          {previous && (
+            <Link className="reader-previous" to={dockerGuidePath(previous)}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>
+                <small>Bài trước</small>
+                {previous.title}
+              </span>
+            </Link>
+          )}
+          {next && (
+            <Link to={dockerGuidePath(next)}>
+              <span>
+                <small>Bài tiếp theo</small>
+                {next.title}
+              </span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+        </nav>
+      )}
     </LearningShell>
   );
 }

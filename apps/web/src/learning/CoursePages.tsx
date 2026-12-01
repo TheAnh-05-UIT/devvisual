@@ -1,16 +1,30 @@
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
 import { courseLabel } from "./course-catalog";
+import type { CourseLesson, PublishedLesson } from "./course-lessons";
 import {
   findCourse,
   lessonPath,
+  publishedLessons,
   type Course,
-  type CourseLesson,
-  type TheoryLesson,
 } from "./course-outlines";
 import { dockerGuidePath, dockerGuides } from "./docker-guides";
+import {
+  LessonSources,
+  QuickCheck,
+  ScenarioCheck,
+  TheoryContent,
+  type ScenarioAttempt,
+} from "./LessonReading";
 
 const GuidedDockerWorkspace = lazy(async () => ({
   default: (await import("../workspace/GuidedDockerWorkspace"))
@@ -27,7 +41,6 @@ function CoursePageFrame({
   children: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} | DevVisual`;
@@ -70,19 +83,17 @@ function CoursePageFrame({
 
 function CourseOverview({
   course,
-  previews,
+  start,
 }: {
   course: Course;
-  previews: TheoryLesson[];
+  start: PublishedLesson | undefined;
 }) {
-  const start = previews[0];
-
   return (
     <CoursePageFrame title={course.topic.title}>
       <div className="course-overview">
         <section className="course-overview-summary" aria-label="Tổng quan">
           <p className="course-status">
-            {start ? "Lộ trình xem trước" : "Có bài mô phỏng"}
+            {start ? "Có lộ trình đầy đủ" : "Có bài mô phỏng"}
           </p>
           <p>{course.audience}</p>
           {start ? (
@@ -115,23 +126,6 @@ function CourseOverview({
           ))}
         </ul>
       </section>
-      {course.topic.slug === "docker" && (
-        <section className="learning-section" aria-labelledby="guided-practice">
-          <h2 id="guided-practice">Thực hành có hướng dẫn</h2>
-          <ul className="learning-grid" role="list">
-            {dockerGuides.map((guide) => (
-              <li className="learning-card" key={guide.slug}>
-                <h3>{guide.title}</h3>
-                <p>{guide.objective}</p>
-                <Link className="learning-link" to={dockerGuidePath(guide)}>
-                  Mở bài · {guide.title}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <section className="learning-section" aria-labelledby="outline">
         <h2 id="outline">Nội dung theo mô-đun</h2>
         <div className="course-modules">
@@ -149,9 +143,53 @@ function CourseOverview({
           ))}
         </div>
       </section>
+      {course.topic.slug === "docker" && (
+        <>
+          <section
+            className="learning-section"
+            aria-labelledby="guided-practice"
+          >
+            <h2 id="guided-practice">Thực hành ngắn có hướng dẫn</h2>
+            <ul className="learning-grid" role="list">
+              {dockerGuides.map((guide) => (
+                <li className="learning-card" key={guide.slug}>
+                  <h3>{guide.title}</h3>
+                  <p>{guide.objective}</p>
+                  <Link className="learning-link" to={dockerGuidePath(guide)}>
+                    Mở bài · {guide.title}{" "}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section
+            className="learning-section course-module"
+            aria-labelledby="docker-standalone"
+          >
+            <h2 id="docker-standalone">Mô phỏng độc lập</h2>
+            <ul role="list">
+              <li>
+                <a href="/workspace/docker-lifecycle">Vòng đời container</a>
+              </li>
+              <li>
+                <a href="/workspace/docker-resources">
+                  Mạng và lưu trữ container
+                </a>
+              </li>
+            </ul>
+          </section>
+        </>
+      )}
     </CoursePageFrame>
   );
 }
+
+const lessonKind = {
+  theory: "Bài đọc",
+  guided: "Thực hành có hướng dẫn",
+  assessment: "Kiểm tra kiến thức",
+};
 
 function LessonEntry({
   course,
@@ -160,11 +198,11 @@ function LessonEntry({
   course: Course;
   lesson: CourseLesson;
 }) {
-  if (lesson.kind === "theory") {
+  if ("slug" in lesson) {
     return (
       <>
         <Link to={lessonPath(course, lesson)}>{lesson.title}</Link>
-        <span>Bài đọc xem trước</span>
+        <span>{lessonKind[lesson.kind]}</span>
       </>
     );
   }
@@ -184,96 +222,122 @@ function LessonEntry({
   );
 }
 
-function TheoryReader({
+function LessonSequence({
   course,
-  previews,
-  index,
+  previous,
+  next,
 }: {
   course: Course;
-  previews: TheoryLesson[];
-  index: number;
+  previous: PublishedLesson | undefined;
+  next: PublishedLesson | undefined;
 }) {
-  const lesson = previews[index]!;
-  const previous = previews[index - 1];
-  const next = previews[index + 1];
-  const practice = course.modules
-    .flatMap((module) => module.lessons)
-    .find((item) => item.kind === "practice");
+  return (
+    <nav className="reader-sequence" aria-label="Điều hướng bài học">
+      {previous && (
+        <Link className="reader-previous" to={lessonPath(course, previous)}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>
+            <small>Bài trước</small>
+            {previous.title}
+          </span>
+        </Link>
+      )}
+      {next ? (
+        <Link to={lessonPath(course, next)}>
+          <span>
+            <small>Bài tiếp theo</small>
+            {next.title}
+          </span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      ) : (
+        <Link to={`/courses/${course.topic.slug}`}>
+          Về lộ trình {courseLabel[course.topic.slug]}{" "}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      )}
+    </nav>
+  );
+}
+
+function LessonReader({
+  course,
+  lessons,
+  lesson,
+  sequence,
+  position,
+  responses,
+  updateResponse,
+}: {
+  course: Course;
+  lessons: PublishedLesson[];
+  lesson: Exclude<PublishedLesson, { kind: "guided" }>;
+  sequence: ReactNode;
+  position: string;
+  responses: Readonly<Partial<Record<string, ScenarioAttempt>>>;
+  updateResponse: (id: string, attempt: ScenarioAttempt) => void;
+}) {
   return (
     <CoursePageFrame title={lesson.title} course={course}>
       <div className="course-reader-layout">
         <article className="course-reader">
-          <p className="course-status">
-            Bài đọc xem trước {index + 1}/{previews.length}
-          </p>
+          <p className="course-status">{position}</p>
           <section
             className="learning-card reader-objective"
             aria-labelledby="lesson-objective"
           >
-            <h2 id="lesson-objective">Mục tiêu bài đọc</h2>
+            <h2 id="lesson-objective">Mục tiêu bài học</h2>
             <p>{lesson.objective}</p>
+            <p>
+              <strong>Chuẩn bị</strong> {lesson.prerequisites}
+            </p>
           </section>
-          {lesson.sections.map((section) => (
-            <section className="reader-section" key={section.title}>
-              <h2>{section.title}</h2>
-              <p>{section.text}</p>
-            </section>
-          ))}
-          <section className="reader-section">
-            <h2>Đọc thêm</h2>
-            <ul>
-              {lesson.sources.map(({ label, href }) => (
-                <li key={href}>
-                  <a href={href}>{label}</a>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <nav className="reader-sequence" aria-label="Thứ tự bài đọc">
-            {previous && (
-              <Link
-                className="reader-previous"
-                to={lessonPath(course, previous)}
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-                <span>
-                  <small>Bài trước</small>
-                  {previous.title}
-                </span>
-              </Link>
-            )}
-            {next && (
-              <Link to={lessonPath(course, next)}>
-                <span>
-                  <small>Bài tiếp theo</small>
-                  {next.title}
-                </span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            )}
-            {!next && course.topic.slug === "docker" && (
-              <Link to={dockerGuidePath(dockerGuides[0])}>
-                <span>Bắt đầu thực hành có hướng dẫn</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            )}
-            {!next && practice && (
-              <a href={practice.href}>
-                <span>
-                  Thử mô phỏng {practice.title.toLocaleLowerCase("vi")}
-                </span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </a>
-            )}
-          </nav>
+          {lesson.kind === "theory" ? (
+            <TheoryContent lesson={lesson} />
+          ) : (
+            <>
+              {lesson.scenarios.map((scenario) => {
+                const id = lessonPath(course, lesson) + "/" + scenario.id;
+                return (
+                  <ScenarioCheck
+                    key={id}
+                    scenario={scenario}
+                    retryTo={lessonPath(course, { slug: scenario.retrySlug })}
+                    attempt={responses[id]}
+                    update={(attempt) => updateResponse(id, attempt)}
+                  />
+                );
+              })}
+              <section className="reader-section">
+                <h2>Vận dụng khi làm việc</h2>
+                <p>{lesson.takeaway}</p>
+                <p>
+                  Đọc tiếp theo nhu cầu của bạn:{" "}
+                  <Link to="/courses/linux">kiến thức Linux</Link> hoặc{" "}
+                  <Link to="/courses/networking">nền tảng mạng</Link>.
+                </p>
+              </section>
+            </>
+          )}
+          <LessonSources sources={lesson.sources} />
+          {lesson.slug === "docker-architecture" && (
+            <Link
+              className="learning-link"
+              to={dockerGuidePath(dockerGuides[0])}
+            >
+              Bắt đầu thực hành có hướng dẫn{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+          {sequence}
         </article>
         <nav
           className="learning-card reader-outline"
-          aria-labelledby="preview-outline"
+          aria-labelledby="course-lesson-outline"
         >
-          <h2 id="preview-outline">Bài đọc trong lộ trình</h2>
+          <h2 id="course-lesson-outline">Bài trong lộ trình</h2>
           <ol>
-            {previews.map((entry) => (
+            {lessons.map((entry) => (
               <li key={entry.slug}>
                 <Link
                   to={lessonPath(course, entry)}
@@ -293,7 +357,9 @@ function TheoryReader({
 export function CoursePages() {
   const { courseSlug, lessonSlug, "*": unmatched } = useParams();
   const course = findCourse(courseSlug);
-
+  const [responses, setResponses] = useState<
+    Partial<Record<string, ScenarioAttempt>>
+  >({});
   if (!course) {
     return (
       <CoursePageFrame title="Không tìm thấy khóa học">
@@ -310,10 +376,27 @@ export function CoursePages() {
     );
   }
 
+  const lessons = publishedLessons(course);
+  if (!lessonSlug && !unmatched)
+    return <CourseOverview course={course} start={lessons[0]} />;
+
+  const index = lessons.findIndex((entry) => entry.slug === lessonSlug);
+  const lesson = lessons[index];
+  const position = `Bài ${index + 1}/${lessons.length}`;
+  const sequence = lesson && (
+    <LessonSequence
+      course={course}
+      previous={lessons[index - 1]}
+      next={lessons[index + 1]}
+    />
+  );
+  const guided = lesson?.kind === "guided" ? lesson : null;
   const guide =
-    course.topic.slug === "docker"
-      ? dockerGuides.find((practice) => practice.slug === lessonSlug)
-      : undefined;
+    guided ??
+    (course.topic.slug === "docker"
+      ? dockerGuides.find((entry) => entry.slug === lessonSlug)
+      : undefined);
+
   if (guide) {
     return (
       <Suspense
@@ -323,35 +406,69 @@ export function CoursePages() {
           </main>
         }
       >
-        <GuidedDockerWorkspace guide={guide} />
+        <GuidedDockerWorkspace
+          guide={guide}
+          sequence={guided ? sequence : undefined}
+          relatedGuides={
+            guided
+              ? lessons.filter((entry) => entry.kind === "guided")
+              : dockerGuides
+          }
+          position={guided ? position : undefined}
+          context={
+            guided && (
+              <>
+                <p>
+                  <strong>Chuẩn bị</strong> {guided.prerequisites}
+                </p>
+                <p>{guided.context}</p>
+              </>
+            )
+          }
+          reading={
+            guided && (
+              <>
+                <QuickCheck check={guided.check} />
+                <LessonSources sources={guided.sources} />
+                {guided.labId === "docker-resources" && (
+                  <Link
+                    className="learning-link"
+                    to={lessonPath(course, { slug: "diagnose-service" })}
+                  >
+                    Mở bài chẩn đoán <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
+              </>
+            )
+          }
+        />
       </Suspense>
     );
   }
 
-  const previews = course.modules.flatMap((module) =>
-    module.lessons.filter((lesson) => lesson.kind === "theory"),
-  );
-  if (!lessonSlug && !unmatched)
-    return <CourseOverview course={course} previews={previews} />;
-
-  const index = previews.findIndex((lesson) => lesson.slug === lessonSlug);
-  if (index === -1) {
+  if (lesson && lesson.kind !== "guided") {
     return (
-      <CoursePageFrame title="Không tìm thấy bài đọc" course={course}>
-        <div className="course-recovery">
-          <p>
-            Bài đọc này chưa có sẵn. Mở lại lộ trình để xem những bài đã có.
-          </p>
-          <Link
-            className="learning-button"
-            to={`/courses/${course.topic.slug}`}
-          >
-            Về lộ trình {courseLabel[course.topic.slug]}
-          </Link>
-        </div>
-      </CoursePageFrame>
+      <LessonReader
+        course={course}
+        lessons={lessons}
+        lesson={lesson}
+        sequence={sequence}
+        position={position}
+        responses={responses}
+        updateResponse={(id, attempt) =>
+          setResponses((prior) => ({ ...prior, [id]: attempt }))
+        }
+      />
     );
   }
-
-  return <TheoryReader course={course} previews={previews} index={index} />;
+  return (
+    <CoursePageFrame title="Không tìm thấy bài học" course={course}>
+      <div className="course-recovery">
+        <p>Bài học này chưa có sẵn. Mở lại lộ trình để xem những bài đã có.</p>
+        <Link className="learning-button" to={`/courses/${course.topic.slug}`}>
+          Về lộ trình {courseLabel[course.topic.slug]}
+        </Link>
+      </div>
+    </CoursePageFrame>
+  );
 }
