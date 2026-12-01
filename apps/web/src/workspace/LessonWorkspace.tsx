@@ -780,15 +780,15 @@ type GuidedSessionState<State> = Readonly<{
   examples?: readonly string[];
 }>;
 
-function MissingLinuxPractice() {
+function MissingCoursePractice({ course }: { course: "Linux" | "Git" }) {
   return (
     <section
       className="learning-section"
-      aria-labelledby="missing-linux-practice"
+      aria-labelledby="missing-course-practice"
     >
-      <h2 id="missing-linux-practice">Không tìm thấy bài mô phỏng</h2>
-      <Link className="learning-link" to="/courses/linux">
-        Về lộ trình Linux
+      <h2 id="missing-course-practice">Không tìm thấy bài mô phỏng</h2>
+      <Link className="learning-link" to={`/courses/${course.toLowerCase()}`}>
+        Về lộ trình {course}
       </Link>
     </section>
   );
@@ -801,7 +801,7 @@ export function FilesystemWorkspaceSession({
   lessonId: Extract<Lesson, { domain: "linux" }>["id"];
 }) {
   const lesson = LESSONS.find((entry) => entry.id === lessonId);
-  if (!lesson) return <MissingLinuxPractice />;
+  if (!lesson) return <MissingCoursePractice course="Linux" />;
   return (
     <WorkspaceSession
       lesson={lesson}
@@ -819,12 +819,30 @@ export function LinuxSystemWorkspaceSession({
   lessonId: Extract<Lesson, { domain: "linux-system" }>["id"];
 }) {
   const lesson = LESSONS.find((entry) => entry.id === lessonId);
-  if (!lesson) return <MissingLinuxPractice />;
+  if (!lesson) return <MissingCoursePractice course="Linux" />;
   return (
     <WorkspaceSession
       lesson={lesson}
       model={lessonId === "linux-permissions" ? permissionModel : processModel}
       initialState={initialLinuxSystem}
+      {...attempt}
+    />
+  );
+}
+
+export function GitWorkspaceSession({
+  lessonId,
+  ...attempt
+}: GuidedSessionState<GitRepository> & {
+  lessonId: Extract<Lesson, { domain: "git" }>["id"];
+}) {
+  const lesson = LESSONS.find((entry) => entry.id === lessonId);
+  if (!lesson) return <MissingCoursePractice course="Git" />;
+  return (
+    <WorkspaceSession
+      lesson={lesson}
+      model={lessonId === "git-branches" ? gitBranchModel : gitModel}
+      initialState={initialGitRepository}
       {...attempt}
     />
   );
@@ -955,11 +973,9 @@ export function LessonWorkspace() {
             />
           )}
           {lesson?.domain === "git" && (
-            <WorkspaceSession
+            <GitWorkspaceSession
               key={lesson.id}
-              lesson={lesson}
-              model={lesson.id === "git-branches" ? gitBranchModel : gitModel}
-              initialState={initialGitRepository}
+              lessonId={lesson.id}
               runs={gitRuns[lesson.id] ?? EMPTY_RUNS}
               onRunsChange={(runs) =>
                 setGitRuns((history) => ({ ...history, [lesson.id]: runs }))

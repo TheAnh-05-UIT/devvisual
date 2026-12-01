@@ -1,6 +1,6 @@
 # G017 — Linux learning path
 
-Status — In Review. Work started from verified main at `d9af6783acad46cd5a54629f1ff00708a1110c14`.
+Status — Completed. Integrated via PR #19 and verified on main at `0fd510cfbdeef0875ef1e434443b857b88c8c7e0`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use writing-plans, test-driven development, DevVisual technical content review, 
 - [x] Establish the red case on the G016 base.
 - [x] Implement the Linux path and guided checks.
 - [x] Complete technical review, visual review and local verification.
-- [ ] Obtain exact Git approval and verify integration.
+- [x] Obtain exact Git approval and verify integration.
 
 ## Discoveries and blockers
 
@@ -72,3 +72,5 @@ Local verification preceded approval of the exact reviewed course batch in `test
 The approved course commit `ba60587d3fbbe44cb13f711f54dab616519e3ad7` opened [PR #19](https://github.com/TheAnh-05-UIT/devvisual/pull/19). [Application quality](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46642901048/job/142626412472) and [commit governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46642901225/job/142626412802) passed. [Container smoke](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46642901048/job/142626413030) failed while resolving the Alpine OpenSSL packages. The Alpine package repository supplied `3.5.9-r2` while the runtime image required `3.5.9-r1`. The follow-up updates only `libcrypto3` and `libssl3` to the matching exact `3.5.9-r2` versions. Alpine records backports for CVE-2026-107493 and CVE-2026-124709 in this revision. [Alpine package recipe](https://github.com/alpinelinux/aports/blob/451182c954b0df3bb2cfa3072612dddd3563dbe1/main/openssl/APKBUILD).
 
 Both images built with `docker compose build --pull` in a disposable project. After correcting the package version query in the local smoke helper, a second `docker compose up --no-build --wait` used those same images. Both services became healthy on loopback. The web root, SPA fallback, bundled notices and API health passed, and the running web image reported both OpenSSL packages at `3.5.9-r2`. Image IDs and logs are in `playwright-report/g017-openssl-runtime.log` and `playwright-report/g017-openssl-smoke.log`. Independent review found no blocker in the two pins. Integration now requires separate exact approval for the follow-up batch and all three GitHub checks on the corrected PR head and the integrated revision. This smoke check is local integration evidence. G012 remains NO-GO.
+
+The owner approved the exact two-file follow-up in `test-results/g017-container-prestage.json`. Commit `26184536e6ab9d7313923a4a2d1677a04e7ebb6a` passed all three required jobs on [PR #19](https://github.com/TheAnh-05-UIT/devvisual/pull/19). Rebase preserved both approved trees, commit messages and their order at `3d8035c5f3ac266902ebacac75b2b3c7bd4df0d5` and `0fd510cfbdeef0875ef1e434443b857b88c8c7e0`. All three jobs passed again on the integrated main revision. [PR application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46646738212), [PR governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46646738134), [main application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46647167026), [main governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46647167477).

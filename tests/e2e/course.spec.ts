@@ -113,7 +113,7 @@ test("every available outline opens its registered simulator routes", async ({
     await page.goto(`/courses/${topic}`);
     const outline = page.getByRole("region", {
       name:
-        topic === "docker" || topic === "linux"
+        topic === "docker" || topic === "linux" || topic === "git"
           ? "Mô phỏng độc lập"
           : "Nội dung theo mô-đun",
     });

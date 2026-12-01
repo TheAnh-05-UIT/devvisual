@@ -33,7 +33,7 @@ export const practiceTopics = [
   {
     slug: "git",
     title: "Git & Kiểm soát phiên bản",
-    outcome: "Theo dõi thay đổi từ tệp qua vùng staging đến commit.",
+    outcome: "Theo dõi nội dung được commit và xử lý xung đột giữa hai nhánh.",
     labPath: "/workspace/git-staging",
     labAction: "Thực hành Git",
   },

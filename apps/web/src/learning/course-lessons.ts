@@ -1,4 +1,5 @@
 import type { DockerGuide } from "./docker-guides";
+import type { GitGuide } from "./git-guide";
 import type { LinuxGuide } from "./linux-guide";
 
 export type CourseSource = Readonly<{
@@ -48,7 +49,7 @@ export type GuideDefinition<
   objective: string;
   steps: readonly GuideTask<Check>[];
 }>;
-export type GuidedLesson = (DockerGuide | LinuxGuide) &
+export type GuidedLesson = (DockerGuide | LinuxGuide | GitGuide) &
   Readonly<{
     kind: "guided";
     prerequisites: string;

@@ -5,6 +5,7 @@ import type {
   PublishedLesson,
 } from "./course-lessons";
 import { dockerModules } from "./docker-course";
+import { gitCourseModules } from "./git-course";
 import { linuxModules } from "./linux-course";
 
 type CourseOutline = Readonly<{
@@ -65,26 +66,10 @@ const outlines: Record<PracticeTopic["slug"], CourseOutline> = {
       "Phân biệt tệp đang sửa, vùng staging và commit.",
       "Quan sát nhánh, hợp nhất và tình huống xung đột.",
     ],
-    modules: [
-      {
-        title: "Nền tảng quản lý phiên bản",
-        lessons: [{ kind: "planned", title: "Vì sao cần lịch sử thay đổi?" }],
-      },
-      {
-        title: "Thực hành với mô hình",
-        lessons: [
-          {
-            kind: "practice",
-            title: "Vùng staging và commit",
-            href: "/workspace/git-staging",
-          },
-          {
-            kind: "practice",
-            title: "Nhánh và hợp nhất",
-            href: "/workspace/git-branches",
-          },
-        ],
-      },
+    modules: gitCourseModules,
+    standalone: [
+      { title: "Vùng staging và commit", href: "/workspace/git-staging" },
+      { title: "Nhánh và hợp nhất", href: "/workspace/git-branches" },
     ],
   },
   networking: {
