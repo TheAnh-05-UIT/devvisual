@@ -20,7 +20,12 @@ function guide(slug: string) {
   const lesson = linuxModules
     .flatMap(({ lessons }) => lessons)
     .find((entry) => entry.kind === "guided" && entry.slug === slug);
-  if (!lesson || lesson.kind !== "guided" || !("domain" in lesson))
+  if (
+    !lesson ||
+    lesson.kind !== "guided" ||
+    !("domain" in lesson) ||
+    lesson.domain !== "linux"
+  )
     throw new Error("Missing Linux guide");
   return lesson;
 }

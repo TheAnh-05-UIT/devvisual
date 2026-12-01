@@ -44,6 +44,10 @@ const GuidedLinuxWorkspace = lazy(async () => ({
     .GuidedLinuxWorkspace,
 }));
 
+const GuidedGitWorkspace = lazy(async () => ({
+  default: (await import("../workspace/GuidedGitWorkspace")).GuidedGitWorkspace,
+}));
+
 function CoursePageFrame({
   title,
   course,
@@ -447,11 +451,21 @@ export function CoursePages() {
           </main>
         }
       >
-        {"domain" in guide ? (
+        {"domain" in guide && guide.domain === "git" ? (
+          <GuidedGitWorkspace
+            {...details}
+            guide={guide}
+            relatedGuides={related.filter(
+              (entry) => "domain" in entry && entry.domain === "git",
+            )}
+          />
+        ) : "domain" in guide ? (
           <GuidedLinuxWorkspace
             {...details}
             guide={guide}
-            relatedGuides={related.filter((entry) => "domain" in entry)}
+            relatedGuides={related.filter(
+              (entry) => "domain" in entry && entry.domain === "linux",
+            )}
           />
         ) : (
           <GuidedDockerWorkspace

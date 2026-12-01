@@ -62,7 +62,7 @@ export function GuidedWorkspace({
 }: GuidedWorkspaceDetails & {
   guide: GuideDefinition;
   relatedGuides: readonly GuideDefinition[];
-  course: "Docker" | "Linux";
+  course: "Docker" | "Git" | "Linux";
   review?: Readonly<{ path: string; label: string }>;
   completed: number;
   session: (display: {

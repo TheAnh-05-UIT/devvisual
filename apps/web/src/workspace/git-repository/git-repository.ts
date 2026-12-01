@@ -74,6 +74,18 @@ function ancestors(state: GitRepository, start: string) {
   return seen;
 }
 
+export function gitMergeBase(
+  state: GitRepository,
+  left: string,
+  right: string,
+) {
+  const ours = ancestors(state, left);
+  const theirs = ancestors(state, right);
+  return state.commits
+    .filter(({ id }) => ours.has(id) && theirs.has(id))
+    .at(-1)!;
+}
+
 function mergeFiles(
   base: FileSnapshot,
   ours: FileSnapshot,
@@ -444,19 +456,15 @@ function changeBranch(
     });
 
   const head = headCommit(state);
-  const ours = ancestors(state, head.id);
-  if (ours.has(target)) return succeed(state, "Đã cập nhật.\n");
-  const theirs = ancestors(state, target);
-  if (theirs.has(head.id))
+  const base = gitMergeBase(state, head.id, target);
+  if (base.id === target) return succeed(state, "Đã cập nhật.\n");
+  if (base.id === head.id)
     return succeed(state, `Fast-forward tới ${target}.\n`, {
       type: "git.merge.fastforwarded",
       payload: { branch, id: target },
     });
   if (state.commits.length >= HISTORY_LIMIT) return historyLimit(state);
 
-  const base = state.commits
-    .filter((commit) => ours.has(commit.id) && theirs.has(commit.id))
-    .at(-1)!;
   const { conflicts } = mergeFiles(
     base.files,
     head.files,

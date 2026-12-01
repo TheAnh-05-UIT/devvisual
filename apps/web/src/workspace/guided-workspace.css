@@ -156,7 +156,8 @@
 .guided-session .lab-system-table,
 .guided-session .lab-system-table caption,
 .guided-session .lab-docker-networks,
-.guided-session .lab-filesystem {
+.guided-session .lab-filesystem,
+.guided-session .lab-git-head {
   background: var(--surface);
 }
 
