@@ -282,7 +282,8 @@ const LESSON_TOPICS = {
 };
 
 type Lesson = (typeof LESSONS)[number];
-type RecordedRun<State> = CommandRun<State> & Readonly<{ before: State }>;
+export type RecordedRun<State> = CommandRun<State> &
+  Readonly<{ before: State }>;
 type StateFrame<State> = PlaybackFrame & Readonly<{ state: State }>;
 type SessionModel<State> = Readonly<{
   execute: (
@@ -772,6 +773,63 @@ export function DockerWorkspaceSession({
   );
 }
 
+type GuidedSessionState<State> = Readonly<{
+  runs: readonly RecordedRun<State>[];
+  onRunsChange: (runs: readonly RecordedRun<State>[], command?: string) => void;
+  guidance?: ReactNode;
+  examples?: readonly string[];
+}>;
+
+function MissingLinuxPractice() {
+  return (
+    <section
+      className="learning-section"
+      aria-labelledby="missing-linux-practice"
+    >
+      <h2 id="missing-linux-practice">Không tìm thấy bài mô phỏng</h2>
+      <Link className="learning-link" to="/courses/linux">
+        Về lộ trình Linux
+      </Link>
+    </section>
+  );
+}
+
+export function FilesystemWorkspaceSession({
+  lessonId,
+  ...attempt
+}: GuidedSessionState<FilesystemState> & {
+  lessonId: Extract<Lesson, { domain: "linux" }>["id"];
+}) {
+  const lesson = LESSONS.find((entry) => entry.id === lessonId);
+  if (!lesson) return <MissingLinuxPractice />;
+  return (
+    <WorkspaceSession
+      lesson={lesson}
+      model={filesystemModel}
+      initialState={initialFilesystem}
+      {...attempt}
+    />
+  );
+}
+
+export function LinuxSystemWorkspaceSession({
+  lessonId,
+  ...attempt
+}: GuidedSessionState<LinuxSystem> & {
+  lessonId: Extract<Lesson, { domain: "linux-system" }>["id"];
+}) {
+  const lesson = LESSONS.find((entry) => entry.id === lessonId);
+  if (!lesson) return <MissingLinuxPractice />;
+  return (
+    <WorkspaceSession
+      lesson={lesson}
+      model={lessonId === "linux-permissions" ? permissionModel : processModel}
+      initialState={initialLinuxSystem}
+      {...attempt}
+    />
+  );
+}
+
 export function LessonWorkspace() {
   const { lessonId } = useParams();
   const [counterRuns, setCounterRuns] = useState<
@@ -874,11 +932,9 @@ export function LessonWorkspace() {
             />
           )}
           {lesson?.domain === "linux" && (
-            <WorkspaceSession
+            <FilesystemWorkspaceSession
               key={lesson.id}
-              lesson={lesson}
-              model={filesystemModel}
-              initialState={initialFilesystem}
+              lessonId={lesson.id}
               runs={filesystemRuns[lesson.id] ?? EMPTY_RUNS}
               onRunsChange={(runs) =>
                 setFilesystemRuns((history) => ({
@@ -889,15 +945,9 @@ export function LessonWorkspace() {
             />
           )}
           {lesson?.domain === "linux-system" && (
-            <WorkspaceSession
+            <LinuxSystemWorkspaceSession
               key={lesson.id}
-              lesson={lesson}
-              model={
-                lesson.id === "linux-permissions"
-                  ? permissionModel
-                  : processModel
-              }
-              initialState={initialLinuxSystem}
+              lessonId={lesson.id}
               runs={systemRuns[lesson.id] ?? EMPTY_RUNS}
               onRunsChange={(runs) =>
                 setSystemRuns((history) => ({ ...history, [lesson.id]: runs }))

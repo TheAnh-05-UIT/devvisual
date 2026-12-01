@@ -1,4 +1,5 @@
 import type { DockerGuide } from "./docker-guides";
+import type { LinuxGuide } from "./linux-guide";
 
 export type CourseSource = Readonly<{
   label: string;
@@ -29,7 +30,25 @@ export type TheoryLesson = Readonly<{
   sources: readonly CourseSource[];
 }>;
 
-export type GuidedLesson = DockerGuide &
+export type GuideTask<Check extends string = string> = Readonly<{
+  check: Check;
+  title: string;
+  command: string;
+  instruction: string;
+  hint: string;
+}>;
+
+export type GuideDefinition<
+  Check extends string = string,
+  LabId extends string = string,
+> = Readonly<{
+  slug: string;
+  labId: LabId;
+  title: string;
+  objective: string;
+  steps: readonly GuideTask<Check>[];
+}>;
+export type GuidedLesson = (DockerGuide | LinuxGuide) &
   Readonly<{
     kind: "guided";
     prerequisites: string;

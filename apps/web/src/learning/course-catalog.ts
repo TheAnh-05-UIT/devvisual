@@ -26,7 +26,7 @@ export const practiceTopics = [
   {
     slug: "linux",
     title: "Linux & Hệ điều hành",
-    outcome: "Di chuyển trong cây thư mục và quan sát quyền tệp, tiến trình.",
+    outcome: "Từ đường dẫn và tệp đến quyền truy cập và tín hiệu tiến trình.",
     labPath: "/workspace/linux-paths",
     labAction: "Thực hành Linux",
   },

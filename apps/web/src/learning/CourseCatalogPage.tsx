@@ -46,7 +46,7 @@ export function CourseCatalogPage() {
                   aria-labelledby={`course-${slug}`}
                 >
                   <p className="course-status">
-                    {slug === "docker"
+                    {slug === "docker" || slug === "linux"
                       ? "Có lộ trình đầy đủ"
                       : "Có bài mô phỏng"}
                   </p>

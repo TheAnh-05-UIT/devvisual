@@ -1,6 +1,6 @@
 # G016 — Docker learning path
 
-Status — In Review. Work started from verified main at `b08d31cfe7625d507d9b48672502d2de21cdc4f7`.
+Status — Completed. Work started from verified main at `b08d31cfe7625d507d9b48672502d2de21cdc4f7`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Use writing-plans, test-driven development and Ponytail for focused changes. Fol
 - [x] Establish the red course and lab cases.
 - [x] Implement the eight lessons, guided scenarios and assessment.
 - [x] Complete technical review, browser inspection and local quality gates.
-- [ ] Obtain exact Git approval and verify integration.
+- [x] Obtain exact Git approval and verify integration.
 
 ## Discoveries and blockers
 
@@ -66,6 +66,6 @@ Pinned `corepack pnpm verify` used Node 22.23.5, pnpm 11.29.0, uv 0.13.10 and Py
 
 The Chromium audit captured 10 screenshots and checked 24 combinations of theory, guided networking and assessment pages in both themes across 320, 390, 768 and 1280 px. Horizontal reflow passed and these sessions recorded zero requests outside the local preview. Minimum sampled text contrast was 6.84:1. Evidence and build asset hashes are in `playwright-report/g016-course-visual/`. Source digest `c72c9b1a4ecf6ffbe11c16fe725a7e4e16cbaa11129d96360d392f1fc85a57c6` precedes the final evidence-only update.
 
-The Git index is empty. The exact G016 path, blob and commit-message approval request is recorded in `test-results/g016-prestage.json`. Integration still requires owner approval, the three green PR checks and verification on main.
+The owner approved the exact 19-file batch in `test-results/g016-prestage.json`. Hooked commit `94b72bc` integrated in [PR #18](https://github.com/TheAnh-05-UIT/devvisual/pull/18). Rebase preserved the approved tree and complete message at `d9af6783acad46cd5a54629f1ff00708a1110c14`. All three required jobs passed on the PR and on that exact main revision. [PR application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46585097712), [PR governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46585097668), [main application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46585384762), [main governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46585384916).
 
 Lesson practice is intentionally browser-only. Direct screen-reader speech remains unverified.

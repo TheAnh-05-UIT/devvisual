@@ -5,12 +5,14 @@ import type {
   PublishedLesson,
 } from "./course-lessons";
 import { dockerModules } from "./docker-course";
+import { linuxModules } from "./linux-course";
 
 type CourseOutline = Readonly<{
   audience: string;
   prerequisites: string;
   objectives: readonly string[];
   modules: readonly CourseModule[];
+  standalone?: readonly { title: string; href: `/workspace/${string}` }[];
 }>;
 
 type PracticeTopic = (typeof practiceTopics)[number];
@@ -28,47 +30,31 @@ const outlines: Record<PracticeTopic["slug"], CourseOutline> = {
       "Theo dõi vòng đời container, phân biệt cổng công bố với tên nội bộ và đọc lại dữ liệu từ volume.",
     ],
     modules: dockerModules,
+    standalone: [
+      { title: "Vòng đời container", href: "/workspace/docker-lifecycle" },
+      {
+        title: "Mạng và lưu trữ container",
+        href: "/workspace/docker-resources",
+      },
+    ],
   },
 
   linux: {
     audience:
-      "Người mới làm quen với tệp, quyền truy cập và tiến trình trên Linux.",
+      "Người mới muốn đọc đường dẫn, quản lý tệp và hiểu quyền truy cập và tín hiệu Linux.",
     prerequisites:
-      "Biết thao tác cơ bản với tệp và thư mục. Bạn có thể đọc ví dụ lệnh ngay trong mô phỏng.",
+      "Biết mở tệp hoặc thư mục và đọc lệnh ngắn. Các bài chạy trong trình duyệt.",
     objectives: [
-      "Đọc đường dẫn và quan sát thay đổi trong cây thư mục.",
-      "Giải thích quyền truy cập tệp và theo dõi trạng thái tiến trình.",
+      "Giải thích đường dẫn tuyệt đối và tương đối trong cây thư mục.",
+      "Sao chép tệp và khôi phục sau lỗi xóa thư mục không rỗng.",
+      "Chọn đúng nhóm quyền truy cập và phân biệt gửi tín hiệu với kết thúc tiến trình.",
     ],
-    modules: [
-      {
-        title: "Nền tảng Linux",
-        lessons: [{ kind: "planned", title: "Tệp, người dùng và tiến trình" }],
-      },
-      {
-        title: "Thực hành với mô hình",
-        lessons: [
-          {
-            kind: "practice",
-            title: "Đường dẫn và vị trí",
-            href: "/workspace/linux-paths",
-          },
-          {
-            kind: "practice",
-            title: "Tệp và thư mục",
-            href: "/workspace/linux-files",
-          },
-          {
-            kind: "practice",
-            title: "Quyền tệp",
-            href: "/workspace/linux-permissions",
-          },
-          {
-            kind: "practice",
-            title: "Tiến trình",
-            href: "/workspace/linux-processes",
-          },
-        ],
-      },
+    modules: linuxModules,
+    standalone: [
+      { title: "Đường dẫn và vị trí", href: "/workspace/linux-paths" },
+      { title: "Tệp và thư mục", href: "/workspace/linux-files" },
+      { title: "Quyền tệp", href: "/workspace/linux-permissions" },
+      { title: "Tiến trình", href: "/workspace/linux-processes" },
     ],
   },
   git: {
