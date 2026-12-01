@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link, useParams } from "react-router-dom";
+import { courseLabel } from "../learning/course-catalog";
 import { CommandTerminal, type CommandRun } from "./CommandTerminal";
 import { PlaybackTimeline, type PlaybackFrame } from "./PlaybackTimeline";
 import { readCounterStep, runCounterCommand } from "./counter-demo";
@@ -780,15 +781,19 @@ type GuidedSessionState<State> = Readonly<{
   examples?: readonly string[];
 }>;
 
-function MissingCoursePractice({ course }: { course: "Linux" | "Git" }) {
+function MissingCoursePractice({
+  course,
+}: {
+  course: "linux" | "git" | "networking";
+}) {
   return (
     <section
       className="learning-section"
       aria-labelledby="missing-course-practice"
     >
       <h2 id="missing-course-practice">Không tìm thấy bài mô phỏng</h2>
-      <Link className="learning-link" to={`/courses/${course.toLowerCase()}`}>
-        Về lộ trình {course}
+      <Link className="learning-link" to={`/courses/${course}`}>
+        Về lộ trình {courseLabel[course]}
       </Link>
     </section>
   );
@@ -801,7 +806,7 @@ export function FilesystemWorkspaceSession({
   lessonId: Extract<Lesson, { domain: "linux" }>["id"];
 }) {
   const lesson = LESSONS.find((entry) => entry.id === lessonId);
-  if (!lesson) return <MissingCoursePractice course="Linux" />;
+  if (!lesson) return <MissingCoursePractice course="linux" />;
   return (
     <WorkspaceSession
       lesson={lesson}
@@ -819,7 +824,7 @@ export function LinuxSystemWorkspaceSession({
   lessonId: Extract<Lesson, { domain: "linux-system" }>["id"];
 }) {
   const lesson = LESSONS.find((entry) => entry.id === lessonId);
-  if (!lesson) return <MissingCoursePractice course="Linux" />;
+  if (!lesson) return <MissingCoursePractice course="linux" />;
   return (
     <WorkspaceSession
       lesson={lesson}
@@ -837,12 +842,30 @@ export function GitWorkspaceSession({
   lessonId: Extract<Lesson, { domain: "git" }>["id"];
 }) {
   const lesson = LESSONS.find((entry) => entry.id === lessonId);
-  if (!lesson) return <MissingCoursePractice course="Git" />;
+  if (!lesson) return <MissingCoursePractice course="git" />;
   return (
     <WorkspaceSession
       lesson={lesson}
       model={lessonId === "git-branches" ? gitBranchModel : gitModel}
       initialState={initialGitRepository}
+      {...attempt}
+    />
+  );
+}
+
+export function NetworkWorkspaceSession({
+  lessonId,
+  ...attempt
+}: GuidedSessionState<NetworkState> & {
+  lessonId: Extract<Lesson, { domain: "network" }>["id"];
+}) {
+  const lesson = LESSONS.find((entry) => entry.id === lessonId);
+  if (!lesson) return <MissingCoursePractice course="networking" />;
+  return (
+    <WorkspaceSession
+      lesson={lesson}
+      model={networkModel}
+      initialState={initialNetworkState}
       {...attempt}
     />
   );
@@ -993,11 +1016,9 @@ export function LessonWorkspace() {
             />
           )}
           {lesson?.domain === "network" && (
-            <WorkspaceSession
+            <NetworkWorkspaceSession
               key={lesson.id}
-              lesson={lesson}
-              model={networkModel}
-              initialState={initialNetworkState}
+              lessonId={lesson.id}
               runs={networkRuns}
               onRunsChange={setNetworkRuns}
             />

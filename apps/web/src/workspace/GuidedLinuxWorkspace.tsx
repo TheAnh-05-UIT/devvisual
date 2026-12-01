@@ -36,7 +36,7 @@ export function GuidedLinuxWorkspace({
   return (
     <GuidedWorkspace
       {...details}
-      course="Linux"
+      course="linux"
       guide={guide}
       relatedGuides={relatedGuides}
       completed={isFilesystem ? filesystem.completed : system.completed}

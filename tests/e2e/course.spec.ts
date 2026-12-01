@@ -112,10 +112,7 @@ test("every available outline opens its registered simulator routes", async ({
   for (const [topic, labs] of Object.entries(practiceRoutes)) {
     await page.goto(`/courses/${topic}`);
     const outline = page.getByRole("region", {
-      name:
-        topic === "docker" || topic === "linux" || topic === "git"
-          ? "Mô phỏng độc lập"
-          : "Nội dung theo mô-đun",
+      name: "Mô phỏng độc lập",
     });
     await expect(outline).toBeVisible();
     await expect(outline.getByRole("link")).toHaveCount(labs.length);

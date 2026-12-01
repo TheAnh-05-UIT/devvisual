@@ -45,11 +45,7 @@ export function CourseCatalogPage() {
                   tabIndex={-1}
                   aria-labelledby={`course-${slug}`}
                 >
-                  <p className="course-status">
-                    {slug === "docker" || slug === "linux" || slug === "git"
-                      ? "Có lộ trình đầy đủ"
-                      : "Có bài mô phỏng"}
-                  </p>
+                  <p className="course-status">Có lộ trình đầy đủ</p>
                   <h3 id={`course-${slug}`}>{title}</h3>
                   <p>{outcome}</p>
                   <Link className="learning-link" to={`/courses/${slug}`}>

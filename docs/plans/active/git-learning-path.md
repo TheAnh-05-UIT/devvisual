@@ -1,6 +1,6 @@
 # G018 — Git learning path
 
-Status — In Review. Work started from verified main at `0fd510cfbdeef0875ef1e434443b857b88c8c7e0`.
+Status — Completed. Integrated via PR #20 and verified on main at `3b786e33a4138039500f75959de57508e9feebbe`.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Apply DevVisual technical content review, writing-plans, test-driven development
 - [x] Establish the red case and add focused progress tests.
 - [x] Implement the Git course and verify initial guided task progression.
 - [x] Complete technical review, visual review and local verification.
-- [ ] Obtain exact Git approval and verify integration.
+- [x] Obtain exact Git approval and verify integration.
 
 ## Discoveries and blockers
 
@@ -66,4 +66,6 @@ Pinned `corepack pnpm verify` passed on Node 22.23.5, pnpm 11.29.0, uv 0.13.10 a
 
 Windows Firefox and isolated Ubuntu WebKit passed all 38 tests each without skips, failures or flaky retries. The WebKit runner installed the locked browser and disconnected its network before testing. The browser fixture matches the locally verified production assets by SHA-256. The visual audit sampled 32 route, theme and viewport combinations at 320, 390, 768 and 1280 CSS px, including real staged and conflicting states. It captured 12 screenshots, measured a minimum sampled text contrast of 6.84:1, and recorded zero requests outside loopback. Evidence is in `playwright-report/g018-course-visual/`.
 
-Integration awaits exact batch approval for `test-results/g018-prestage.json` and successful PR and main checks. Direct screen-reader speech remains unverified. G012 public rollout remains NO-GO.
+The owner approved the 20 exact paths, blob hashes and commit message in `test-results/g018-prestage.json`. Hooked commit `b84d612f7ad3c94d755054dff5af81d121882bc2` passed all three required jobs on [PR #20](https://github.com/TheAnh-05-UIT/devvisual/pull/20). Rebase preserved the approved tree and message on main at `3b786e33a4138039500f75959de57508e9feebbe`. Application quality, container smoke and commit governance passed again on that integrated revision. [PR application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46657226314), [PR governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46657226110), [main application and container checks](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46657762878), [main governance](https://github.com/TheAnh-05-UIT/devvisual/actions/runs/46657762732).
+
+Direct screen-reader speech remains unverified. G012 public rollout remains NO-GO.

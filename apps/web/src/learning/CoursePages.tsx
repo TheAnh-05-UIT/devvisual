@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
+import type { GuidedWorkspaceDetails } from "../workspace/GuidedWorkspace";
 import { courseLabel } from "./course-catalog";
 import type {
   CourseLesson,
@@ -47,6 +48,72 @@ const GuidedLinuxWorkspace = lazy(async () => ({
 const GuidedGitWorkspace = lazy(async () => ({
   default: (await import("../workspace/GuidedGitWorkspace")).GuidedGitWorkspace,
 }));
+
+const GuidedNetworkWorkspace = lazy(async () => ({
+  default: (await import("../workspace/GuidedNetworkWorkspace"))
+    .GuidedNetworkWorkspace,
+}));
+
+function GuidedCoursePractice({
+  guide,
+  related,
+  legacyDocker,
+  ...details
+}: GuidedWorkspaceDetails & {
+  guide: GuidedLesson | DockerGuide;
+  related: readonly GuidedLesson[];
+  legacyDocker: boolean;
+}) {
+  if (!("domain" in guide)) {
+    return (
+      <GuidedDockerWorkspace
+        {...details}
+        guide={guide}
+        relatedGuides={
+          legacyDocker
+            ? dockerGuides
+            : related.filter(
+                (entry): entry is GuidedLesson & DockerGuide =>
+                  !("domain" in entry),
+              )
+        }
+      />
+    );
+  }
+
+  switch (guide.domain) {
+    case "git":
+      return (
+        <GuidedGitWorkspace
+          {...details}
+          guide={guide}
+          relatedGuides={related.filter(
+            (entry) => "domain" in entry && entry.domain === "git",
+          )}
+        />
+      );
+    case "linux":
+      return (
+        <GuidedLinuxWorkspace
+          {...details}
+          guide={guide}
+          relatedGuides={related.filter(
+            (entry) => "domain" in entry && entry.domain === "linux",
+          )}
+        />
+      );
+    case "networking":
+      return (
+        <GuidedNetworkWorkspace
+          {...details}
+          guide={guide}
+          relatedGuides={related.filter(
+            (entry) => "domain" in entry && entry.domain === "networking",
+          )}
+        />
+      );
+  }
+}
 
 function CoursePageFrame({
   title,
@@ -451,36 +518,12 @@ export function CoursePages() {
           </main>
         }
       >
-        {"domain" in guide && guide.domain === "git" ? (
-          <GuidedGitWorkspace
-            {...details}
-            guide={guide}
-            relatedGuides={related.filter(
-              (entry) => "domain" in entry && entry.domain === "git",
-            )}
-          />
-        ) : "domain" in guide ? (
-          <GuidedLinuxWorkspace
-            {...details}
-            guide={guide}
-            relatedGuides={related.filter(
-              (entry) => "domain" in entry && entry.domain === "linux",
-            )}
-          />
-        ) : (
-          <GuidedDockerWorkspace
-            {...details}
-            guide={guide}
-            relatedGuides={
-              guided
-                ? related.filter(
-                    (entry): entry is GuidedLesson & DockerGuide =>
-                      !("domain" in entry),
-                  )
-                : dockerGuides
-            }
-          />
-        )}
+        <GuidedCoursePractice
+          {...details}
+          guide={guide}
+          related={related}
+          legacyDocker={!guided}
+        />
       </Suspense>
     );
   }

@@ -27,7 +27,7 @@ export function GuidedGitWorkspace({
   return (
     <GuidedWorkspace
       {...details}
-      course="Git"
+      course="git"
       guide={guide}
       relatedGuides={relatedGuides}
       completed={attempt.completed}
