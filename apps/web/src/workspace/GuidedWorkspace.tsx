@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { GuideDefinition, GuideTask } from "../learning/course-lessons";
+import { courseLabel } from "../learning/course-catalog";
 import { LearningShell } from "../ui/LearningShell";
 import "./guided-workspace.css";
 
@@ -58,20 +59,23 @@ export function GuidedWorkspace({
   position,
   reading,
   completed,
+  completion,
   session,
 }: GuidedWorkspaceDetails & {
   guide: GuideDefinition;
   relatedGuides: readonly GuideDefinition[];
-  course: "Docker" | "Git" | "Linux";
+  course: keyof typeof courseLabel;
   review?: Readonly<{ path: string; label: string }>;
   completed: number;
+  completion?: string;
   session: (display: {
     guidance: ReactNode;
     examples?: readonly string[];
   }) => ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const coursePath = `/courses/${course.toLowerCase()}`;
+  const coursePath = `/courses/${course}`;
+  const label = courseLabel[course];
   const guidePath = (item: GuideDefinition) =>
     `${coursePath}/lessons/${item.slug}`;
   const activeStep = guide.steps[completed];
@@ -95,7 +99,7 @@ export function GuidedWorkspace({
       <header className="guided-intro" aria-labelledby="practice-title">
         <div className="guided-links">
           <Link className="guided-return" to={coursePath}>
-            <ArrowLeft size={16} aria-hidden="true" /> Về lộ trình {course}
+            <ArrowLeft size={16} aria-hidden="true" /> Về lộ trình {label}
           </Link>
           {review && (
             <Link className="guided-return" to={review.path}>
@@ -109,7 +113,7 @@ export function GuidedWorkspace({
         {position && <p className="course-status">{position}</p>}
         <details className="guided-outline" key={guide.slug}>
           <summary>Danh sách bài thực hành</summary>
-          <nav aria-label={`Các bài thực hành ${course}`}>
+          <nav aria-label={`Các bài thực hành ${label}`}>
             <ul>
               {relatedGuides.map((item) => (
                 <li key={item.slug}>
@@ -154,8 +158,8 @@ export function GuidedWorkspace({
                   <ActiveTask key={activeStep.check} step={activeStep} />
                 ) : (
                   <p>
-                    Chọn một sự kiện để xem lại kết quả, hoặc đặt lại phiên để
-                    luyện tập từ đầu.
+                    {completion ??
+                      "Chọn một sự kiện để xem lại kết quả, hoặc đặt lại phiên để luyện tập từ đầu."}
                   </p>
                 )}
               </section>

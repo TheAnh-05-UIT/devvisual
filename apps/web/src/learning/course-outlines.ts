@@ -7,6 +7,7 @@ import type {
 import { dockerModules } from "./docker-course";
 import { gitCourseModules } from "./git-course";
 import { linuxModules } from "./linux-course";
+import { networkingCourseModules } from "./networking-course";
 
 type CourseOutline = Readonly<{
   audience: string;
@@ -78,22 +79,13 @@ const outlines: Record<PracticeTopic["slug"], CourseOutline> = {
       "Biết trình duyệt gửi yêu cầu để lấy nội dung trang. Các khái niệm DNS, TCP và HTTP được giới thiệu trong lộ trình.",
     objectives: [
       "Theo dõi các bước từ tìm địa chỉ đến phản hồi HTTP.",
-      "Phân biệt lỗi ở bước tìm tên, kết nối và phản hồi.",
+      "Phân biệt lỗi tra tên với phản hồi HTTP 404 và chọn cách kiểm tra lại.",
     ],
-    modules: [
+    modules: networkingCourseModules,
+    standalone: [
       {
-        title: "Nền tảng mạng",
-        lessons: [{ kind: "planned", title: "Tên, địa chỉ và giao thức" }],
-      },
-      {
-        title: "Thực hành với mô hình",
-        lessons: [
-          {
-            kind: "practice",
-            title: "Hành trình của một yêu cầu",
-            href: "/workspace/network-request",
-          },
-        ],
+        title: "Hành trình của một yêu cầu",
+        href: "/workspace/network-request",
       },
     ],
   },

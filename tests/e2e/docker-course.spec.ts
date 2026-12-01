@@ -146,7 +146,12 @@ for (const [width, height] of [
     await expect(
       network.getByRole("link", { name: "Thử lại tình huống trong mô phỏng" }),
     ).toHaveCount(0);
-    await network.getByRole("radio", { name: "Xóa image của web." }).check();
+    const wrongChoice = network.getByRole("radio", {
+      name: "Xóa image của web.",
+    });
+    await wrongChoice.focus();
+    await page.keyboard.press("Space");
+    await expect(wrongChoice).toBeChecked();
     await network
       .getByRole("radio", { name: "Image quyết định tên của các container." })
       .check();

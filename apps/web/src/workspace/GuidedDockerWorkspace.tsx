@@ -27,7 +27,7 @@ export function GuidedDockerWorkspace({
       {...details}
       guide={guide}
       relatedGuides={relatedGuides}
-      course="Docker"
+      course="docker"
       review={{
         path: "/courses/docker/lessons/docker-architecture",
         label: "Ôn lại kiến trúc Docker",
