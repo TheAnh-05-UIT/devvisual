@@ -15,5 +15,4 @@ apps/api/.pytest_cache/
 **/.ruff_cache
 **/playwright-report
 **/test-results
-docs/engineering/agent-bootstrap/skills/
 pnpm-lock.yaml

@@ -19,11 +19,7 @@ if (listedFiles.status !== 0) {
   process.exit(listedFiles.status ?? 1);
 }
 
-const ignoredPaths = [
-  ".agents/",
-  ".codex/",
-  "docs/engineering/agent-bootstrap/skills/",
-];
+const ignoredPaths = [".agents/", ".codex/"];
 const supportedExtensions = new Set([
   ".css",
   ".html",
