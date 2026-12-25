@@ -814,20 +814,24 @@
 @media (min-width: 900px) {
   .lab-workspace-grid {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+  }
+
+  .lab-workspace-grid[data-aside="guide"] .lab-aside {
+    grid-column: 1 / -1;
+  }
+
+  /* The editor comes first in reading order and sits above the terminal. */
+  .lab-workspace-grid[data-aside="setup"] {
     grid-template-rows: auto 1fr;
   }
 
-  /* The lesson fills the space under the diagram, beside the terminal. */
-  .lab-workspace-grid:not([data-aside]) .lab-side {
-    grid-row: span 2;
+  .lab-workspace-grid[data-aside="setup"] :is(.lab-aside, .lab-side) {
+    grid-column: 2;
   }
 
-  .lab-workspace-grid[data-aside] .lab-lesson {
-    grid-column: 1 / -1;
-  }
-
-  .lab-workspace-grid[data-aside] .lab-aside {
-    grid-column: 1 / -1;
+  .lab-workspace-grid[data-aside="setup"] .lab-center {
+    grid-row: 1 / span 2;
+    grid-column: 1;
   }
 
   .lab-lesson-body {
@@ -836,13 +840,13 @@
 }
 
 @media (min-width: 1200px) {
-  .lab-workspace-grid[data-aside] {
+  .lab-workspace-grid[data-aside="guide"] {
     grid-template-columns:
       minmax(15rem, 18rem) minmax(0, 1fr)
       minmax(19rem, 22rem);
   }
 
-  .lab-workspace-grid[data-aside] .lab-aside {
+  .lab-workspace-grid[data-aside="guide"] .lab-aside {
     grid-column: auto;
   }
 }

@@ -1,0 +1,172 @@
+.compose-setup :is([data-severity="error"]) {
+  --mark: var(--tone-error);
+}
+.compose-setup :is([data-severity="warning"]) {
+  --mark: var(--tone-warn);
+}
+
+.compose-setup .lab-panel-header h2 {
+  flex: none;
+}
+
+.compose-sample {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-text);
+  font-size: 0.875rem;
+}
+
+.compose-sample select {
+  min-width: 0;
+  max-width: 190px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.compose-editor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: clamp(240px, 46vh, 480px);
+  background: var(--canvas);
+  font: 0.875rem/1.55 var(--mono);
+}
+
+.compose-editor pre {
+  margin: 0;
+  padding: 10px 0;
+  overflow: hidden;
+  border-right: 1px solid var(--lab-line);
+  color: var(--muted-text);
+  font: inherit;
+  text-align: right;
+  user-select: none;
+}
+
+.compose-editor pre span {
+  display: block;
+  min-width: 34px;
+  padding-inline: 6px 8px;
+}
+
+.compose-editor pre span[data-severity] {
+  background: var(--mark);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.compose-editor textarea {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  resize: none;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.lab-workspace-grid .compose-editor textarea:focus-visible {
+  outline-offset: -3px;
+}
+
+.compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--lab-line);
+}
+
+.compose-actions button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-weight: 650;
+}
+
+.compose-actions button:not([aria-disabled="true"]) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.compose-actions p {
+  flex: 1 1 9rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.compose-problems {
+  padding: 0 14px 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.compose-problems h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.compose-problems summary {
+  min-height: 44px;
+  padding-block: 11px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.compose-problems ul {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compose-problems li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.compose-problems li > svg {
+  margin-top: 3px;
+  color: var(--mark, var(--muted-text));
+}
+
+.compose-problems li button {
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  background: none;
+  color: var(--mark, var(--accent));
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.compose-problems li p,
+.compose-privacy {
+  margin: 0;
+}
+
+.compose-privacy {
+  padding: 0 14px 14px;
+  font-size: 0.8125rem;
+}

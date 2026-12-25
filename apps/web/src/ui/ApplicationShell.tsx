@@ -37,6 +37,20 @@ export function ApplicationShell() {
       </section>
 
       <section
+        className="learning-section learning-feature"
+        aria-labelledby="compose-heading"
+      >
+        <h2 id="compose-heading">Bạn đang có một file docker-compose.yml?</h2>
+        <p>
+          Dán vào đây để xem service nào chạy trước, ai gọi được ai và điều gì
+          xảy ra khi một service tắt. File được đọc ngay trong trình duyệt.
+        </p>
+        <a className="learning-link" href="/workspace/docker-compose">
+          Xem file Compose hoạt động <ArrowRight size={18} aria-hidden="true" />
+        </a>
+      </section>
+
+      <section
         className="learning-section"
         id="lo-trinh"
         aria-labelledby="paths-heading"

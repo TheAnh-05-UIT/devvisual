@@ -1,5 +1,5 @@
 import { Activity, RotateCcw } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SceneStage } from "../visualization/SceneStage";
 import type { LabState, RegisteredLab } from "../visualization/tool-module";
 import { CommandTerminal } from "./CommandTerminal";
@@ -14,6 +14,14 @@ import {
 import { PlaybackTimeline } from "./PlaybackTimeline";
 import { usePlayback } from "./use-playback";
 import "./workspace.css";
+
+const WIDE = "(min-width: 900px)";
+const watchWide = (listener: () => void) => {
+  const media = window.matchMedia?.(WIDE);
+  media?.addEventListener("change", listener);
+  return () => media?.removeEventListener("change", listener);
+};
+const isWide = () => window.matchMedia?.(WIDE).matches ?? false;
 
 export function LabSession({
   lab,
@@ -32,6 +40,8 @@ export function LabSession({
   examples?: readonly string[];
 }) {
   const [resetCount, setResetCount] = useState(0);
+  // Beside a tall side column, the lesson fills the space under the diagram.
+  const wide = useSyncExternalStore(watchWide, isWide);
   const { runs } = session;
   const frames = useMemo(() => createFrames(lab, session), [lab, session]);
   const playback = usePlayback(frames.length);
@@ -72,7 +82,7 @@ export function LabSession({
   return (
     <div
       className="lab-workspace-grid"
-      data-aside={aside || Setup ? "" : undefined}
+      data-aside={aside ? "guide" : Setup ? "setup" : undefined}
     >
       {(aside || Setup) && (
         <div className="lab-aside">
@@ -105,6 +115,7 @@ export function LabSession({
               : ""
           }
         />
+        {wide && lesson}
       </div>
       <div className="lab-side">
         <CommandTerminal
@@ -133,7 +144,7 @@ export function LabSession({
           <RotateCcw size={16} aria-hidden="true" /> Đặt lại phiên
         </button>
       </div>
-      {lesson}
+      {!wide && lesson}
     </div>
   );
 }
