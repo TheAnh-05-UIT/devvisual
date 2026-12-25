@@ -356,10 +356,24 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
     };
   }
 
+  // Labels between neighbours need room, about 7.4px per monospace character.
+  const labelGap = Math.max(
+    40,
+    ...scene.edges.map(({ from, to, label }) => {
+      const a = column.get(from);
+      const b = column.get(to);
+      return label &&
+        a !== undefined &&
+        b !== undefined &&
+        Math.abs(a - b) === 1
+        ? label.length * 7.4 + 34
+        : 0;
+    }),
+  );
   const gap = Math.min(
-    88,
+    Math.max(88, labelGap),
     Math.max(
-      40,
+      labelGap,
       (available - PAD * 2 - cards.length * CARD.w) /
         Math.max(cards.length - 1, 1),
     ),

@@ -11,7 +11,8 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
+    // Component tests opt in to jsdom with a comment at the top of the file.
+    environment: "node",
     setupFiles: ["./src/test-setup.ts"],
     clearMocks: true,
   },
