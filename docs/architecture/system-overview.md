@@ -1,41 +1,44 @@
 # System overview
 
-## Current foundation
-
-The repository is a pnpm workspace with a React/TypeScript Vite application, a framework-independent TypeScript simulation core, and an independently managed FastAPI project.
+The repository is a pnpm workspace with a React and Vite web app, a TypeScript simulation core, and a separate FastAPI project managed by uv.
 
 ```text
 Browser
-  └── apps/web
-       ├── presentation, routing, accessible page interactions
-       ├── Vite /api proxy ──> apps/api
-       └── @devvisual/simulation-core (published result contracts)
-
-apps/api
-  └── health route only
-
-packages/simulation-core
-  └── TypeScript; no React, browser, API, database, infrastructure or execution imports
+  apps/web
+    tools/<tool>     state, commands, scene and lessons of one tool
+    visualization    scene contract, layouts, diagram, tool registry
+    workspace        session, terminal, playback, lesson panel
+    sharing          secret scan, share dialog, shared link page
+    learning, ui     courses and page shell
+        |
+        +-- packages/simulation-core   parser, command runtime, events
+        |
+        +-- /api (sharing only) --> apps/api --> PostgreSQL
 ```
 
-Vite proxies `/api` to `http://127.0.0.1:19000` during development. The shell variable `DEVVISUAL_API_ORIGIN` overrides this origin. The landing page and lesson workspace work without the API. FastAPI has one application route, `GET /api/v1/health`, and serves its generated schema at `GET /openapi.json`. The current platform has no accounts, persistence or simulation workers.
+## How a command becomes a picture
+
+1. The terminal, a node button or a configuration file produces a command line.
+2. `simulation-core` parses it and calls the handler of the tool. The handler returns the next state and ordered events.
+3. `lab-session.ts` turns each event into a frame by applying it to the previous state.
+4. At the selected frame, the lab builds a `Scene` from state, previous state and event. `SceneDiagram` draws it, and `scene-text.ts` turns it into sentences.
+
+[ADR 0006](../adr/0006-scene-frame-and-tool-modules.md) explains the scene contract. The [simulation engine](simulation-engine.md) page has the runtime API and limits.
 
 ## Dependency rules
 
-- `apps/web` may depend on public simulation-core contracts and platform UI packages. UI adapts rendering and interaction to results.
-- `packages/simulation-core` owns execution-result and event contracts and the bounded command runtime. Its inputs are caller-owned state, command text, registered handlers, and explicit context. See the [simulation engine architecture](simulation-engine.md).
-- Current tool-specific simulators live under `apps/web/src/workspace/` with pure domain transitions. The web views consume their state and events. Future consumers can share modules through `packages/simulators` when needed.
-- `apps/api` serves platform operations and must not control UI behavior or import browser-specific code.
-- Infrastructure config builds and runs deployable apps. It does not own product domain behavior.
-- Real-execution infrastructure remains outside the simulation core and API surface until an independently reviewed design authorizes it.
-- No package may introduce an import cycle. Shared types belong in the narrowest owner that consumers can depend on.
+- `packages/simulation-core` imports no React, browser, API or tool code.
+- `visualization` and `workspace` never name a tool. A tool may import from `visualization` and `sharing`.
+- Tool state, commands and parsers are plain TypeScript without React, so tests run without a browser.
+- `apps/api` stores and returns text. It never parses, simulates or runs it. See [ADR 0007](../adr/0007-shared-scenarios.md).
+- No package may introduce an import cycle.
 
-The root package builds simulation-core before web. The workspace link resolves the core's public entry point through its built `dist` files. Core type checking rebuilds those declarations before checking the public consumer fixture.
+The root package builds simulation-core before web, because the workspace link resolves to its `dist` files.
 
-## Runtime boundaries
+## Runtime
 
-The development server binds to loopback by default. Compose serves static assets separately from the versioned API on the project's default network. The web host endpoint is `127.0.0.1:4173`, mapped to container port 4173. The API host endpoint is `127.0.0.1:19000`, mapped to container port 8000. Host port overrides retain the loopback binding and container ports. The two containers use distinct non-root Node and Python runtime users and check health on their internal listening ports.
+Docker Compose starts `db`, then `migrate` once, then `api`. `web` starts on its own, serves the static build and forwards `/api` to the API. Only `web` and `api` publish ports, on loopback. The database sits on an internal network.
 
-## Deferred decisions
+In development, Vite forwards `/api` to `DEVVISUAL_API_ORIGIN`, by default `http://127.0.0.1:19000`. On a static host such as Vercel, the build variable `VITE_API_ORIGIN` points to the API and the API allows the web origin with CORS.
 
-A production reverse proxy, API deployment topology, TLS termination, persistence, migrations, observability, secrets provider and simulation-worker boundaries require deployment targets and user or operational needs. No public-production readiness claim follows from this local foundation.
+A production proxy, TLS, backups, monitoring and secret storage are not decided yet.

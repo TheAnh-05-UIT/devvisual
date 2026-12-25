@@ -14,4 +14,4 @@ Payloads accept nested objects, arrays, strings, finite numbers, booleans, and n
 
 ## Command runtime
 
-The command runtime extends these standalone contracts with bounded parsing, typed registration, explicit execution context, and validated events. Each execution numbers its events from one. Consumers preserve command order across executions. See [simulation engine architecture](simulation-engine.md) for the runtime API, limits, and replay rules. The first bounded Git scenario will define its own command semantics and state model.
+The command runtime extends these standalone contracts with bounded parsing, typed registration, explicit execution context, and validated events. Each execution numbers its events from one. Consumers preserve command order across executions. See [simulation engine architecture](simulation-engine.md) for the runtime API, limits, and replay rules.
