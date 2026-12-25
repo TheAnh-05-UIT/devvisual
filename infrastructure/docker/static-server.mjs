@@ -1,6 +1,6 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, request as httpRequest } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,6 +8,10 @@ const publicDirectory = resolve(
   fileURLToPath(new URL("./public/", import.meta.url)),
 );
 const port = Number(process.env.PORT ?? 4173);
+// Set in Docker Compose. Without it, /api answers 404 and the site still works.
+const apiOrigin = process.env.API_ORIGIN
+  ? new URL(process.env.API_ORIGIN)
+  : undefined;
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
@@ -20,7 +24,47 @@ const contentTypes = new Map([
   [".webp", "image/webp"],
 ]);
 
+function forwardToApi(request, response) {
+  const upstream = httpRequest(
+    {
+      hostname: apiOrigin.hostname,
+      port: apiOrigin.port || 80,
+      method: request.method,
+      path: request.url,
+      headers: {
+        ...request.headers,
+        host: apiOrigin.host,
+        "x-forwarded-for": [
+          request.headers["x-forwarded-for"],
+          request.socket.remoteAddress,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      },
+      timeout: 15_000,
+    },
+    (answer) => {
+      response.writeHead(answer.statusCode ?? 502, answer.headers);
+      answer.pipe(response);
+    },
+  );
+  upstream.on("timeout", () => upstream.destroy(new Error("timeout")));
+  upstream.on("error", () => {
+    if (response.headersSent) response.destroy();
+    else
+      response
+        .writeHead(503, { "Content-Type": "application/json; charset=utf-8" })
+        .end('{"code":"sharing_unavailable","message":"The API is down."}');
+  });
+  response.on("close", () => upstream.destroy());
+  request.pipe(upstream);
+}
+
 createServer(async (request, response) => {
+  if (apiOrigin && request.url?.startsWith("/api/")) {
+    forwardToApi(request, response);
+    return;
+  }
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405, { Allow: "GET, HEAD" }).end();
     return;

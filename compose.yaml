@@ -1,4 +1,4 @@
-﻿name: devvisual
+name: devvisual
 
 services:
   web:
@@ -7,8 +7,12 @@ services:
       dockerfile: infrastructure/docker/Dockerfile
       target: web-runtime
     init: true
+    # The site works without the API. Only sharing needs it.
+    environment:
+      API_ORIGIN: http://api:8000
     ports:
       - "127.0.0.1:${DEVVISUAL_WEB_PORT:-4173}:4173"
+    networks: [public]
     read_only: true
     tmpfs:
       - /tmp
@@ -26,8 +30,31 @@ services:
       dockerfile: infrastructure/docker/Dockerfile
       target: api-runtime
     init: true
+    environment: &api-environment
+      DEVVISUAL_DATABASE_URL: postgresql+psycopg://devvisual:${DEVVISUAL_DB_PASSWORD:-devvisual-local}@db:5432/devvisual
+      DEVVISUAL_ALLOWED_ORIGINS: ${DEVVISUAL_ALLOWED_ORIGINS:-}
+      DEVVISUAL_CLIENT_KEY: ${DEVVISUAL_CLIENT_KEY:-}
+      # Trust X-Forwarded-For only from Docker networks, where the web container is.
+      FORWARDED_ALLOW_IPS: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
     ports:
       - "127.0.0.1:${DEVVISUAL_API_PORT:-19000}:8000"
+    networks: [public, data]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4)
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+      retries: 3
     read_only: true
     tmpfs:
       - /tmp
@@ -38,3 +65,59 @@ services:
     pids_limit: 128
     mem_limit: 256m
     cpus: 0.50
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: api-runtime
+    command: ["python", "-m", "devvisual_api.migrate"]
+    environment: *api-environment
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    cpus: 0.50
+
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_USER: devvisual
+      POSTGRES_DB: devvisual
+      # Local default. Set DEVVISUAL_DB_PASSWORD anywhere else.
+      POSTGRES_PASSWORD: ${DEVVISUAL_DB_PASSWORD:-devvisual-local}
+    # No host port. Only the API and the migration can reach the database.
+    networks: [data]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U devvisual -d devvisual"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      start_interval: 1s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    cpus: 1.00
+
+networks:
+  public:
+  data:
+    internal: true
+
+volumes:
+  db-data:
