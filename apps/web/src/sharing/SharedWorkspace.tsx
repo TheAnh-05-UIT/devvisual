@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
 import type { RegisteredLab } from "../visualization/tool-module";
 import { registeredLabs } from "../visualization/tool-registry";
@@ -95,7 +95,7 @@ export function SharedWorkspace() {
                   Thử lại
                 </button>
               )}
-              <a href="/workspace">Vào phòng thực hành</a>
+              <Link to="/workspace">Vào phòng thực hành</Link>
             </p>
           )}
         </section>

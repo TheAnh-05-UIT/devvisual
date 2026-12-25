@@ -95,6 +95,7 @@ export function SceneDiagram({
     ),
   );
   const focusId =
+    scene.focus ??
     flows.at(-1)?.path.at(-1) ??
     scene.nodes.find(({ tone }) => tone === "active")?.id;
 
@@ -178,11 +179,17 @@ export function SceneDiagram({
           const points = layout.edges.get(edge.id);
           if (!points || !edge.label) return null;
           const at = points[Math.floor(points.length / 2)]!;
+          // Long edges of a narrow bus run through a thin gutter on the left.
+          const upright =
+            layout.narrow &&
+            scene.layout === "bus" &&
+            at.x < Math.min(points[0]!.x, points.at(-1)!.x) - 8;
           return (
             <span
               className="scene-edge-label"
               key={edge.id}
               data-tone={edge.tone ?? "neutral"}
+              data-upright={upright || undefined}
               style={{ left: at.x, top: at.y }}
               aria-hidden="true"
             >
@@ -208,11 +215,14 @@ export function SceneDiagram({
                 `${node.title}, ${node.status}`,
                 ...(node.tags ?? []),
               ].join(", ")}
-              style={{
-                transform: `translate(${box.x}px, ${box.y}px)`,
-                width: box.w,
-                height: box.h,
-              }}
+              style={
+                {
+                  "--node-x": `${box.x}px`,
+                  transform: `translate(${box.x}px, ${box.y}px)`,
+                  width: box.w,
+                  height: box.h,
+                } as CSSProperties
+              }
               onClick={() => onSelect(selected === node.id ? null : node.id)}
             >
               <span className="scene-node-title">

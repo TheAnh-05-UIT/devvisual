@@ -82,6 +82,42 @@ function connectAll(
   return lines;
 }
 
+/** Sends lines that would run behind another card through the gaps instead. */
+function avoidCards(
+  lines: Map<string, readonly Point[]>,
+  scene: Scene,
+  boxes: ReadonlyMap<string, Box>,
+) {
+  let detours = 0;
+  for (const { id, from, to } of scene.edges) {
+    const a = boxes.get(from);
+    const b = boxes.get(to);
+    const line = lines.get(id);
+    if (!a || !b || !line || b.y <= a.y + a.h) continue;
+    const hidden = [...boxes].some(
+      ([other, box]) =>
+        other !== from &&
+        other !== to &&
+        line.some(
+          ({ x, y }) =>
+            x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h,
+        ),
+    );
+    if (!hidden) continue;
+    const shift = 3 + (detours % 3) * 3;
+    detours += 1;
+    lines.set(id, [
+      { x: center(a).x, y: a.y + a.h },
+      { x: center(a).x, y: a.y + a.h + shift },
+      { x: b.x - shift, y: a.y + a.h + shift },
+      { x: b.x - shift, y: b.y - shift },
+      { x: center(b).x, y: b.y - shift },
+      { x: center(b).x, y: b.y },
+    ]);
+  }
+  return lines;
+}
+
 function layoutLanes(scene: Scene, available: number): SceneLayout {
   const lanes = new Map<number, SceneNode[]>();
   for (const node of scene.nodes) {
@@ -138,7 +174,7 @@ function layoutLanes(scene: Scene, available: number): SceneLayout {
       width: available,
       height: y - 38 + PAD,
       boxes,
-      edges: connectAll(scene.edges, boxes, true),
+      edges: avoidCards(connectAll(scene.edges, boxes, true), scene, boxes),
       laneLabels,
     };
   }

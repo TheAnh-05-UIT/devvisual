@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runComposeCommand } from "./compose-commands";
 import { COMPOSE_SAMPLES } from "./compose-samples";
+import { composeScene } from "./compose-scene";
 import {
   applyComposeEvent,
   createComposeState,
@@ -203,4 +204,12 @@ describe("a running project", () => {
     expect(result.status).toBe("failed");
     expect(result.nextState).toEqual(up);
   });
+});
+
+it("points the diagram at the service that a step is about", () => {
+  const before = after(main, "docker compose up -d");
+  const { nextState, events } = run(before, "docker compose stop db");
+  const scene = composeScene({ state: nextState, before, event: events[0]! });
+  expect(scene.focus).toBe("service:db");
+  expect(scene.nodes.map(({ id }) => id)).toContain(scene.focus);
 });

@@ -417,6 +417,9 @@ export function composeScene(moment: Moment<ComposeState>): Scene {
 
   return {
     layout: "bus",
+    ...(typeof event?.payload.service === "string"
+      ? { focus: serviceId(event.payload.service) }
+      : {}),
     nodes,
     edges,
     flows,

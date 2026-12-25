@@ -123,3 +123,26 @@ describe("routeFlow", () => {
     expect(points.at(-1)!.x).toBeLessThan(db.x);
   });
 });
+
+it("keeps narrow lines out from behind unrelated cards", () => {
+  const files = ["a", "b", "c", "d", "e"];
+  const { boxes, edges, narrow } = layoutScene(
+    scene({
+      nodes: [
+        node("user", { lane: 0 }),
+        ...files.map((id) => node(id, { lane: 1 })),
+      ],
+      edges: files.map((id) => link("user", id)),
+    }),
+    340,
+  );
+  expect(narrow).toBe(true);
+  for (const file of files)
+    for (const { x, y } of edges.get(`user-${file}`)!)
+      for (const [id, box] of boxes)
+        if (id !== file && id !== "user")
+          expect(
+            x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h,
+            `${file} behind ${id}`,
+          ).toBe(false);
+});
