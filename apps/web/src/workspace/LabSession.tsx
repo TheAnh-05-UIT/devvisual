@@ -1,13 +1,14 @@
 import { Activity, RotateCcw } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SceneStage } from "../visualization/SceneStage";
-import type { LabState, RegisteredLab } from "../visualization/tool-module";
+import type { RegisteredLab } from "../visualization/tool-module";
 import { CommandTerminal } from "./CommandTerminal";
 import {
   createFrames,
   framesOf,
+  openSession,
+  replayableCommands,
   runCommand,
-  startSession,
   type RecordedRun,
   type Session,
 } from "./lab-session";
@@ -56,24 +57,19 @@ export function LabSession({
     return last.result;
   }
 
-  function load(initialState: LabState, commands: readonly string[] = []) {
-    let next: Session = { initialState, runs: [] };
-    let added = 0;
-    for (const command of commands) {
-      const { last, ...after } = runCommand(lab, next, command);
-      next = after;
-      added += framesOf(last);
-    }
+  function load(source: string, commands: readonly string[] = []) {
+    const next = openSession(lab, source, commands);
+    if (!next) return;
     onChange(next);
     setResetCount((count) => count + 1);
-    playback.follow(added);
+    playback.follow(next.runs.reduce((total, run) => total + framesOf(run), 0));
   }
 
   function reset() {
     if (!runs.length) return;
     if (!window.confirm("Đặt lại trạng thái và xóa lịch sử của bài này?"))
       return;
-    onChange({ ...startSession(lab), initialState: session.initialState });
+    onChange({ ...session, runs: [] });
     setResetCount((count) => count + 1);
     playback.follow(0);
   }
@@ -89,8 +85,9 @@ export function LabSession({
           {aside}
           {Setup && (
             <Setup
-              state={session.initialState}
-              commands={runs.map(({ source }) => source)}
+              labId={lab.id}
+              source={session.source}
+              commands={replayableCommands(session)}
               load={load}
             />
           )}

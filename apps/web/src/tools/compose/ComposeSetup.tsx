@@ -6,18 +6,22 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { SharePanel } from "../../sharing/SharePanel";
 import type { SetupProps } from "../../visualization/tool-module";
 import type { ComposeDiagnostic } from "./compose-model";
 import { COMPOSE_SAMPLES } from "./compose-samples";
-import { createComposeState, type ComposeState } from "./compose-state";
 import { parseCompose } from "./parse-compose";
 import "./compose.css";
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, ignored: Info };
 
-export function ComposeSetup({ load }: SetupProps<ComposeState>) {
-  const [source, setSource] = useState(COMPOSE_SAMPLES[0]!.source);
-  const [running, setRunning] = useState(source);
+export function ComposeSetup({
+  labId,
+  source: running = COMPOSE_SAMPLES[0]!.source,
+  commands,
+  load,
+}: SetupProps) {
+  const [source, setSource] = useState(running);
   const { project, diagnostics } = useMemo(
     () => parseCompose(source),
     [source],
@@ -37,8 +41,7 @@ export function ComposeSetup({ load }: SetupProps<ComposeState>) {
 
   function run() {
     if (!project) return;
-    setRunning(source);
-    load(createComposeState(project), ["docker compose up -d"]);
+    load(source, ["docker compose up -d"]);
   }
 
   function goTo(line: number) {
@@ -158,8 +161,17 @@ export function ComposeSetup({ load }: SetupProps<ComposeState>) {
         </details>
       )}
       <p className="compose-privacy">
-        File được đọc ngay trong trình duyệt và không gửi đi đâu.
+        File được đọc ngay trong trình duyệt. Nó chỉ rời máy khi bạn bấm gửi
+        trong phần Chia sẻ.
       </p>
+      <SharePanel
+        lab={labId}
+        source={source}
+        commands={source === running ? commands : []}
+        disabledReason={
+          project ? undefined : "Hãy sửa hết lỗi trong file trước khi chia sẻ."
+        }
+      />
     </section>
   );
 }

@@ -35,11 +35,14 @@ export type LabLesson = Readonly<{
   quiz: LabQuiz;
 }>;
 
-export type SetupProps<State> = Readonly<{
-  state: State;
-  commands: readonly string[];
-  /** Starts a new session from this state and runs the commands in order. */
-  load: (state: State, commands?: readonly string[]) => void;
+export type SetupProps = Readonly<{
+  labId: string;
+  /** Text that produced the current session, if it came from an input. */
+  source?: string;
+  /** Commands of the session, or null when it is too long to replay. */
+  commands: readonly string[] | null;
+  /** Starts a new session from this text and runs the commands in order. */
+  load: (source: string, commands?: readonly string[]) => void;
 }>;
 
 export type Lab<State> = Readonly<{
@@ -62,8 +65,10 @@ export type Lab<State> = Readonly<{
   summarize: (state: State) => string;
   scene: (moment: Moment<State>) => Scene;
   StateView: ComponentType<{ state: State }>;
+  /** Builds the initial state from text. Null when the text has errors. */
+  fromSource?: (source: string) => State | null;
   /** Optional input surface, such as a configuration editor. */
-  Setup?: ComponentType<SetupProps<State>>;
+  Setup?: ComponentType<SetupProps>;
   /** Returns the number of completed guide steps after a command. */
   advanceGuide?: (
     guide: GuideDefinition,

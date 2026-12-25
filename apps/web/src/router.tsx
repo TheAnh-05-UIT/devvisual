@@ -54,6 +54,17 @@ export const router = createBrowserRouter([
     }),
   },
   {
+    path: "/shared/:shareId",
+    hydrateFallbackElement: (
+      <main id="main-content" className="not-found">
+        <p role="status">Đang mở kịch bản được chia sẻ…</p>
+      </main>
+    ),
+    lazy: async () => ({
+      Component: (await import("./sharing/SharedWorkspace")).SharedWorkspace,
+    }),
+  },
+  {
     path: "*",
     element: (
       <main className="not-found" id="main-content">

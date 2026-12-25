@@ -41,14 +41,28 @@ export default defineConfig({
         ]
       : []),
   ],
-  webServer: runningPreviewPort
-    ? undefined
-    : {
-        command:
-          "node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4175 --strictPort",
-        cwd: "apps/web",
-        url: baseURL,
-        reuseExistingServer: false,
-        timeout: 30_000,
-      },
+  webServer: [
+    {
+      // Shared links are kept in memory, so the tests need no database.
+      command:
+        "uv run --no-sync --project apps/api uvicorn --factory devvisual_api.main:run_app --host 127.0.0.1 --port 19075 --no-access-log",
+      url: "http://127.0.0.1:19075/api/v1/health/ready",
+      env: { DEVVISUAL_DATABASE_URL: "memory://" },
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    ...(runningPreviewPort
+      ? []
+      : [
+          {
+            command:
+              "node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4175 --strictPort",
+            cwd: "apps/web",
+            url: baseURL,
+            reuseExistingServer: false,
+            timeout: 30_000,
+            env: { DEVVISUAL_API_ORIGIN: "http://127.0.0.1:19075" },
+          },
+        ]),
+  ],
 });
