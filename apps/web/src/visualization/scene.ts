@@ -1,0 +1,71 @@
+// A scene is the drawable description of one simulator state at one step.
+// Tools build scenes from state. The renderer never reads tool state itself.
+export type Tone = "neutral" | "active" | "ok" | "warn" | "error" | "off";
+
+export type SceneIcon =
+  | "browser"
+  | "box"
+  | "commit"
+  | "container"
+  | "counter"
+  | "database"
+  | "file"
+  | "folder"
+  | "image"
+  | "network"
+  | "process"
+  | "registry"
+  | "server"
+  | "terminal"
+  | "user"
+  | "volume";
+
+export type SceneAction = Readonly<{ label: string; command: string }>;
+
+export type SceneNode = Readonly<{
+  id: string;
+  icon: SceneIcon;
+  title: string;
+  status: string;
+  tone: Tone;
+  explanation: string;
+  /** Column in a wide diagram, row in a narrow one. */
+  lane?: number;
+  /** Fixed slot inside a lane. Without it, nodes in a lane are stacked. */
+  row?: number;
+  /** A bus is drawn as a bar that other nodes plug into. */
+  shape?: "card" | "bus";
+  tags?: readonly string[];
+  facts?: readonly (readonly [label: string, value: string])[];
+  actions?: readonly SceneAction[];
+}>;
+
+export type SceneEdge = Readonly<{
+  id: string;
+  from: string;
+  to: string;
+  /** Sentence used by the text equivalent of the diagram. */
+  description: string;
+  label?: string;
+  tone?: Tone;
+  dashed?: boolean;
+  arrow?: boolean;
+}>;
+
+export type SceneFlow = Readonly<{
+  /** Node ids in travel order. Consecutive nodes without an edge stop midway. */
+  path: readonly string[];
+  label: string;
+  outcome: "delivered" | "blocked";
+  description: string;
+}>;
+
+export type Scene = Readonly<{
+  layout: "lanes" | "tree" | "bus";
+  lanes?: readonly string[];
+  nodes: readonly SceneNode[];
+  edges: readonly SceneEdge[];
+  flows: readonly SceneFlow[];
+  /** What happened at this step and why. */
+  narration: string;
+}>;

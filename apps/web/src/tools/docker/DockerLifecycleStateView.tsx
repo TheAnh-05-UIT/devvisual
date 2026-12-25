@@ -1,4 +1,4 @@
-import type { DockerState } from "./docker-lifecycle/docker-lifecycle";
+import type { DockerState } from "./docker-lifecycle";
 
 const STATUS_LABELS = {
   created: "Đã tạo",

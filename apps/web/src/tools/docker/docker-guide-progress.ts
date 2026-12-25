@@ -2,12 +2,12 @@ import {
   parseCommand,
   type CommandExecutionResult,
 } from "@devvisual/simulation-core";
-import type { DockerGuide, DockerGuideStep } from "../learning/docker-guides";
-import { PRACTICE_NOTE } from "../learning/docker-practice-lessons";
-import {
-  DOCKER_LESSON_IMAGE,
-  type DockerState,
-} from "./docker-lifecycle/docker-state";
+import type {
+  DockerGuide,
+  DockerGuideStep,
+} from "../../learning/docker-guides";
+import { PRACTICE_NOTE } from "../../learning/docker-practice-lessons";
+import { DOCKER_LESSON_IMAGE, type DockerState } from "./docker-state";
 
 function completesStep(
   check: DockerGuideStep["check"],

@@ -2,7 +2,7 @@ import {
   parseCommand,
   type CommandExecutionResult,
 } from "@devvisual/simulation-core";
-import type { LinuxGuide } from "../learning/linux-guide";
+import type { LinuxGuide } from "../../learning/linux-guide";
 import {
   initialFilesystem,
   type FilesystemState,

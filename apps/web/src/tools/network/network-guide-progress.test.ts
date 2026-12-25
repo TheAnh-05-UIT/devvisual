@@ -4,7 +4,7 @@ import {
   initialNetworkState,
   runNetworkCommand,
   type NetworkState,
-} from "./network-request/network-request";
+} from "./network-request";
 
 const context = {
   executionId: "guided-network",

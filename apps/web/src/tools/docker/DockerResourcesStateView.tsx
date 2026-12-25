@@ -1,4 +1,4 @@
-import type { DockerState } from "./docker-lifecycle/docker-state";
+import type { DockerState } from "./docker-state";
 
 export function DockerResourcesStateView({ state }: { state: DockerState }) {
   const mounts = state.containers
