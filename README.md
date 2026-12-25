@@ -74,6 +74,6 @@ docker compose -p devvisual ps
 
 Compose serves the production web build at `http://127.0.0.1:4173/` and the API health endpoint at `http://127.0.0.1:19000/api/v1/health`. The containers listen on ports 4173 and 8000 respectively. `DEVVISUAL_WEB_PORT` and `DEVVISUAL_API_PORT` override the loopback host ports and are shown in `.env.example`. Confirm the selected host ports are available before starting Compose.
 
-The landing page and lessons run independently of the API. The Vite proxy applies during frontend development. The local container configuration uses separate loopback endpoints, non-root users, read-only filesystems, dropped capabilities, and bounded memory and CPU. See the [release-readiness plan](docs/plans/active/production-release-readiness.md) for candidate evidence and public rollout gates.
+The landing page and lessons run independently of the API. The Vite proxy applies during frontend development. The local container configuration uses separate loopback endpoints, non-root users, read-only filesystems, dropped capabilities, and bounded memory and CPU. See the [release runbook](docs/engineering/release-runbook.md) for candidate evidence and public rollout gates.
 
-See [product overview](docs/product/overview.md), [roadmap](docs/product/roadmap.md), [system architecture](docs/architecture/system-overview.md), [simulation contracts](docs/architecture/simulation-model.md), and [contributing](CONTRIBUTING.md).
+See the [system architecture](docs/architecture/system-overview.md), [simulation contracts](docs/architecture/simulation-model.md), [release runbook](docs/engineering/release-runbook.md), and [contributing](CONTRIBUTING.md).
