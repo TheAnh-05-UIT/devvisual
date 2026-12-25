@@ -13,6 +13,18 @@ jobs:
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - "127.0.0.1:5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -47,6 +59,7 @@ jobs:
 
       - name: Verify DevVisual
         env:
+          DEVVISUAL_TEST_DATABASE_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/postgres
           DEVVISUAL_VERIFY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: pnpm verify
 
@@ -79,3 +92,6 @@ jobs:
           curl --fail --silent --show-error --max-time 10 "http://$web/workspace/network-request" | cmp /tmp/devvisual-index.html -
           curl --fail --silent --show-error --max-time 10 "http://$web/third-party-notices.txt" | cmp apps/web/public/third-party-notices.txt -
           curl --fail --silent --show-error --max-time 10 "http://$api/api/v1/health" | jq -e '.status == "ok"'
+          curl --fail --silent --show-error --max-time 10 "http://$web/api/v1/health/ready" | jq -e '.database == "ok"'
+          share=$(curl --fail --silent --show-error --max-time 10 --header 'Content-Type: application/json' --data '{"lab":"docker-compose","source":"services: {}"}' "http://$web/api/v1/shared-scenarios" | jq -er .id)
+          curl --fail --silent --show-error --max-time 10 "http://$web/api/v1/shared-scenarios/$share" | jq -e '.source == "services: {}"'
