@@ -6,11 +6,19 @@ Report potential vulnerabilities privately to the maintainers through the reposi
 
 ## Current security boundary
 
-DevVisual provides a learning-path landing page, a browser learning workspace, a same-origin development proxy, and a minimal health endpoint. The Linux, Git, Docker, and networking lessons pass learner command text to registered in-memory simulation handlers. Their fixtures and state live in the browser. Learner input has no route to host files, processes, repositories, the Docker daemon, or the network.
+Learner commands and configuration files are data. Registered handlers in the browser simulate them in memory. Nothing passes them to a shell, a container runtime, the file system or the network. The core limits input, events and output, and trusts handlers to bound their own work. See the [simulation engine architecture](docs/architecture/simulation-engine.md). Never expose the host Docker socket or put secrets in images or commits.
 
-Treat simulated commands as input data. Keep them out of host shells, `eval` and privileged execution environments. The core trusts registered handlers to avoid external side effects, preserve previous state, and bound their payload construction, object key counts, and synchronous computation. The serialized event byte quota limits validation and publication. Payload construction and property enumeration can allocate memory before the quota is enforced. See the [simulation engine architecture](docs/architecture/simulation-engine.md). Do not expose the host Docker socket, add secrets to images or commits, or configure production credentials in this foundation.
+A file leaves the browser only when the learner confirms sharing. Before that, the page lists lines that look like passwords, tokens or keys. This check is a hint and misses secrets that look like ordinary text.
 
-The API is bound to loopback in development and returns only service status. CORS is disabled because web requests use the same-origin Vite proxy. Container policies restrict runtime privileges, network paths, resources, and writable filesystems.
+The API stores shared text without parsing or running it:
+
+- A link holds a random 128-bit ID and is the only access control. Whoever has the link can read the file until it expires, after at most 30 days. There is no early deletion.
+- Reads refuse expired rows. The rows are deleted the next time someone creates a link, so they can stay in the database longer when nobody shares anything, and in backups.
+- Logs hold the method, route template, status and duration. They hold no content, share IDs or client addresses. Keep the uvicorn access log off.
+- Rate limits use keyed hashes of client addresses. Counters are deleted after about two hours, also when someone creates a link.
+- Another proxy in front of the API can log full paths with share IDs. Configure it not to.
+
+Compose binds published ports to loopback, keeps the database on an internal network, and runs web and API as non-root users with read-only file systems and no capabilities. The database password in `.env.example` is for local use only.
 
 ## Dependency and release handling
 
