@@ -10,6 +10,8 @@ export type RecordedRun<State = LabState> = CommandRun<State> &
 
 export type Session = Readonly<{
   initialState: LabState;
+  /** Configuration text behind the initial state, for labs that read one. */
+  source?: string;
   runs: readonly RecordedRun[];
 }>;
 
@@ -25,6 +27,26 @@ export type Frame = Readonly<{
 
 export function startSession(lab: RegisteredLab): Session {
   return { initialState: lab.initialState, runs: [] };
+}
+
+/** Rebuilds a session from its text and commands. Null when unreadable. */
+export function openSession(
+  lab: RegisteredLab,
+  source: string,
+  commands: readonly string[],
+): Session | null {
+  const initialState = lab.fromSource?.(source);
+  if (!initialState) return null;
+  let session: Session = { initialState, source, runs: [] };
+  for (const command of commands) session = runCommand(lab, session, command);
+  return session;
+}
+
+/** All commands since the start, or null when old ones were dropped. */
+export function replayableCommands({ runs }: Session) {
+  return runs.length && runs[0]!.number > 1
+    ? null
+    : runs.map(({ source }) => source);
 }
 
 export function latestState({ initialState, runs }: Session): LabState {
@@ -50,6 +72,7 @@ export function runCommand(
   };
   return {
     initialState: session.initialState,
+    ...(session.source === undefined ? {} : { source: session.source }),
     runs: [...session.runs.slice(1 - HISTORY_LIMIT), last],
     last,
   };

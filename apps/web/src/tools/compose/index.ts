@@ -81,6 +81,10 @@ export default defineTool({
       },
       scene: composeScene,
       StateView: ComposeStateView,
+      fromSource: (source) => {
+        const { project } = parseCompose(source);
+        return project && createComposeState(project);
+      },
       Setup: ComposeSetup,
       lesson: {
         problem:

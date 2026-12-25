@@ -349,6 +349,8 @@ async function main() {
       );
   }
 
+  // The preview forwards /api to the server that Playwright starts.
+  process.env.DEVVISUAL_API_ORIGIN = "http://127.0.0.1:19075";
   const webRoot = join(root, "apps", "web");
   const webRequire = createRequire(join(webRoot, "package.json"));
   const { preview } = await import(
