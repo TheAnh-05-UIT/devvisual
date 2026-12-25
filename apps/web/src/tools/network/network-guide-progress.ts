@@ -1,6 +1,6 @@
 import type { CommandExecutionResult } from "@devvisual/simulation-core";
-import type { NetworkGuide } from "../learning/network-guide";
-import type { NetworkState } from "./network-request/network-request";
+import type { NetworkGuide } from "../../learning/network-guide";
+import type { NetworkState } from "./network-request";
 
 export function canCompleteNetworkStep(
   check: NetworkGuide["steps"][number]["check"] | undefined,

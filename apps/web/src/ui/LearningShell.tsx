@@ -34,7 +34,7 @@ export function LearningShell({
   page,
   children,
 }: {
-  page: "home" | "courses" | "course";
+  page: "home" | "courses" | "course" | "workspace";
   children: ReactNode;
 }) {
   const [theme, setTheme] = useState(readTheme);
@@ -61,7 +61,7 @@ export function LearningShell({
   }
 
   return (
-    <div className="learning-app" data-theme={appearance}>
+    <div className="learning-app" data-theme={appearance} data-page={page}>
       <a className="skip-link" href="#main-content">
         Chuyển đến nội dung chính
       </a>
@@ -87,7 +87,12 @@ export function LearningShell({
             >
               Khóa học
             </a>
-            <a href="/workspace">Mở phòng thực hành</a>
+            <a
+              href="/workspace"
+              aria-current={page === "workspace" ? "location" : undefined}
+            >
+              Mở phòng thực hành
+            </a>
           </nav>
           <label className="learning-theme">
             Giao diện

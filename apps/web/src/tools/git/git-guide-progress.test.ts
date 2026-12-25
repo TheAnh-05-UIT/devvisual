@@ -4,7 +4,7 @@ import {
   initialGitRepository,
   runGitCommand,
   type GitRepository,
-} from "./git-repository/git-repository";
+} from "./git-repository";
 
 const context = {
   executionId: "guided-git",

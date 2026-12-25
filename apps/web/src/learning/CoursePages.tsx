@@ -9,24 +9,15 @@ import {
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
-import type { GuidedWorkspaceDetails } from "../workspace/GuidedWorkspace";
 import { courseLabel } from "./course-catalog";
-import type {
-  CourseLesson,
-  GuidedLesson,
-  PublishedLesson,
-} from "./course-lessons";
+import type { CourseLesson, PublishedLesson } from "./course-lessons";
 import {
   findCourse,
   lessonPath,
   publishedLessons,
   type Course,
 } from "./course-outlines";
-import {
-  dockerGuidePath,
-  dockerGuides,
-  type DockerGuide,
-} from "./docker-guides";
+import { dockerGuidePath, dockerGuides } from "./docker-guides";
 import {
   LessonSources,
   QuickCheck,
@@ -35,85 +26,9 @@ import {
   type ScenarioAttempt,
 } from "./LessonReading";
 
-const GuidedDockerWorkspace = lazy(async () => ({
-  default: (await import("../workspace/GuidedDockerWorkspace"))
-    .GuidedDockerWorkspace,
+const GuidedLab = lazy(async () => ({
+  default: (await import("../workspace/GuidedLab")).GuidedLab,
 }));
-
-const GuidedLinuxWorkspace = lazy(async () => ({
-  default: (await import("../workspace/GuidedLinuxWorkspace"))
-    .GuidedLinuxWorkspace,
-}));
-
-const GuidedGitWorkspace = lazy(async () => ({
-  default: (await import("../workspace/GuidedGitWorkspace")).GuidedGitWorkspace,
-}));
-
-const GuidedNetworkWorkspace = lazy(async () => ({
-  default: (await import("../workspace/GuidedNetworkWorkspace"))
-    .GuidedNetworkWorkspace,
-}));
-
-function GuidedCoursePractice({
-  guide,
-  related,
-  legacyDocker,
-  ...details
-}: GuidedWorkspaceDetails & {
-  guide: GuidedLesson | DockerGuide;
-  related: readonly GuidedLesson[];
-  legacyDocker: boolean;
-}) {
-  if (!("domain" in guide)) {
-    return (
-      <GuidedDockerWorkspace
-        {...details}
-        guide={guide}
-        relatedGuides={
-          legacyDocker
-            ? dockerGuides
-            : related.filter(
-                (entry): entry is GuidedLesson & DockerGuide =>
-                  !("domain" in entry),
-              )
-        }
-      />
-    );
-  }
-
-  switch (guide.domain) {
-    case "git":
-      return (
-        <GuidedGitWorkspace
-          {...details}
-          guide={guide}
-          relatedGuides={related.filter(
-            (entry) => "domain" in entry && entry.domain === "git",
-          )}
-        />
-      );
-    case "linux":
-      return (
-        <GuidedLinuxWorkspace
-          {...details}
-          guide={guide}
-          relatedGuides={related.filter(
-            (entry) => "domain" in entry && entry.domain === "linux",
-          )}
-        />
-      );
-    case "networking":
-      return (
-        <GuidedNetworkWorkspace
-          {...details}
-          guide={guide}
-          relatedGuides={related.filter(
-            (entry) => "domain" in entry && entry.domain === "networking",
-          )}
-        />
-      );
-  }
-}
 
 function CoursePageFrame({
   title,
@@ -518,11 +433,19 @@ export function CoursePages() {
           </main>
         }
       >
-        <GuidedCoursePractice
+        <GuidedLab
           {...details}
+          course={course.topic.slug}
           guide={guide}
-          related={related}
-          legacyDocker={!guided}
+          relatedGuides={guided ? related : dockerGuides}
+          review={
+            course.topic.slug === "docker"
+              ? {
+                  path: "/courses/docker/lessons/docker-architecture",
+                  label: "Ôn lại kiến trúc Docker",
+                }
+              : undefined
+          }
         />
       </Suspense>
     );

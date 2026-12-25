@@ -21,6 +21,8 @@ export const courseLabel = {
   networking: "mạng máy tính",
 } as const;
 
+export type CourseSlug = keyof typeof courseLabel;
+
 export const practiceTopics = [
   dockerTopic,
   {

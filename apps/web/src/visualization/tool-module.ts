@@ -1,0 +1,95 @@
+import type {
+  CommandExecutionResult,
+  SimulationEvent,
+} from "@devvisual/simulation-core";
+import type { ComponentType } from "react";
+import type { CourseSource, GuideDefinition } from "../learning/course-lessons";
+import type { Scene } from "./scene";
+
+/** Everything a scene may depend on at the selected step. */
+export type Moment<State> = Readonly<{
+  state: State;
+  before: State;
+  event?: SimulationEvent;
+  /** Set on the frame of a command that changed no state. */
+  run?: Readonly<{
+    command: string;
+    result: CommandExecutionResult<State>;
+  }>;
+}>;
+
+export type LabQuiz = Readonly<{
+  question: string;
+  options: readonly string[];
+  correct: number;
+  explanation: string;
+}>;
+
+export type LabLesson = Readonly<{
+  problem: string;
+  observe: string;
+  steps: readonly string[];
+  explanation: string;
+  limits: readonly string[];
+  sources: readonly CourseSource[];
+  quiz: LabQuiz;
+}>;
+
+export type SetupProps<State> = Readonly<{
+  state: State;
+  commands: readonly string[];
+  /** Starts a new session from this state and runs the commands in order. */
+  load: (state: State, commands?: readonly string[]) => void;
+}>;
+
+export type Lab<State> = Readonly<{
+  id: string;
+  title: string;
+  topic: string;
+  description: string;
+  examples: readonly string[];
+  lesson: LabLesson;
+  initialState: State;
+  execute: (
+    state: State,
+    command: string,
+    number: number,
+  ) => CommandExecutionResult<State>;
+  project: (
+    state: State,
+    event: SimulationEvent,
+  ) => Readonly<{ state: State; caption: string }>;
+  summarize: (state: State) => string;
+  scene: (moment: Moment<State>) => Scene;
+  StateView: ComponentType<{ state: State }>;
+  /** Optional input surface, such as a configuration editor. */
+  Setup?: ComponentType<SetupProps<State>>;
+  /** Returns the number of completed guide steps after a command. */
+  advanceGuide?: (
+    guide: GuideDefinition,
+    completed: number,
+    command: string,
+    result: CommandExecutionResult<State>,
+    before: State,
+  ) => number;
+}>;
+
+/** The frame stores and returns tool state without looking inside it. */
+declare const labState: unique symbol;
+export type LabState = { readonly [labState]: true };
+export type RegisteredLab = Lab<LabState>;
+
+export type ToolModule = Readonly<{
+  id: string;
+  /** Position of the tool in the lesson list. */
+  order: number;
+  labs: readonly RegisteredLab[];
+}>;
+
+export function defineLab<State>(lab: Lab<State>): RegisteredLab {
+  return lab as unknown as RegisteredLab;
+}
+
+export function defineTool(tool: ToolModule): ToolModule {
+  return tool;
+}

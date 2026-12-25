@@ -47,6 +47,7 @@ export type GuidedWorkspaceDetails = Readonly<{
   context?: ReactNode;
   position?: string;
   reading?: ReactNode;
+  review?: Readonly<{ path: string; label: string }>;
 }>;
 
 export function GuidedWorkspace({
@@ -65,7 +66,6 @@ export function GuidedWorkspace({
   guide: GuideDefinition;
   relatedGuides: readonly GuideDefinition[];
   course: keyof typeof courseLabel;
-  review?: Readonly<{ path: string; label: string }>;
   completed: number;
   completion?: string;
   session: (display: {

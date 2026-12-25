@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linuxModules } from "../learning/linux-course";
+import { linuxModules } from "../../learning/linux-course";
 import { advanceLinuxGuide } from "./linux-guide-progress";
 import {
   initialFilesystem,

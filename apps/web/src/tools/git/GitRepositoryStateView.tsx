@@ -3,7 +3,7 @@ import {
   GIT_LESSON_PATHS,
   headCommit,
   type GitRepository,
-} from "./git-repository/git-repository";
+} from "./git-repository";
 
 function FileContents({ value }: { value: string | undefined }) {
   if (value === undefined) return <small>Chưa có</small>;

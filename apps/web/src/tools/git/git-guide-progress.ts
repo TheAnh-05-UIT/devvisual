@@ -2,12 +2,8 @@ import {
   parseCommand,
   type CommandExecutionResult,
 } from "@devvisual/simulation-core";
-import type { GitGuide } from "../learning/git-guide";
-import {
-  gitMergeBase,
-  headCommit,
-  type GitRepository,
-} from "./git-repository/git-repository";
+import type { GitGuide } from "../../learning/git-guide";
+import { gitMergeBase, headCommit, type GitRepository } from "./git-repository";
 
 const README = "README.md";
 

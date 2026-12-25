@@ -15,12 +15,14 @@ const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
+  workers: process.env.CI ? undefined : 6,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {
     baseURL,
-    trace: "retain-on-failure",
+    // Recording every run tripled its length and caused timeouts.
+    trace: "on-first-retry",
   },
   projects: [
     {
