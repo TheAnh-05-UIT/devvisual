@@ -1,79 +1,54 @@
 # DevVisual
 
-**DevVisual helps systems learners understand what tools do internally.** The Vietnamese learning workspace includes interactive Linux, Git, Docker, and networking lessons. Commands operate on bounded virtual fixtures in the browser. Learners can inspect the state, step through events, and replay a scenario.
+DevVisual giúp người học xem các công cụ DevOps hoạt động bên trong ra sao. Bạn dán một file `docker-compose.yml` hoặc chạy một lệnh, rồi nhìn hệ thống phản ứng trên sơ đồ, từng bước một.
 
-## Prerequisites
+Có bài cho Linux, Git, Docker, Docker Compose và mạng máy tính. Mọi lệnh đều là mô phỏng và chạy trong trình duyệt. Không cần đăng nhập.
 
-- Node.js 22.23.5 and Corepack-enabled pnpm 11.29.0
-- Python 3.14.10 and uv 0.13.10 for the verified toolchain
-- Docker Desktop with Compose for optional container validation
-- Playwright's Chromium browser for end-to-end checks
+## Chạy thử nhanh
 
-On Windows PowerShell, use `npm.cmd` and `npx.cmd` where PowerShell script policy blocks their PowerShell shims. No execution policy change is needed. Linux developers can use equivalent package scripts and `uv` commands.
+Cần Docker Desktop.
 
-## Setup
-
-From the repository root:
-
-```powershell
-corepack pnpm install --frozen-lockfile
-uv sync --project apps/api --locked
+```bash
+docker compose up --build
 ```
 
-## Development
+Mở `http://127.0.0.1:4173`. Lệnh này chạy web, API và PostgreSQL. API nghe ở `http://127.0.0.1:19000`. Đổi cổng và mật khẩu bằng các biến trong [.env.example](.env.example).
 
-Start the frontend on loopback:
+## Phát triển
 
-```powershell
+Cần Node.js 22.23.5, pnpm 11.29.0 qua Corepack, Python 3.14 và uv 0.13.10.
+
+```bash
+corepack pnpm install --frozen-lockfile
+uv sync --project apps/api --locked
 pnpm dev
 ```
 
-Web: `http://127.0.0.1:5173`. In a second PowerShell window, start the API:
+Web ở `http://127.0.0.1:5173` và chạy đầy đủ mà không cần API, trừ phần chia sẻ. Để thử chia sẻ mà không cần database, mở terminal thứ hai:
 
-```powershell
-uv run --project apps/api uvicorn devvisual_api.main:app --reload --host 127.0.0.1 --port 19000
+```bash
+DEVVISUAL_DATABASE_URL=memory:// uv run --project apps/api uvicorn --factory devvisual_api.main:run_app --reload --port 19000
 ```
 
-API health is available at `http://127.0.0.1:19000/api/v1/health`. Vite forwards same-origin `/api` requests to that API origin by default. If you run the API on a different host port, set `DEVVISUAL_API_ORIGIN` in the shell before starting Vite. A running Compose API can also serve the proxy, so use either Compose or the local API command on port 19000.
+Trong PowerShell, đặt biến trước bằng `$env:DEVVISUAL_DATABASE_URL = 'memory://'`.
 
-## Quality checks
+## Kiểm tra
 
-Run `pnpm verify` after setup and browser installation. It checks the pins in `.node-version`, `package.json`, and `apps/api/.python-version`, validates both lockfiles, checks Git whitespace, and runs `pnpm check` and the Playwright suite. The typecheck includes simulation-core public contract checks. The verifier owns its loopback preview and closes it after E2E. CI runs the same verification command after a locked install.
-
-On a managed Windows shell, `node scripts/verify.mjs` can bootstrap from the installed Node and select a matching portable installation under `~/.devvisual-tools/node-v<version>-win-<arch>`. An alternate installation can be selected with `DEVVISUAL_NODE` set to the absolute executable path for that session. Direct execution uses bundled Corepack for the pinned pnpm. Windows verification uses a cache under the temporary directory when `UV_CACHE_DIR` is unset.
-
-Each run prints a `DEVVISUAL_VERIFY` JSON record and saves it to `test-results/verification.json`. Use its Git revision, worktree fingerprint, toolchain versions, command results, and test summaries when updating an execution plan. Exit codes are 0 for PASS, 1 for FAIL, and 2 for BLOCKED. GitHub Actions shows the same JSON in the verification step log.
-
-```powershell
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+```bash
+pnpm check
 pnpm exec playwright install chromium
 pnpm test:e2e
-uv run --project apps/api pytest
-uv run --project apps/api ruff check .
-uv run --project apps/api ruff format --check .
 ```
 
-Use `pnpm check` for a development run of formatting, lint, type, test and build gates. On CI, Playwright installs Chromium through its locked package command.
+`pnpm check` chạy format, lint, kiểm tra kiểu, unit test và build. `pnpm verify` chạy tất cả cùng một lượt và ghi lại bằng chứng, giống CI. Test với PostgreSQL thật chỉ chạy khi có `DEVVISUAL_TEST_DATABASE_URL`, xem [apps/api](apps/api/README.md).
 
-If the pinned Playwright browser is unavailable locally but Google Chrome is installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path for that test run. CI uses the pinned Playwright Chromium browser.
+## Đưa web lên Vercel
 
-If a managed Windows session cannot stop Playwright's preview process, run `pnpm --filter @devvisual/web preview --port 4177 --strictPort` in a separate terminal after building. Set `$env:DEVVISUAL_PLAYWRIGHT_PREVIEW_PORT = '4177'` before running `pnpm test:e2e`, then stop the preview in its terminal.
+[vercel.json](vercel.json) build bằng `pnpm build` và xuất ra `apps/web/dist`. Muốn có phần chia sẻ, đặt `VITE_API_ORIGIN` là địa chỉ API khi build, và thêm địa chỉ web vào `DEVVISUAL_ALLOWED_ORIGINS` của API.
 
-## Container build
+## Đọc tiếp
 
-```powershell
-docker compose -p devvisual config --quiet
-docker compose -p devvisual build
-docker compose -p devvisual up -d --no-build --wait --wait-timeout 120
-docker compose -p devvisual ps
-```
-
-Compose serves the production web build at `http://127.0.0.1:4173/` and the API health endpoint at `http://127.0.0.1:19000/api/v1/health`. The containers listen on ports 4173 and 8000 respectively. `DEVVISUAL_WEB_PORT` and `DEVVISUAL_API_PORT` override the loopback host ports and are shown in `.env.example`. Confirm the selected host ports are available before starting Compose.
-
-The landing page and lessons run independently of the API. The Vite proxy applies during frontend development. The local container configuration uses separate loopback endpoints, non-root users, read-only filesystems, dropped capabilities, and bounded memory and CPU. See the [release runbook](docs/engineering/release-runbook.md) for candidate evidence and public rollout gates.
-
-See the [system architecture](docs/architecture/system-overview.md), [simulation contracts](docs/architecture/simulation-model.md), [release runbook](docs/engineering/release-runbook.md), and [contributing](CONTRIBUTING.md).
+- [Kiến trúc](docs/architecture/system-overview.md) và [các quyết định](docs/adr)
+- [Thêm một công cụ mới](.agents/skills/add-tool-visualization/SKILL.md)
+- [Công cụ sẽ làm tiếp](docs/roadmap.md)
+- [Đóng góp](CONTRIBUTING.md), [bảo mật](SECURITY.md), [quy trình phát hành](docs/engineering/release-runbook.md)
