@@ -13,7 +13,7 @@
     "format": "node scripts/format.mjs --write && uv run --no-sync --project apps/api ruff format apps/api/src apps/api/tests",
     "format:check": "node scripts/format.mjs --check && uv run --no-sync --project apps/api ruff format --check apps/api/src apps/api/tests",
     "typecheck": "node scripts/run-pnpm.mjs --filter @devvisual/simulation-core typecheck && node scripts/run-pnpm.mjs --filter @devvisual/web typecheck",
-    "test": "node scripts/run-pnpm.mjs --filter @devvisual/simulation-core test && node scripts/run-pnpm.mjs --filter @devvisual/web test && uv run --no-sync --project apps/api pytest -p no:cacheprovider",
+    "test": "node scripts/run-pnpm.mjs --filter @devvisual/simulation-core test && node scripts/run-pnpm.mjs --filter @devvisual/web test && uv run --no-sync --project apps/api pytest -c apps/api/pyproject.toml -p no:cacheprovider apps/api/tests",
     "test:e2e": "playwright test",
     "verify": "node scripts/verify.mjs",
     "check": "node scripts/run-pnpm.mjs format:check && node scripts/run-pnpm.mjs lint && node scripts/run-pnpm.mjs typecheck && node scripts/run-pnpm.mjs test && node scripts/run-pnpm.mjs build"

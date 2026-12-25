@@ -1,5 +1,2 @@
-.githooks/* text eol=lf
-/.agents/skills/vercel-react-best-practices/AGENTS.md whitespace=-blank-at-eol
-/.agents/skills/vercel-react-best-practices/rules/*.md whitespace=-blank-at-eol
-/docs/engineering/agent-bootstrap/skills/vercel-react-best-practices/AGENTS.md whitespace=-blank-at-eol
-/docs/engineering/agent-bootstrap/skills/vercel-react-best-practices/rules/*.md whitespace=-blank-at-eol
+# Keep LF on every platform: Prettier, shell hooks and container builds expect it.
+* text=auto eol=lf
