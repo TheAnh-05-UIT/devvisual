@@ -115,6 +115,11 @@
   white-space: nowrap;
 }
 
+.scene-edge-label[data-upright] {
+  padding: 5px 0;
+  writing-mode: vertical-rl;
+}
+
 .scene-node {
   position: absolute;
   top: 0;
@@ -204,6 +209,11 @@
   white-space: nowrap;
 }
 
+/* The last tag gives way first. */
+.scene-node-tags > span:not(:last-child) {
+  flex: none;
+}
+
 .scene-node[data-compact] {
   padding: 2px 8px;
 }
@@ -215,6 +225,14 @@
   padding: 0 10px;
   border-radius: 14px;
   background: var(--bus, var(--canvas));
+}
+
+/* Keeps the name of a long bar in view while the diagram scrolls. */
+.scene-canvas:not([data-narrow])
+  .scene-node[data-shape="bus"]
+  > .scene-node-title {
+  position: sticky;
+  left: calc(12px - var(--node-x));
 }
 
 .scene-canvas[data-narrow] .scene-node[data-shape="bus"] {

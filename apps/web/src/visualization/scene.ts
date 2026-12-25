@@ -66,6 +66,8 @@ export type Scene = Readonly<{
   nodes: readonly SceneNode[];
   edges: readonly SceneEdge[];
   flows: readonly SceneFlow[];
+  /** Node this step is about. The diagram scrolls to it when needed. */
+  focus?: string;
   /** What happened at this step and why. */
   narration: string;
 }>;
