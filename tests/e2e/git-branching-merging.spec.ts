@@ -12,6 +12,7 @@ test("shows branch targets and resolves a merge conflict with keyboard playback"
   await page.getByRole("link", { name: "Nhánh và hợp nhất" }).click();
   await expect(page).toHaveURL(/\/workspace\/git-branches$/u);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.getByRole("button", { name: "Tự thực hành" }).click();
   const input = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
   async function run(command: string) {
     await input.fill(command);

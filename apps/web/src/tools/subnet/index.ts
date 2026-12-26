@@ -28,6 +28,7 @@ import {
   type Subnet,
   type SubnetState,
 } from "./subnet-state";
+import { subnetStory } from "./subnet-story";
 
 const LABELS: Readonly<Record<string, string>> = {
   "subnet.created": "Tạo subnet",
@@ -261,6 +262,7 @@ export default defineTool({
       topic: "Mạng máy tính · Dải địa chỉ, mask và cổng ra",
       description:
         "Chia một dải 256 địa chỉ, rồi khai nhầm mask để thấy lỗi chỉ hiện ra với một số máy.",
+      story: subnetStory,
       examples: [
         "ping web cache",
         "ping web db",

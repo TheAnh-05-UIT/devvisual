@@ -75,11 +75,22 @@ describe("G006 Linux lesson commands", () => {
     expect(run("ps -e", finished.nextState).stdout).not.toContain("101");
   });
 
+  it("ends a stopped process at once with KILL", () => {
+    const stopped = run("kill -STOP 101").nextState;
+    const pending = run("kill -TERM 101", stopped).nextState;
+    const killed = run("kill -KILL 101", pending);
+    expect(killed.events).toMatchObject([
+      { type: "linux.process.exited", payload: { pid: 101, signal: "KILL" } },
+    ]);
+    expect(killed.nextState.processes.map(({ pid }) => pid)).toEqual([1, 102]);
+    expect(run("kill -KILL 1").status).toBe("failed");
+  });
+
   it.each([
     "kill -STOP 1",
     "kill 0",
     "kill -1",
-    "kill -KILL 101",
+    "kill -HUP 101",
     "kill 999",
     "chmod 1777 private.txt",
     "cat /etc/passwd",

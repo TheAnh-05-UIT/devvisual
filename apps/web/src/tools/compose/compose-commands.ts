@@ -158,7 +158,12 @@ function blockedBy(
       waiting = true;
     } else if (condition === "service_completed_successfully") {
       if (status !== "completed") waiting = true;
-    } else if (!isUp(state, name) && status !== "completed") waiting = true;
+    } else if (
+      !isUp(state, name) &&
+      status !== "completed" &&
+      status !== "crashed"
+    )
+      waiting = true;
   }
   return waiting ? "waiting" : null;
 }
@@ -178,20 +183,46 @@ function reportHealth(run: Run, names: readonly string[]) {
   }
 }
 
-/** Starts in rounds: everything that may start does, then checks report. */
+/** Dependency that runs but cannot answer yet: its check has not passed. */
+function notReady(state: ComposeState, name: string) {
+  return findService(state, name)!.dependsOn.find(
+    ({ service }) =>
+      findService(state, service)?.healthcheck &&
+      state.containers[service] !== "healthy",
+  )?.service;
+}
+
+/**
+ * Starts in rounds. Whatever may start does so at once. Health checks report
+ * only when nothing else can start, because they need time to pass.
+ */
 function start(run: Run, names: readonly string[]): Outcome {
   let pending = names.filter((name) => !isUp(run.state, name));
   const already = names.filter((name) => !pending.includes(name));
   reportHealth(run, already);
+  const started: string[] = [];
   while (pending.length) {
     const ready = pending.filter(
       (name) => blockedBy(run.state, findService(run.state, name)!) === null,
     );
-    if (!ready.length) break;
-    for (const name of ready) run.emit("service.started", { service: name });
-    reportHealth(run, ready);
+    if (!ready.length) {
+      const before = run.events.length;
+      reportHealth(run, started.splice(0));
+      if (run.events.length === before) break;
+      continue;
+    }
+    for (const name of ready) {
+      run.emit("service.started", { service: name });
+      const dependency = run.state.impatient.includes(name)
+        ? notReady(run.state, name)
+        : undefined;
+      if (dependency)
+        run.emit("service.crashed", { service: name, dependency });
+      else started.push(name);
+    }
     pending = pending.filter((name) => !ready.includes(name));
   }
+  reportHealth(run, started);
   if (!pending.length)
     return run.done(
       run.progress() ||
@@ -247,8 +278,7 @@ function ps({ project, containers }: ComposeState, all: boolean) {
   const rows = project.services.flatMap(({ name, ports }) => {
     const status = containers[name];
     if (!status) return [];
-    const up =
-      status !== "created" && status !== "stopped" && status !== "completed";
+    const up = isUp({ containers } as ComposeState, name);
     if (!up && !all) return [];
     const text = {
       created: "Created",
@@ -256,6 +286,7 @@ function ps({ project, containers }: ComposeState, all: boolean) {
       healthy: "Up (healthy)",
       unhealthy: "Up (unhealthy)",
       completed: "Exited (0)",
+      crashed: "Exited (1)",
       stopped: "Exited",
     }[status];
     const published = ports
@@ -453,6 +484,24 @@ const health: CommandHandler<ComposeState> = ({
   );
 };
 
+const retry: CommandHandler<ComposeState> = ({
+  args: [verb, name, ...rest],
+  state,
+}) => {
+  if ((verb !== "on" && verb !== "off") || !name || rest.length)
+    return usage(state, "Dùng retry off SERVICE hoặc retry on SERVICE.");
+  if (!findService(state, name)) return unknown(state, name);
+  const run = new Run(state);
+  const on = verb === "on";
+  if (state.impatient.includes(name) === on)
+    run.emit("retry.changed", { service: name, on });
+  return run.done(
+    on
+      ? `${name} tự thử lại khi service nó cần chưa trả lời.\n`
+      : `${name} thoát ngay nếu service nó cần chưa sẵn sàng.\n`,
+  );
+};
+
 /** Same outcome as editing the file and running `docker compose up -d`. */
 function recreate(run: Run, name: string, before: boolean): Outcome {
   if (!before) return run.done("Đã đổi cấu hình.\n");
@@ -465,12 +514,27 @@ function recreate(run: Run, name: string, before: boolean): Outcome {
 const change: CommandHandler<ComposeState> = ({ args, state }) => {
   const [kind, name, third, fourth, ...rest] = args;
   const help =
-    "Dùng change port SERVICE CỔNG_CŨ CỔNG_MỚI, change network SERVICE remove TÊN hoặc change network SERVICE add TÊN.";
+    "Dùng change port SERVICE CỔNG_CŨ CỔNG_MỚI, change wait SERVICE SERVICE_CẦN started|healthy, change network SERVICE remove TÊN hoặc change network SERVICE add TÊN.";
   if (!name || !third || !fourth || rest.length) return usage(state, help);
   const service = findService(state, name);
   if (!service) return unknown(state, name);
   const run = new Run(state);
   const existed = Boolean(state.containers[name]);
+  if (kind === "wait") {
+    if (fourth !== "started" && fourth !== "healthy") return usage(state, help);
+    const dependency = service.dependsOn.find((item) => item.service === third);
+    if (!dependency)
+      return usage(state, `${name} không khai báo depends_on ${third}.`);
+    const condition = `service_${fourth}` as const;
+    if (dependency.condition === condition)
+      return run.done("Điều kiện không đổi.\n");
+    run.emit("condition.changed", {
+      service: name,
+      dependency: third,
+      condition,
+    });
+    return recreate(run, name, existed);
+  }
   if (kind === "port") {
     const [from, to] = [Number(third), Number(fourth)];
     if (
@@ -526,6 +590,7 @@ const registry = createCommandRegistry<ComposeState>([
   { name: "docker", handler: docker },
   { name: "probe", handler: probe },
   { name: "health", handler: health },
+  { name: "retry", handler: retry },
   { name: "change", handler: change },
 ]);
 

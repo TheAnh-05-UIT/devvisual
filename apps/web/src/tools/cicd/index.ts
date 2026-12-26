@@ -16,6 +16,7 @@ import {
   type JobId,
   type JobStatus,
 } from "./cicd-state";
+import { cicdStory } from "./cicd-story";
 
 const STATUS: Readonly<Record<JobStatus, readonly [string, Tone]>> = {
   idle: ["Chưa chạy", "neutral"],
@@ -215,6 +216,7 @@ export default defineTool({
   labs: [
     defineLab<CicdState>({
       id: "cicd-pipeline",
+      story: cicdStory,
       title: "Từ commit đến người dùng",
       topic: "CI/CD · Job song song, phụ thuộc và phê duyệt",
       description:

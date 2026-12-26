@@ -32,6 +32,7 @@ const STATUS: Record<ContainerStatus, readonly [string, Tone]> = {
   healthy: ["Chạy, khỏe mạnh", "ok"],
   unhealthy: ["Không khỏe", "error"],
   completed: ["Xong, mã thoát 0", "neutral"],
+  crashed: ["Đã thoát, mã lỗi 1", "error"],
   stopped: ["Đã dừng", "off"],
 };
 
@@ -45,7 +46,7 @@ export function statusText(status: ContainerStatus | undefined) {
   return status ? STATUS[status][0] : "Chưa tạo";
 }
 
-const serviceId = (name: string) => `service:${name}`;
+export const serviceId = (name: string) => `service:${name}`;
 const networkId = (name: string) => `network:${name}`;
 const volumeId = (name: string) => `volume:${name}`;
 
@@ -94,6 +95,8 @@ function explain(
       return "Tiến trình chính vẫn chạy nhưng healthcheck không đạt. Service nào chờ service_healthy sẽ không khởi động được.";
     case "completed":
       return "Tác vụ này chạy một lần rồi thoát với mã 0. Service chờ nó giờ có thể khởi động.";
+    case "crashed":
+      return "Ứng dụng tự thoát vì service nó cần chưa trả lời. Container vẫn còn đó để bạn xem log.";
     case "stopped":
       return "Container còn đó nhưng tiến trình đã dừng. Tên của nó không còn trả lời trên mạng.";
   }
@@ -177,6 +180,16 @@ function narrate({ event, state, before }: Moment<ComposeState>) {
       return event.payload.reason === "no-healthcheck"
         ? `${name} không khởi động được. Nó chờ ${String(dependency)} khỏe mạnh, nhưng file không khai báo healthcheck cho ${String(dependency)}.`
         : `${name} không khởi động được vì healthcheck của ${String(dependency)} không đạt.`;
+    case "compose.service.crashed":
+      return `${name} vừa chạy đã gọi ${String(dependency)}, nhưng ${String(dependency)} chưa sẵn sàng. Ứng dụng không thử lại nên thoát với mã lỗi 1.`;
+    case "compose.retry.changed":
+      return event.payload.on
+        ? `Từ giờ ${name} sẽ thử lại khi service nó cần chưa trả lời.`
+        : `Từ giờ ${name} thoát ngay nếu service nó cần chưa sẵn sàng.`;
+    case "compose.condition.changed":
+      return event.payload.condition === "service_healthy"
+        ? `${name} giờ chờ tới khi ${String(dependency)} báo khỏe.`
+        : `${name} giờ chỉ chờ ${String(dependency)} bắt đầu chạy, chưa chắc đã sẵn sàng.`;
     case "compose.service.stopped": {
       const already = new Set(impacts(before).map((item) => item.service));
       const hit = impacts(state)

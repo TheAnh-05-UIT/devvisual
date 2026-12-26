@@ -13,7 +13,7 @@ import {
 } from "./git-repository";
 
 /** Commits reachable through first parents of main keep the main row. */
-function mainLine(state: GitRepository) {
+export function mainLine(state: GitRepository) {
   const line = new Set<string>();
   let id: string | undefined = state.branches.main;
   while (id) {

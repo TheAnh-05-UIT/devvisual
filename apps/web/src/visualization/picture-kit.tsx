@@ -485,6 +485,7 @@ export function Crate({
   label,
   color = "var(--crate)",
   state = "on",
+  size = 15,
 }: {
   w?: number;
   h?: number;
@@ -492,6 +493,8 @@ export function Crate({
   color?: string;
   /** A stopped crate stays, without colour. A waiting one is an outline. */
   state?: "on" | "off" | "waiting" | "bad";
+  /** Size of the name. */
+  size?: number;
 }) {
   const ghost = state === "waiting";
   const ribs = [0.12, 0.26, 0.74, 0.88];
@@ -519,17 +522,17 @@ export function Crate({
           />
         ))}
       <rect
-        x={-Math.min(w - 8, textWidth(label, 15) * 1.05 + 12) / 2}
-        y={-13}
-        width={Math.min(w - 8, textWidth(label, 15) * 1.05 + 12)}
-        height={26}
+        x={-Math.min(w - 8, textWidth(label, size) * 1.05 + 12) / 2}
+        y={-size / 2 - 5.5}
+        width={Math.min(w - 8, textWidth(label, size) * 1.05 + 12)}
+        height={size + 11}
         rx={4}
         fill={state === "off" ? "var(--off)" : "var(--box)"}
       />
       <Words
         x={0}
-        y={5.5}
-        size={15}
+        y={size * 0.36}
+        size={size}
         weight={700}
         anchor="middle"
         tone={state === "off" ? "soft" : "ink"}
@@ -574,6 +577,288 @@ export function Clock({
         strokeLinecap="round"
       />
       <circle cx={x} cy={y} r={4} fill="var(--ink)" />
+    </g>
+  );
+}
+
+/** Someone on the way. The origin is the middle of the figure. */
+export function Person({ color = "var(--ink)" }: { color?: string }) {
+  return (
+    <g fill={color} stroke="var(--box)" strokeWidth={2.5}>
+      <path d="M-17 22V14A17 15 0 0 1 17 14V22Z" />
+      <circle cx={0} cy={-11} r={10.5} />
+    </g>
+  );
+}
+
+/** One line of data on a yellow strip. The origin is its left middle. */
+export function Strip({
+  w,
+  h = 34,
+  text,
+  mono,
+  size = 16,
+  children,
+}: {
+  w: number;
+  h?: number;
+  text: string;
+  mono?: boolean;
+  size?: number;
+  children?: ReactNode;
+}) {
+  return (
+    <g>
+      <rect
+        x={0}
+        y={-h / 2}
+        width={w}
+        height={h}
+        rx={6}
+        fill="var(--slip)"
+        stroke="var(--slip-line)"
+        strokeWidth={1.5}
+      />
+      <Words
+        x={11}
+        y={size * 0.36}
+        size={size}
+        weight={700}
+        tone="slip"
+        mono={mono ?? false}
+      >
+        {text}
+      </Words>
+      {children}
+    </g>
+  );
+}
+
+/** A book that holds lines of data. */
+export function Book({
+  x,
+  y,
+  w,
+  h,
+  title,
+  note,
+  dead,
+  children,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title: string;
+  note?: string | undefined;
+  dead?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <g>
+      <rect
+        className="pic-shade"
+        x={x + 5}
+        y={y + 6}
+        width={w}
+        height={h}
+        rx={8}
+      />
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={8}
+        fill={dead ? "var(--off)" : "var(--box)"}
+      />
+      <path
+        d={`M${x} ${y + 8}Q${x} ${y} ${x + 8} ${y}H${x + 18}V${y + h}H${x + 8}Q${x} ${y + h} ${x} ${y + h - 8}Z`}
+        fill={dead ? "var(--ink-soft)" : "var(--pipe)"}
+      />
+      <Words x={x + 30} y={y + 29} size={19} weight={700}>
+        {title}
+      </Words>
+      {note && (
+        <Words
+          x={x + w - 12}
+          y={y + 28}
+          size={14}
+          weight={600}
+          anchor="end"
+          tone={dead ? "bad" : "soft"}
+        >
+          {note}
+        </Words>
+      )}
+      {children}
+    </g>
+  );
+}
+
+/** A card that proves an identity. Its seal is broken once it expires. */
+export function Certificate({
+  valid,
+  w = 132,
+  h = 78,
+}: {
+  valid: boolean;
+  w?: number;
+  h?: number;
+}) {
+  const color = valid ? "var(--good)" : "var(--error)";
+  return (
+    <g opacity={valid ? 1 : 0.96}>
+      <rect
+        x={-w / 2}
+        y={-h / 2}
+        width={w}
+        height={h}
+        rx={8}
+        fill={valid ? "var(--slip)" : "var(--off)"}
+        stroke={valid ? "var(--slip-line)" : "var(--error)"}
+        strokeWidth={valid ? 1.5 : 3}
+      />
+      <path
+        d={`M${-w / 2 + 12} ${-h / 2 + 17}h${w * 0.42}m${-w * 0.42} 13h${w * 0.3}`}
+        stroke={valid ? "var(--slip-ink)" : "var(--ink-soft)"}
+        strokeWidth={5}
+        strokeLinecap="round"
+        opacity={0.4}
+      />
+      <circle cx={w / 2 - 25} cy={-h / 2 + 24} r={15} fill={color} />
+      <path
+        d={
+          valid
+            ? `M${w / 2 - 32} ${-h / 2 + 25}l5 5l9 -11`
+            : `M${w / 2 - 31} ${-h / 2 + 18}l12 12m0 -12l-12 12`
+        }
+        fill="none"
+        stroke="var(--ground)"
+        strokeWidth={3.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Words
+        x={-w / 2 + 12}
+        y={h / 2 - 11}
+        size={16}
+        weight={700}
+        tone={valid ? "slip" : "ink"}
+      >
+        {valid ? "Còn hạn" : "Hết hạn"}
+      </Words>
+    </g>
+  );
+}
+
+/** A disk: a drum that keeps what is put in it. */
+export function Disk({
+  x,
+  y,
+  w,
+  h,
+  name,
+  off,
+  children,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  name: string;
+  off?: boolean;
+  children?: ReactNode;
+}) {
+  const r = Math.min(14, h / 6);
+  return (
+    <g>
+      <path
+        d={`M${x} ${y + r}V${y + h - r}A${w / 2} ${r} 0 0 0 ${x + w} ${y + h - r}V${y + r}Z`}
+        fill={off ? "var(--off)" : "var(--crate)"}
+        stroke="var(--crate-line)"
+        strokeWidth={2}
+      />
+      <ellipse
+        cx={x + w / 2}
+        cy={y + r}
+        rx={w / 2}
+        ry={r}
+        fill="var(--box)"
+        stroke="var(--crate-line)"
+        strokeWidth={2}
+      />
+      <Words x={x + 16} y={y + r * 2 + 22} size={16} weight={700}>
+        {name}
+      </Words>
+      {children}
+    </g>
+  );
+}
+
+/** A folder with a tab. It may hold other things. */
+export function Folder({
+  x,
+  y,
+  w,
+  h,
+  here,
+  bad,
+  children,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The place where the learner stands. */
+  here?: boolean;
+  bad?: boolean;
+  children?: ReactNode;
+}) {
+  const tab = Math.min(70, w * 0.4);
+  return (
+    <g>
+      <path
+        d={`M${x} ${y + h - 7}V${y + 1}Q${x} ${y - 7} ${x + 8} ${y - 7}H${x + tab}L${x + tab + 9} ${y}H${x + w - 7}Q${x + w} ${y} ${x + w} ${y + 7}V${y + h - 7}Q${x + w} ${y + h} ${x + w - 7} ${y + h}H${x + 7}Q${x} ${y + h} ${x} ${y + h - 7}Z`}
+        fill="var(--box)"
+        stroke={bad ? "var(--error)" : here ? "var(--ink)" : "var(--pipe)"}
+        strokeWidth={bad || here ? 4 : 2}
+        strokeLinejoin="round"
+      />
+      {children}
+    </g>
+  );
+}
+
+/** A padlock. The origin is the middle of its body. */
+export function Lock({ open, size = 1 }: { open: boolean; size?: number }) {
+  return (
+    <g transform={`scale(${size})`}>
+      <path
+        d={
+          open
+            ? "M-10 -8V-20A10 10 0 0 1 10 -22"
+            : "M-10 -8V-17A10 10 0 0 1 10 -17V-8"
+        }
+        fill="none"
+        stroke={open ? "var(--good)" : "var(--error)"}
+        strokeWidth={6}
+        strokeLinecap="round"
+      />
+      <rect
+        x={-18}
+        y={-10}
+        width={36}
+        height={28}
+        rx={5}
+        fill={open ? "var(--good)" : "var(--error)"}
+      />
+      <path
+        d="M0 1V8"
+        stroke="var(--ground)"
+        strokeWidth={5}
+        strokeLinecap="round"
+      />
     </g>
   );
 }

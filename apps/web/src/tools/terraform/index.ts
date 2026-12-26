@@ -23,6 +23,7 @@ import {
   type ResourceId,
   type TerraformState,
 } from "./terraform-state";
+import { terraformStory } from "./terraform-story";
 
 const NAMES: Readonly<Record<ResourceId, string>> = {
   network: "Mạng",
@@ -234,6 +235,7 @@ export default defineTool({
   labs: [
     defineLab<TerraformState>({
       id: "terraform-plan",
+      story: terraformStory,
       title: "Terraform lập kế hoạch",
       topic: "Terraform · Cấu hình, state và hạ tầng thật",
       description:
