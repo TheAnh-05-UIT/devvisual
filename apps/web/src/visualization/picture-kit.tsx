@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  DrawnContext,
   line,
   pillWidth,
   StageContext,
@@ -65,11 +66,12 @@ export function Mover({
   const element = useRef<SVGGElement>(null);
   const last = useRef<Point | null>(null);
   const { pace } = useContext(StageContext);
+  const drawn = useContext(DrawnContext);
   useLayoutEffect(() => {
     const start = last.current ?? from;
     last.current = [x, y];
     const target = element.current;
-    if (!start || !pace || !target?.animate) return;
+    if (!drawn.current || !start || !pace || !target?.animate) return;
     if (start[0] === x && start[1] === y) return;
     const points = [start, ...via, [x, y] as const];
     const lengths = points.map(([px, py], index) =>

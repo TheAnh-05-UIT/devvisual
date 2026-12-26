@@ -25,7 +25,7 @@ export function ApplicationShell() {
     <LearningShell page="home">
       <header className="home-lead">
         <h1>Vì sao đơn “đã&nbsp;lưu” vẫn biến mất?</h1>
-        <p>Bấm để xem bên trong, ngay trên trang này.</p>
+        <p>Nhìn vào bên trong công cụ DevOps, bấm thử và làm hỏng nó.</p>
       </header>
       <Suspense
         fallback={

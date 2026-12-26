@@ -1,4 +1,4 @@
-import type { Story } from "../../visualization/story";
+import { inFile, type Story } from "../../visualization/story";
 import { TerraformPicture } from "./terraform-picture";
 import type { TerraformState } from "./terraform-state";
 
@@ -17,10 +17,10 @@ export const terraformStory: Story<TerraformState> = {
   Picture: TerraformPicture,
   cover: { scene: 2, frame: 2, crop: [572, -8, 524, 328] },
   real: {
-    [RESIZE]: 'instance_type = "t3.small"',
-    [IMAGE]: 'ami = "ami-v2"',
-    [MOVE]: 'cidr_block = "10.1.0.0/16"',
-    [BACK]: 'cidr_block = "10.0.0.0/16"',
+    [RESIZE]: inFile('instance_type = "t3.small"'),
+    [IMAGE]: inFile('ami = "ami-v2"'),
+    [MOVE]: inFile('cidr_block = "10.1.0.0/16"'),
+    [BACK]: inFile('cidr_block = "10.0.0.0/16"'),
   },
   scenes: [
     {

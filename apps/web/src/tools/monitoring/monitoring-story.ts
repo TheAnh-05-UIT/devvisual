@@ -1,4 +1,4 @@
-import type { Story } from "../../visualization/story";
+import { inFile, type Story } from "../../visualization/story";
 import { MonitoringPicture } from "./monitoring-picture";
 import type { MonitoringState } from "./monitoring-state";
 
@@ -20,7 +20,7 @@ export const monitoringStory: Story<MonitoringState> = {
     "wait 1m": "",
     "wait 75s": "",
     "wait 105s": "",
-    [RULE]: "expr: up == 0, for: 1m",
+    [RULE]: inFile("expr: up == 0, for: 1m"),
   },
   scenes: [
     {

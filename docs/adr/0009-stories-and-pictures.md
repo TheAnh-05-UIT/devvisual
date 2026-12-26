@@ -11,7 +11,7 @@ Every lab showed the same white cards with arrows, more than ten example command
 ## Decision
 
 - A lab may have a `story`: a question, three to five scenes and a `Picture`. A scene is a list of commands. `playStory` runs them through the lab's own `execute` and `project` and stops at the events that the steps name. A step that names a missing event is an error, which the unit tests catch.
-- A `Picture` is a pure React component that draws one `Moment` as SVG, in a wide and a tall shape. It reads simulator state only. `picture-kit.tsx` holds the shared shapes. `Mover` animates a thing from its last place to the new one along a route.
+- A `Picture` is a pure React component that draws one `Moment` as SVG, in a wide and a tall shape. It reads simulator state only. `picture-kit.tsx` holds the shared shapes. `Mover` animates a thing from its last place to the new one along a route. The first drawing is still: things travel only after the reader has pressed something.
 - The story is the default. `?mode=practice` opens the terminal, playback, state and lesson. Both modes use the same picture.
 - `scene` stays. It supplies the text equivalent, the explanations and the commands of each part. In practice a `Spot` turns a part of the picture into a button with the name and status of its scene node.
 - `fits` tells the frame when a state is too large for the picture, for example a file tree with many entries. The frame then draws the scene with cards.

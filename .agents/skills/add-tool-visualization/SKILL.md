@@ -60,6 +60,7 @@ Files: `<Tool>Picture.tsx` and `<tool>-story.ts`. Read those of `tools/postgres`
 - Narration has two short sentences at most. A term appears after the reader has seen the thing it names.
 - Things travel along a route with `Mover`. What is lost leaves an empty place, what is broken goes dark, what is stuck stays halfway. At most two things move at once.
 - Draw a wide and a tall shape. Text is 14px or larger on the screen. Do not reuse the composition of another tool.
+- A line that people write in a file, not in a terminal, goes through `inFile`, so that it is labelled "Trong file".
 - `cover` picks the moment and the part of the wide picture that tells the story in a thumbnail, without cutting through words.
 - Add the outcome to `stories.test.tsx`. Then hide the sentences and look: does the picture alone tell what happened?
 

@@ -159,7 +159,7 @@ export function PathsPicture({
           key={`${search.start}-${search.path}-${search.found}`}
           at={[
             narrow ? 386 : target.x + 14,
-            target.y + (narrow ? -14 : h / 2 - 12),
+            target.y + (narrow ? -14 : h / 2 - 8),
           ]}
           from={
             search.start === "/"

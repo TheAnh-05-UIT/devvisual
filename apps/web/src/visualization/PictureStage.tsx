@@ -6,7 +6,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { StageContext } from "./picture-stage-context";
+import { DrawnContext, StageContext } from "./picture-stage-context";
 import type { Scene } from "./scene";
 import type { LabState, Moment } from "./tool-module";
 import type { Story } from "./story";
@@ -14,6 +14,16 @@ import "./picture.css";
 
 /** Below this width the wide drawing would shrink its text under 14px. */
 const WIDE_FROM = 1000;
+
+/** The effects of the children run first, so their first places are settled
+ * before anything may travel. */
+function Drawing({ children }: { children: ReactNode }) {
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    drawn.current = true;
+  }, []);
+  return <DrawnContext value={drawn}>{children}</DrawnContext>;
+}
 
 /** The drawing of a lab on its coloured ground. */
 export function PictureStage({
@@ -84,7 +94,9 @@ export function PictureStage({
           // Both drawings share ids, so a change of shape starts afresh.
           key={narrow ? "tall" : "wide"}
         >
-          <story.Picture moment={moment} narrow={narrow} />
+          <Drawing>
+            <story.Picture moment={moment} narrow={narrow} />
+          </Drawing>
         </svg>
       </StageContext>
       {children}

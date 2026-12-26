@@ -16,11 +16,22 @@
 .story-panel {
   display: grid;
   max-width: 1180px;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px 32px;
+  gap: 10px;
   margin: auto;
   padding: 14px var(--page-gutter) 10px;
+}
+
+/* Two rows of their own: wide answers must not squeeze the scene names. */
+.story-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.story-places {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .story-say {
@@ -77,6 +88,10 @@
   color: var(--ink);
   font: 600 var(--text-md) / 1.25 var(--sans);
   cursor: pointer;
+}
+
+.story .story-act[data-options] button {
+  padding-inline: 14px;
 }
 
 .story .story-act .story-go {
@@ -231,8 +246,11 @@
 
 @media (max-width: 760px) {
   .story-panel {
-    grid-template-columns: minmax(0, 1fr);
     padding-top: 10px;
+  }
+
+  .story-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .story-act {

@@ -42,9 +42,9 @@ const LAYOUTS = {
     phone: [50, 4, 290, 80] as Box,
     door: [50, 106, 160, 42] as Box,
     node: (index: number): Box => [30, 168 + index * 92, 354, 84],
-    first: 139,
-    step: 60,
-    crate: [56, 46] as const,
+    first: 149,
+    step: 55,
+    crate: [50, 46] as const,
     toNode: (index: number): Point[] => [
       [60, 128],
       [14, 150],
@@ -249,7 +249,7 @@ export function KubernetesPicture({
           from={[px + pw / 2, py + ph / 2]}
           via={[...place.entry, ...place.toNode(servedNode)]}
         >
-          <Packet text="" w={40} h={28} />
+          <Packet text="" w={narrow ? 32 : 40} h={narrow ? 22 : 28} />
         </Mover>
       )}
     </>
