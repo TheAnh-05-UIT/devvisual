@@ -3,8 +3,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
+// The page loads these two late. Loading them here keeps the wait out of the test.
+import "../story/LabCards";
 import { registeredLabs } from "../visualization/tool-registry";
 import { ApplicationShell } from "./ApplicationShell";
+import "./HomeDemo";
 
 describe("application shell", () => {
   beforeEach(() => {
