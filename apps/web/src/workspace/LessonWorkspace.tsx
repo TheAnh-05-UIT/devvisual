@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { articleForLab } from "../learning/article-catalog";
 import { LearningShell } from "../ui/LearningShell";
 import { labGroups, registeredLabs } from "../visualization/tool-registry";
 import { startSession, type Session } from "./lab-session";
@@ -27,6 +28,8 @@ export function LessonWorkspace() {
       document.title = previousTitle;
     };
   }, [title]);
+
+  const article = lab && articleForLab(lab.id);
 
   if (!lab)
     return (
@@ -79,7 +82,19 @@ export function LessonWorkspace() {
         key={lab.id}
         lab={lab}
         session={sessions[lab.id] ?? startSession(lab)}
-        lesson={<LabLessonPanel lesson={lab.lesson} />}
+        lesson={
+          <LabLessonPanel
+            lesson={lab.lesson}
+            intro={
+              article && (
+                <p className="lab-article">
+                  Đọc trước:{" "}
+                  <Link to={`/articles/${article.slug}`}>{article.title}</Link>
+                </p>
+              )
+            }
+          />
+        }
         onChange={(session) =>
           setSessions((all) => ({ ...all, [lab.id]: session }))
         }

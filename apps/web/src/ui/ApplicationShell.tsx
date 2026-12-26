@@ -21,6 +21,9 @@ export function ApplicationShell() {
               <a className="home-link" href="/courses">
                 Khám phá khóa học
               </a>
+              <a className="home-link" href="/articles">
+                Đọc các bài viết
+              </a>
             </p>
           </div>
         </div>

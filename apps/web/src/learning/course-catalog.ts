@@ -19,6 +19,11 @@ export const courseLabel = {
   linux: "Linux",
   git: "Git",
   networking: "mạng máy tính",
+  kubernetes: "Kubernetes",
+  cicd: "CI/CD",
+  database: "cơ sở dữ liệu",
+  iac: "Terraform",
+  monitoring: "giám sát",
 } as const;
 
 export type CourseSlug = keyof typeof courseLabel;
@@ -42,32 +47,52 @@ export const practiceTopics = [
   {
     slug: "networking",
     title: "Mạng máy tính",
-    outcome: "Lần theo yêu cầu từ truy vấn DNS đến phản hồi HTTP.",
+    outcome: "Từ DNS, subnet và định tuyến đến TCP, HTTPS và cân bằng tải.",
     labPath: "/workspace/network-request",
     labAction: "Thực hành mạng",
+  },
+  {
+    slug: "kubernetes",
+    title: "Kubernetes",
+    outcome:
+      "Khai báo số bản cần chạy, rồi xem cụm tự bù khi Pod và node chết.",
+    labPath: "/workspace/kubernetes-self-healing",
+    labAction: "Thực hành Kubernetes",
+  },
+  {
+    slug: "cicd",
+    title: "CI/CD",
+    outcome: "Theo một commit qua kiểm thử, đóng gói, duyệt và phát hành.",
+    labPath: "/workspace/cicd-pipeline",
+    labAction: "Thực hành CI/CD",
+  },
+  {
+    slug: "database",
+    title: "Cơ sở dữ liệu",
+    outcome: "Giữ dữ liệu và chuyển máy chính khi PostgreSQL gặp sự cố.",
+    labPath: "/workspace/postgres-failover",
+    labAction: "Thực hành PostgreSQL",
+  },
+  {
+    slug: "iac",
+    title: "Hạ tầng dưới dạng mã",
+    outcome: "Đọc kế hoạch của Terraform trước khi nó đụng vào hạ tầng thật.",
+    labPath: "/workspace/terraform-plan",
+    labAction: "Thực hành Terraform",
+  },
+  {
+    slug: "monitoring",
+    title: "Giám sát",
+    outcome: "Lần theo hai phút giữa lúc quá tải và lúc điện thoại rung.",
+    labPath: "/workspace/prometheus-alerts",
+    labAction: "Thực hành Prometheus",
   },
 ] as const satisfies readonly PracticeTopic[];
 
 export const plannedTopics = [
   {
-    title: "Kubernetes",
-    outcome: "Tìm hiểu cách tổ chức và vận hành các nhóm container.",
-  },
-  {
-    title: "CI/CD",
-    outcome: "Theo dõi các bước kiểm thử, đóng gói và phát hành.",
-  },
-  {
-    title: "Observability",
-    outcome: "Dùng nhật ký, chỉ số và dấu vết để chẩn đoán sự cố.",
-  },
-  {
-    title: "Hạ tầng dưới dạng mã",
-    outcome: "Khai báo và xem xét thay đổi hạ tầng.",
-  },
-  {
-    title: "HTTP & TLS",
-    outcome: "Theo dõi kết nối, bắt tay TLS và vòng đời yêu cầu.",
+    title: "Nhật ký và dấu vết",
+    outcome: "Ghép log và trace để tìm ra dịch vụ nào làm yêu cầu chậm.",
   },
   {
     title: "Cloud Computing",

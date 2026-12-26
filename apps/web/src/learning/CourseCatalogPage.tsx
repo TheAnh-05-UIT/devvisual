@@ -1,7 +1,7 @@
-import { ArrowRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
+import { findCourse, publishedLessons } from "./course-outlines";
 import { courseLabel, plannedTopics, practiceTopics } from "./course-catalog";
 
 export function CourseCatalogPage() {
@@ -45,15 +45,18 @@ export function CourseCatalogPage() {
                   tabIndex={-1}
                   aria-labelledby={`course-${slug}`}
                 >
-                  <p className="course-status">Có lộ trình đầy đủ</p>
+                  <p className="course-status">
+                    {publishedLessons(findCourse(slug)!).length
+                      ? "Có lộ trình đầy đủ"
+                      : "Có bài viết và mô phỏng"}
+                  </p>
                   <h3 id={`course-${slug}`}>{title}</h3>
                   <p>{outcome}</p>
                   <Link className="learning-link" to={`/courses/${slug}`}>
-                    Xem lộ trình {courseLabel[slug]}{" "}
-                    <ArrowRight size={16} aria-hidden="true" />
+                    Xem lộ trình {courseLabel[slug]}
                   </Link>
                   <a className="learning-link" href={labPath}>
-                    {labAction} <ArrowRight size={16} aria-hidden="true" />
+                    {labAction}
                   </a>
                 </article>
               </li>
