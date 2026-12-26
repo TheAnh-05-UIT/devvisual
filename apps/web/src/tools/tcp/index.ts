@@ -15,6 +15,7 @@ import {
   SYN_RETRIES,
   type TcpState,
 } from "./tcp-state";
+import { tcpStory } from "./tcp-story";
 
 const CONNECT = "nc -v 192.0.2.10 80";
 const CUT = "tc qdisc add dev eth0 root netem loss 100%";
@@ -364,6 +365,7 @@ export default defineTool({
           ? `Giây ${state.clock}, xác nhận ${state.una - 1}/${state.total} đoạn, giờ chờ ${state.rto} giây`
           : `Giây ${state.clock}, chưa có kết nối`,
       scene: tcpScene,
+      story: tcpStory,
       StateView: ({ state }) => {
         const first = Math.max(1, state.total - 7);
         return createElement(StateTable, {

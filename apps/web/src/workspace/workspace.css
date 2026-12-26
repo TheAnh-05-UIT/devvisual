@@ -6,7 +6,7 @@
   --dock-notes: 100px;
   --dock-controls: 46px;
   --dock-examples: 40px;
-  --lab-title: 40px;
+  --lab-title: 48px;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -705,7 +705,7 @@ html[data-input="keyboard"] .lab-event-list button:focus-visible {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .lab-transport {
     flex-wrap: wrap;
   }

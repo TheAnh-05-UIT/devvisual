@@ -1,0 +1,28 @@
+# ADR 0009 — Labs open on a story drawn from the simulator
+
+- Status: Accepted
+- Date: 2026-12-26
+- Extends [ADR 0006](0006-scene-frame-and-tool-modules.md) and [ADR 0008](0008-articles-and-live-scenes.md)
+
+## Context
+
+Every lab showed the same white cards with arrows, more than ten example commands and no hint of where to begin. Readers had to read the cards to learn what had happened. A hand-made prototype about PostgreSQL was much clearer: orders are yellow slips that travel, a dead machine goes dark, and one button leads on. The prototype holds its data in the page, so it would be wrong as soon as the simulator changes.
+
+## Decision
+
+- A lab may have a `story`: a question, three to five scenes and a `Picture`. A scene is a list of commands. `playStory` runs them through the lab's own `execute` and `project` and stops at the events that the steps name. A step that names a missing event is an error, which the unit tests catch.
+- A `Picture` is a pure React component that draws one `Moment` as SVG, in a wide and a tall shape. It reads simulator state only. `picture-kit.tsx` holds the shared shapes. `Mover` animates a thing from its last place to the new one along a route.
+- The story is the default. `?mode=practice` opens the terminal, playback, state and lesson. Both modes use the same picture.
+- `scene` stays. It supplies the text equivalent, the explanations and the commands of each part. In practice a `Spot` turns a part of the picture into a button with the name and status of its scene node.
+- `fits` tells the frame when a state is too large for the picture, for example a pasted Compose file with other services. The frame then draws the scene with cards.
+- Each family of topics has one ground colour. Yellow is data and red is failure, everywhere.
+
+## Alternatives
+
+- One generic renderer with better cards: this is what readers found dry. A lock, a drawer and a stamped card need their own shapes.
+- An animation library: `Element.animate` moves things along a route already.
+- Scripted scenes, as in the prototype: they drift from the simulator without anyone noticing.
+
+## Consequences
+
+A lab now needs a picture next to its scene, so a new tool costs more work. `stories.test.tsx` draws every step in both shapes, checks the size of the text and the outcome of each story, and fails for a story without a check.

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("explains the owner class and replays changes to file mode", async ({
   page,
 }) => {
-  await page.goto("/workspace/linux-paths");
+  await page.goto("/workspace/linux-paths?mode=practice");
   await page.getByRole("link", { name: "Các bài" }).click();
   await page.getByRole("link", { name: "Quyền tệp" }).click();
   await expect(page).toHaveURL(/\/workspace\/linux-permissions$/);
@@ -40,7 +40,7 @@ test("replays pending termination in order on a narrow keyboard layout", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/workspace/linux-processes");
+  await page.goto("/workspace/linux-processes?mode=practice");
   const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
   const table = page.getByRole("table", { name: "Tiến trình mô phỏng" });
   const worker = table.getByRole("row", { name: /101/ });

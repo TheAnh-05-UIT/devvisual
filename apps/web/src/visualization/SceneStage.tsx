@@ -1,11 +1,17 @@
 import { useState } from "react";
+import { PictureStage } from "./PictureStage";
 import type { Scene } from "./scene";
 import { SceneDiagram } from "./SceneDiagram";
 import { describeScene } from "./scene-text";
+import { prefersReducedMotion } from "../workspace/use-playback";
+import type { Story } from "./story";
+import type { LabState, Moment } from "./tool-module";
 import "./visualization.css";
 
 export function SceneStage({
   scene,
+  story,
+  moment,
   stepKey,
   caption,
   detail,
@@ -13,6 +19,8 @@ export function SceneStage({
   onRun,
 }: {
   scene: Scene;
+  story?: Story<LabState> | undefined;
+  moment: Moment<LabState>;
   stepKey: string;
   caption: string;
   detail: string;
@@ -27,13 +35,27 @@ export function SceneStage({
       <h2 className="visually-hidden" id="scene-title">
         Sơ đồ hệ thống
       </h2>
-      <SceneDiagram
-        scene={scene}
-        stepKey={stepKey}
-        duration={duration}
-        selected={node ? selected : null}
-        onSelect={setSelected}
-      />
+      {story && (story.fits?.(moment.state) ?? true) ? (
+        <div className="scene-frame">
+          <PictureStage
+            story={story}
+            moment={moment}
+            pace={prefersReducedMotion() ? 0 : duration * 0.85}
+            label="Hình của hệ thống. Chọn một phần để hỏi nó là gì."
+            scene={scene}
+            selected={node ? selected : null}
+            onSelect={setSelected}
+          />
+        </div>
+      ) : (
+        <SceneDiagram
+          scene={scene}
+          stepKey={stepKey}
+          duration={duration}
+          selected={node ? selected : null}
+          onSelect={setSelected}
+        />
+      )}
       <div className="scene-notes console">
         {node ? (
           <div className="scene-detail">

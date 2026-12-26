@@ -1,7 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { articleForLab } from "../learning/article-catalog";
+import { StoryPlayer } from "../story/StoryPlayer";
 import { LearningShell } from "../ui/LearningShell";
 import { labGroups, registeredLabs } from "../visualization/tool-registry";
 import { startSession, type Session } from "./lab-session";
@@ -14,8 +15,12 @@ export function LessonWorkspace() {
     {},
   );
   const lab = lessonId ? registeredLabs.get(lessonId) : undefined;
+  const [search, setSearch] = useSearchParams();
+  const practice = !lab?.story || search.get("mode") === "practice";
   const title =
-    lab?.title ?? (lessonId ? "Không tìm thấy bài học" : "Phòng thực hành");
+    lab?.story?.question ??
+    lab?.title ??
+    (lessonId ? "Không tìm thấy bài học" : "Phòng thực hành");
   const heading = useRef<HTMLHeadingElement>(null);
   const priorTitle = useRef(title);
 
@@ -28,6 +33,11 @@ export function LessonWorkspace() {
       document.title = previousTitle;
     };
   }, [title]);
+
+  function showPractice(on: boolean) {
+    setSearch(on ? { mode: "practice" } : {}, { replace: true });
+    window.scrollTo({ top: 0 });
+  }
 
   const article = lab && articleForLab(lab.id);
 
@@ -64,41 +74,77 @@ export function LessonWorkspace() {
 
   return (
     <LearningShell page="workspace">
-      <header className="lab-title">
-        <Link to="/workspace">
-          <ArrowLeft size={16} aria-hidden="true" /> Các bài
+      <header className="lab-head" data-practice={practice || undefined}>
+        <Link to="/workspace" aria-label="Các bài" title="Các bài">
+          <ArrowLeft size={20} aria-hidden="true" />
         </Link>
         <h1 ref={heading} tabIndex={-1}>
           {title}
         </h1>
-        <p>{lab.description}</p>
-        <nav aria-label="Trong trang này">
-          <a href="#timeline-title">Sự kiện</a>
-          <a href="#state-title">Trạng thái</a>
-          <a href="#guide-title">Bài học</a>
-        </nav>
+        {practice && (
+          <nav aria-label="Trong trang này">
+            <a href="#timeline-title">Sự kiện</a>
+            <a href="#state-title">Trạng thái</a>
+            <a href="#guide-title">Bài học</a>
+          </nav>
+        )}
+        {lab.story && (
+          <div className="mode-switch" role="group" aria-label="Cách học">
+            <button
+              type="button"
+              aria-pressed={!practice}
+              onClick={() => showPractice(false)}
+            >
+              Xem chuyện gì xảy ra
+            </button>
+            <button
+              type="button"
+              aria-pressed={practice}
+              onClick={() => showPractice(true)}
+            >
+              Tự thực hành
+            </button>
+          </div>
+        )}
       </header>
-      <LabSession
-        key={lab.id}
-        lab={lab}
-        session={sessions[lab.id] ?? startSession(lab)}
-        lesson={
-          <LabLessonPanel
-            lesson={lab.lesson}
-            intro={
-              article && (
-                <p className="lab-article">
-                  Đọc trước:{" "}
-                  <Link to={`/articles/${article.slug}`}>{article.title}</Link>
-                </p>
-              )
-            }
-          />
-        }
-        onChange={(session) =>
-          setSessions((all) => ({ ...all, [lab.id]: session }))
-        }
-      />
+      {practice ? (
+        <LabSession
+          key={lab.id}
+          lab={lab}
+          session={sessions[lab.id] ?? startSession(lab)}
+          lesson={
+            <LabLessonPanel
+              lesson={lab.lesson}
+              intro={
+                article && (
+                  <p className="lab-article">
+                    Đọc trước:{" "}
+                    <Link to={`/articles/${article.slug}`}>
+                      {article.title}
+                    </Link>
+                  </p>
+                )
+              }
+            />
+          }
+          onChange={(session) =>
+            setSessions((all) => ({ ...all, [lab.id]: session }))
+          }
+        />
+      ) : (
+        <StoryPlayer
+          key={lab.id}
+          lab={lab}
+          onPractice={() => showPractice(true)}
+        >
+          {article && (
+            <p className="story-article">
+              Muốn biết vì sao người ta làm vậy?{" "}
+              <Link to={`/articles/${article.slug}`}>{article.title}</Link>
+            </p>
+          )}
+        </StoryPlayer>
+      )}
     </LearningShell>
   );
 }

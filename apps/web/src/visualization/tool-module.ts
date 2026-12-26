@@ -5,6 +5,7 @@ import type {
 import type { ComponentType } from "react";
 import type { CourseSource, GuideDefinition } from "../learning/course-lessons";
 import type { Scene } from "./scene";
+import type { Story } from "./story";
 
 /** Everything a scene may depend on at the selected step. */
 export type Moment<State> = Readonly<{
@@ -64,6 +65,8 @@ export type Lab<State> = Readonly<{
   ) => Readonly<{ state: State; caption: string }>;
   summarize: (state: State) => string;
   scene: (moment: Moment<State>) => Scene;
+  /** The guided telling of the lab, with its picture. */
+  story?: Story<State>;
   StateView: ComponentType<{ state: State }>;
   /** Builds the initial state from text. Null when the text has errors. */
   fromSource?: (source: string) => State | null;

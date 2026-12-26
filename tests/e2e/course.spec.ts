@@ -134,7 +134,7 @@ for (const [topic, labs] of Object.entries(practiceRoutes)) {
       ).toHaveAttribute("href", `/workspace/${id}`);
     }
     for (const [, id] of labs) {
-      await page.goto(`/workspace/${id}`);
+      await page.goto(`/workspace/${id}?mode=practice`);
       await expect(
         page.getByRole("textbox", { name: "Lệnh mô phỏng" }),
       ).toBeVisible();

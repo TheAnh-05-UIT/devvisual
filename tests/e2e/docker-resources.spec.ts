@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function openResources(page: Page) {
-  await page.goto("/workspace/docker-lifecycle", {
+  await page.goto("/workspace/docker-lifecycle?mode=practice", {
     waitUntil: "domcontentloaded",
   });
   await page.getByRole("link", { name: "Các bài" }).click();

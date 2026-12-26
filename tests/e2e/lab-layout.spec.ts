@@ -7,7 +7,7 @@ const command = (page: Page) =>
   page.getByRole("textbox", { name: "Lệnh mô phỏng" });
 
 async function runSample(page: Page) {
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   await page.getByRole("button", { name: "Chạy file này" }).click();
   await expect(
     diagram(page).getByRole("button", { name: /^web, Đang chạy/ }),
@@ -101,7 +101,7 @@ test.describe("at 1250 by 590", () => {
   test("fits the four linked services of this repository without scrolling", async ({
     page,
   }) => {
-    await page.goto("/workspace/docker-compose");
+    await page.goto("/workspace/docker-compose?mode=practice");
     await page
       .getByRole("textbox", { name: /docker-compose/ })
       .fill(readFileSync("compose.yaml", "utf8"));
@@ -128,7 +128,7 @@ test.describe("at 1250 by 590", () => {
   });
 
   test("draws a focus ring for the keyboard only", async ({ page }) => {
-    await page.goto("/workspace/docker-compose");
+    await page.goto("/workspace/docker-compose?mode=practice");
     const outline = () =>
       command(page).evaluate((input) => getComputedStyle(input).outlineStyle);
     await command(page).click();
@@ -145,7 +145,7 @@ test("keeps the Compose file, its button and its message apart", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1250, height: 590 });
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   const side = page.locator(".lab-side");
   const file = page.getByRole("textbox", { name: /docker-compose/ });
   const button = page.getByRole("button", { name: "Chạy file này" });
@@ -178,7 +178,7 @@ test.describe("at 390 by 844", () => {
 
   test("breaks a long commit message into lines", async ({ page }) => {
     const long = "Sửa trên topic với một lời nhắn khá dài để thử xuống dòng";
-    await page.goto("/workspace/git-branches");
+    await page.goto("/workspace/git-branches?mode=practice");
     for (const line of [
       'edit README.md "Bản mới"',
       "git add README.md",
@@ -206,9 +206,7 @@ test.describe("at 390 by 844", () => {
   test("shows the whole diagram on request and returns to readable text", async ({
     page,
   }) => {
-    await page.goto("/workspace/kubernetes-self-healing");
-    await command(page).fill("kubectl apply -f web.yaml");
-    await command(page).press("Enter");
+    await runSample(page);
     const viewport = diagram(page).locator(".scene-viewport");
     const canvas = diagram(page).locator(".scene-canvas");
     const hidden = () =>

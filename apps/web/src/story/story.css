@@ -1,0 +1,270 @@
+.story .pic-stage {
+  height: clamp(320px, 57svh, 620px);
+}
+
+.story .pic-stage[data-narrow] {
+  height: auto;
+}
+
+.story .pic-stage[data-narrow] .pic {
+  height: auto;
+  max-height: max(440px, 62svh);
+  aspect-ratio: var(--pic-w) / var(--pic-h);
+  margin: auto;
+}
+
+.story-panel {
+  display: grid;
+  max-width: 1180px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 32px;
+  margin: auto;
+  padding: 14px var(--page-gutter) 10px;
+}
+
+.story-say {
+  min-height: 3.6rem;
+  align-content: center;
+  font-size: clamp(1.0625rem, 1.7vw, 1.3125rem);
+  line-height: 1.38;
+  font-weight: 500;
+}
+
+.story .story-say p {
+  color: var(--ink);
+  max-width: 50ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.story-ask {
+  font-weight: 700;
+}
+
+.story-act {
+  display: flex;
+  max-width: 34rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.story-act[data-options] {
+  max-width: 44rem;
+}
+
+.story .story-article {
+  max-width: 1180px;
+  margin: auto;
+  padding: 6px var(--page-gutter);
+}
+
+.story-article a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.story :is(.story-act, .story-scenes) button,
+.mode-switch button {
+  min-height: 48px;
+  padding: 9px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: 600 var(--text-md) / 1.25 var(--sans);
+  cursor: pointer;
+}
+
+.story .story-act .story-go {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.story .story-act button:hover {
+  background: var(--slab-strong);
+}
+
+.story .story-act .story-go:hover {
+  background: var(--ink-soft);
+}
+
+.story-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.story .story-scenes button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.story .story-scenes button:hover {
+  color: var(--ink);
+}
+
+.story .story-scenes button[aria-current] {
+  background: var(--slab-strong);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.story-command {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.story-command code {
+  color: var(--ink);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.story-text {
+  max-width: 1180px;
+  margin: auto;
+  padding: 0 var(--page-gutter) 20px;
+  color: var(--ink-soft);
+}
+
+.story-text summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+/* Title of a lab, with the two ways to use it. */
+.lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px var(--page-gutter) 12px;
+}
+
+.lab-head > a {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  margin-inline-start: -10px;
+  border-radius: 9px;
+}
+
+.lab-head > a:hover {
+  background: var(--slab);
+}
+
+.lab-head nav {
+  display: none;
+  gap: 18px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.lab-head[data-practice] {
+  padding-block: 3px;
+}
+
+@media (min-width: 900px) {
+  .lab-head[data-practice] .mode-switch button {
+    min-height: 36px;
+  }
+}
+
+.lab-head[data-practice] h1 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+}
+
+@media (min-width: 1200px) {
+  .lab-head nav {
+    display: flex;
+  }
+}
+
+.lab-head h1 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.mode-switch {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--slab);
+}
+
+.mode-switch button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.mode-switch button[aria-pressed="true"] {
+  background: var(--ground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  color: var(--ink);
+}
+
+.learning-app[data-theme="dark"] .mode-switch button[aria-pressed="true"] {
+  background: var(--slab-strong);
+}
+
+@media (max-width: 760px) {
+  .story-panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 10px;
+  }
+
+  .story-act {
+    max-width: none;
+    justify-content: stretch;
+  }
+
+  .story .story-act button {
+    flex: 1 1 100%;
+  }
+
+  .story-scenes {
+    margin-inline: -8px;
+    gap: 0;
+  }
+
+  .story .story-scenes button {
+    padding-inline: 8px;
+    font-size: var(--text-sm);
+  }
+
+  .story-command {
+    text-align: left;
+  }
+
+  .mode-switch {
+    width: 100%;
+  }
+
+  .mode-switch button {
+    min-height: 44px;
+    flex: 1;
+    padding-inline: 6px;
+  }
+}

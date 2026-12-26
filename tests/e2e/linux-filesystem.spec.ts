@@ -43,7 +43,7 @@ test("keeps the Linux filesystem operable at 320px with reduced motion", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/workspace/linux-paths");
+  await page.goto("/workspace/linux-paths?mode=practice");
   const skip = page.getByRole("link", { name: "Chuyển đến nội dung chính" });
   await expect(skip).toBeAttached();
   await page.keyboard.press("Tab");

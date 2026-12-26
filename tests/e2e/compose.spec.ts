@@ -29,7 +29,7 @@ test("runs a pasted file and shows what a stopped service breaks", async ({
   page.on("request", (request) => {
     if (request.method() !== "GET") requests.push(request.url());
   });
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   await editor(page).fill(FILE);
   await expect(page.getByText("Phần bài không mô phỏng (1)")).toBeVisible();
   await page.getByRole("button", { name: "Chạy file này" }).click();
@@ -51,7 +51,7 @@ test("runs a pasted file and shows what a stopped service breaks", async ({
 test("points at the wrong line and accepts the fix", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   await editor(page).fill(FILE.replace("ports:", "port:"));
   const setup = page.getByRole("region", { name: "File Compose" });
   await expect(setup.getByRole("status")).toContainText("1 lỗi");
@@ -79,7 +79,7 @@ test("shares a scenario after a secret warning and opens it again", async ({
   page,
   browser,
 }) => {
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   await editor(page).fill(
     FILE.replace("POSTGRES_DB: shop", "POSTGRES_PASSWORD: example-value"),
   );
@@ -123,7 +123,7 @@ test("explains a dead link and keeps working without the API", async ({
   ).toBeVisible();
 
   await page.route("**/api/**", (route) => route.abort());
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   await expect(page.getByText("không rời máy")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Chia sẻ", exact: true }),
@@ -137,7 +137,7 @@ test("explains a dead link and keeps working without the API", async ({
 test("explains a failed upload when the API stops answering", async ({
   page,
 }) => {
-  await page.goto("/workspace/docker-compose");
+  await page.goto("/workspace/docker-compose?mode=practice");
   await page.getByRole("button", { name: "Chia sẻ", exact: true }).click();
   await page.route("**/api/**", (route) => route.abort());
   await page.getByRole("button", { name: "Gửi và tạo link" }).click();

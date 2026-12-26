@@ -148,7 +148,7 @@ test("keeps guided attempts separate and inspects images on a narrow screen", as
   await expect(page.getByRole("list", { name: "Kết quả lệnh" })).toContainText(
     pull,
   );
-  await page.goto("/workspace/docker-lifecycle");
+  await page.goto("/workspace/docker-lifecycle?mode=practice");
   await expect(page.getByRole("region", { name: "Nhiệm vụ" })).toHaveCount(0);
   await expect(
     page
