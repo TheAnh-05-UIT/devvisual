@@ -27,6 +27,7 @@ import {
   type ScenarioAttempt,
 } from "./LessonReading";
 
+const LabCards = lazy(() => import("../story/LabCards"));
 const GuidedLab = lazy(async () => ({
   default: (await import("../workspace/GuidedLab")).GuidedLab,
 }));
@@ -117,6 +118,22 @@ function CourseOverview({
           <p>{course.prerequisites}</p>
         </section>
       </div>
+      {course.standalone && (
+        <section
+          className="learning-section"
+          aria-labelledby="standalone-practice"
+        >
+          <h2 id="standalone-practice">Mô phỏng độc lập</h2>
+          <Suspense fallback={<p className="course-cards-loading" />}>
+            <LabCards
+              labs={course.standalone.map(({ title, href }) => ({
+                id: href.slice("/workspace/".length),
+                note: title,
+              }))}
+            />
+          </Suspense>
+        </section>
+      )}
       <section
         className="learning-section course-objectives"
         aria-labelledby="objectives"
@@ -185,21 +202,6 @@ function CourseOverview({
             </ul>
           </section>
         </>
-      )}
-      {course.standalone && (
-        <section
-          className="learning-section course-module"
-          aria-labelledby="standalone-practice"
-        >
-          <h2 id="standalone-practice">Mô phỏng độc lập</h2>
-          <ul role="list">
-            {course.standalone.map(({ title, href }) => (
-              <li key={href}>
-                <a href={href}>{title}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </CoursePageFrame>
   );

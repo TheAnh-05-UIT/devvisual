@@ -50,7 +50,20 @@ File: `<tool>-scene.ts`, one pure function from a `Moment` to a `Scene`.
 - Offer `actions` on nodes for the commands worth trying there.
 - If something disappears in a step, keep it for that step with tone `off`, as the filesystem and Docker scenes do.
 
-## 5. State view and lesson
+## 5. Picture and story
+
+Files: `<Tool>Picture.tsx` and `<tool>-story.ts`. Read those of `tools/postgres` first (see [ADR 0009](../../../docs/adr/0009-stories-and-pictures.md)).
+
+- `question` is something a person at work has asked. The name of the tool does not appear in it if it can be avoided.
+- Three to five scenes, one idea each: it works, it breaks, it is repaired, and what the repair costs. Put a guess right before the failure. Never blame a wrong guess.
+- A scene is a list of commands for the real `execute`. A step names the event where it stops. Do not write down results.
+- Narration has two short sentences at most. A term appears after the reader has seen the thing it names.
+- Things travel along a route with `Mover`. What is lost leaves an empty place, what is broken goes dark, what is stuck stays halfway. At most two things move at once.
+- Draw a wide and a tall shape. Text is 14px or larger on the screen. Do not reuse the composition of another tool.
+- `cover` picks the moment and the part of the wide picture that tells the story in a thumbnail, without cutting through words.
+- Add the outcome to `stories.test.tsx`. Then hide the sentences and look: does the picture alone tell what happened?
+
+## 6. State view and lesson
 
 - The state view is a table with a caption. It repeats the facts as text.
 - `lesson` follows the order problem, observe, try, explain, check. The problem is a situation the learner has met, not a definition.
@@ -60,11 +73,16 @@ Register everything in `index.ts` with `defineTool` and `defineLab`.
 
 A lab needs at least one failure that people meet at work, and a way to find and fix it with commands.
 
-## 6. Article
+## 7. Article
 
-Write `apps/web/src/learning/articles/<slug>.md`, 900 to 1,400 words, and list it in `article-catalog.ts` and in a course outline. The order is: a concrete problem, what people tried, where the tool came from, how the idea works, what new problems it brings and when not to use it, what to break in the lab. Diagrams are `demo` blocks that run the lab (see [ADR 0008](../../../docs/adr/0008-articles-and-live-scenes.md)). Link every date, name and number to the page where you checked it. Leave it out if you cannot check it.
+Write `apps/web/src/learning/articles/<slug>.md`, 450 to 650 words, and list it in `article-catalog.ts` and in a course outline. The title is a question. The order is: a situation, the old way and where it hurts, the main idea, its price, when not to use it, what to break in the lab.
 
-## 7. Tests
+- The first picture follows the first paragraph. After that, a picture or a guess comes after two paragraphs at most. A paragraph has three sentences at most.
+- `scene <lab> <numbers>` plays scenes of the lab. `guess` asks a question. `article-text.ts` describes both. The text leads to the picture and does not repeat it.
+- Put interesting but minor facts under a heading that starts with "Đọc thêm: ".
+- Link every date, name and number to the page where you checked it. Leave it out if you cannot check it.
+
+## 8. Tests
 
 - State and commands: the order of events, the final state, replay equal to `nextState`, refused commands that leave the state alone, the largest input.
 - Parser: a table of mistakes with the expected line, and a loop over truncated input that must not throw.
@@ -75,6 +93,6 @@ Write `apps/web/src/learning/articles/<slug>.md`, 900 to 1,400 words, and list i
 
 Run `pnpm check` and `pnpm test:e2e`.
 
-## 8. Look at it
+## 9. Look at it
 
 Take screenshots at 1250x590, 1440px and 390px in light and dark, in the middle of a run and after a failure. Check that labels are not hidden under cards, that the text fits, and that the diagram still explains the step without its sentence. Problems found this way in Compose: edge labels wider than the gap, and a packet covering the name of a network.

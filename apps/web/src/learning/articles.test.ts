@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { registeredLabs } from "../visualization/tool-registry";
-import {
-  createFrames,
-  runCommand,
-  startSession,
-  type Session,
-} from "../workspace/lab-session";
 import { articleForLab, articles } from "./article-catalog";
-import { countWords, parseArticle, parseInline } from "./article-text";
+import {
+  countWords,
+  parseArticle,
+  parseInline,
+  plainText,
+} from "./article-text";
 import { practiceTopics } from "./course-catalog";
 import { findCourse } from "./course-outlines";
 
@@ -17,13 +16,19 @@ const sources = import.meta.glob<string>("./articles/*.md", {
   eager: true,
 });
 const read = (slug: string) => parseArticle(sources[`./articles/${slug}.md`]!);
-const linksOf = (slug: string) =>
+const paragraphsOf = (slug: string) =>
   read(slug).flatMap((block) =>
     block.kind === "paragraph"
-      ? block.content.flatMap((part) =>
-          typeof part !== "string" && "href" in part ? part.href : [],
-        )
-      : [],
+      ? [block.content]
+      : block.kind === "more"
+        ? block.content.map(({ content }) => content)
+        : [],
+  );
+const linksOf = (slug: string) =>
+  paragraphsOf(slug).flatMap((content) =>
+    content.flatMap((part) =>
+      typeof part !== "string" && "href" in part ? part.href : [],
+    ),
   );
 
 describe("article text", () => {
@@ -37,25 +42,39 @@ describe("article text", () => {
     ]);
   });
 
-  it("reads a demo with its setup", () => {
+  it("reads scenes and guesses", () => {
     expect(
-      parseArticle("```demo some-lab\n# Chú thích\nsetup: a\n$ b c\n! d\n```"),
+      parseArticle(
+        "```scene some-lab 2 3\n# Chú thích\n```\n\n```guess\n? Hỏi\n- Sai\n+ Đúng\n= Vì vậy\n```",
+      ),
     ).toEqual([
+      { kind: "scene", lab: "some-lab", scenes: [1, 2], caption: "Chú thích" },
       {
-        kind: "demo",
-        demo: {
-          lab: "some-lab",
-          caption: "Chú thích",
-          setup: ["a"],
-          commands: ["b c", "d"],
-          failing: [1],
-        },
+        kind: "guess",
+        question: "Hỏi",
+        options: ["Sai", "Đúng"],
+        correct: 1,
+        answer: "Vì vậy",
       },
     ]);
   });
 
-  it("rejects a demo that is never closed", () => {
-    expect(() => parseArticle("```demo some-lab\n$ a")).toThrow(/Unreadable/u);
+  it("folds what follows a heading for further reading", () => {
+    const blocks = parseArticle("## Đọc thêm: gốc\n\nMột.\n\nHai.\n\n## Hết");
+    expect(blocks).toMatchObject([
+      { kind: "more", title: "gốc", content: [{}, {}] },
+      { kind: "heading", text: "Hết" },
+    ]);
+    expect(countWords(blocks)).toBe(1);
+  });
+
+  it("rejects a block that is not closed or has no right option", () => {
+    for (const source of [
+      "```scene some-lab 1",
+      "```scene some-lab\n```",
+      "```guess\n? Hỏi\n- a\n- b\n```",
+    ])
+      expect(() => parseArticle(source)).toThrow(/Unreadable/u);
   });
 });
 
@@ -74,14 +93,34 @@ it("gives every lab outside development an article", () => {
 });
 
 describe.each(articles)("$slug", ({ slug, labs }) => {
-  it("has 900 to 1,400 words, a live diagram and cited sources", () => {
-    const blocks = read(slug);
-    expect(countWords(blocks)).toBeGreaterThanOrEqual(900);
-    expect(countWords(blocks)).toBeLessThanOrEqual(1400);
-    expect(blocks.some(({ kind }) => kind === "demo")).toBe(true);
+  it("has 450 to 650 words, short paragraphs and cited sources", () => {
+    const words = countWords(read(slug));
+    expect(words).toBeGreaterThanOrEqual(450);
+    expect(words).toBeLessThanOrEqual(650);
     expect(linksOf(slug).some((href) => href.startsWith("https://"))).toBe(
       true,
     );
+    for (const content of paragraphsOf(slug)) {
+      const text = plainText(content);
+      const sentences = text.match(/[.?!]["”)]?(?=\s|$)/gu) ?? [];
+      expect(sentences.length, text).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("shows a picture early and never leaves the reader with text for long", () => {
+    const kinds = read(slug)
+      .map(({ kind }) => kind)
+      .filter((kind) => kind !== "heading" && kind !== "more");
+    expect(kinds[1]).toBe("scene");
+    const runs = kinds
+      .map((kind) => (kind === "paragraph" ? "p" : "|"))
+      .join("")
+      .split("|");
+    const end = runs.pop()!;
+    expect(Math.max(...runs.map(({ length }) => length))).toBeLessThanOrEqual(
+      2,
+    );
+    expect(end.length).toBeLessThanOrEqual(3);
   });
 
   it("links only to pages that exist, and to each of its labs", () => {
@@ -98,24 +137,13 @@ describe.each(articles)("$slug", ({ slug, labs }) => {
     for (const lab of labs) expect(local).toContain(`/workspace/${lab}`);
   });
 
-  it("runs demos that fail only where the story says so", () => {
+  it("plays scenes that exist in its own labs", () => {
     for (const block of read(slug)) {
-      if (block.kind !== "demo") continue;
-      const { demo } = block;
-      const lab = registeredLabs.get(demo.lab)!;
-      expect(labs).toContain(demo.lab);
-      expect(demo.caption).not.toBe("");
-      let session: Session = startSession(lab);
-      const commands = [...demo.setup, ...demo.commands];
-      const failed = commands.flatMap((command, index) => {
-        const { last, ...next } = runCommand(lab, session, command);
-        session = next;
-        return last.result.status === "failed" ? index : [];
-      });
-      expect(failed, demo.caption).toEqual(
-        demo.failing.map((index) => index + demo.setup.length),
-      );
-      expect(createFrames(lab, session).length).toBeLessThanOrEqual(80);
+      if (block.kind !== "scene") continue;
+      expect(labs).toContain(block.lab);
+      expect(block.caption).not.toBe("");
+      const { scenes } = registeredLabs.get(block.lab)!.story!;
+      for (const index of block.scenes) expect(scenes[index]).toBeDefined();
     }
   });
 });

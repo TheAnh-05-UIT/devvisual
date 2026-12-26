@@ -10,7 +10,7 @@ export const httpsStory: Story<HttpsState> = {
   hue: "mint",
   size: { wide: [1092, 332], tall: [390, 450] },
   Picture: HttpsPicture,
-  cover: { scene: 2, frame: -1, crop: [290, 4, 520, 325] },
+  cover: { scene: 2, frame: -1, crop: [333, 4, 520, 325] },
   real: { "cert expire": "" },
   scenes: [
     {

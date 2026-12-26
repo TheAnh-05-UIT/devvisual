@@ -9,12 +9,18 @@
   margin-inline: auto;
 }
 
-.article > a:first-child {
+.article .article-top {
   display: flex;
-  min-height: 44px;
-  align-items: center;
-  margin-top: 16px;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
   color: var(--ink-soft);
+  font-size: var(--text-md);
+}
+
+.article-top :is(a, span) {
+  min-height: 44px;
+  align-content: center;
 }
 
 .article h1 {
@@ -40,22 +46,15 @@
   line-height: 1.75;
 }
 
-.article .article-lead {
-  margin-top: 12px;
-  color: var(--ink-soft);
-}
-
 .article p a,
-.article-next > a:not(.learning-button),
-.article-group a {
+.article-next > a:not(.learning-button) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
 
 .article p a:hover,
-.article-next > a:hover,
-.article-group a:hover {
+.article-next > a:hover {
   text-decoration-thickness: 2px;
 }
 
@@ -67,91 +66,97 @@
   overflow-wrap: anywhere;
 }
 
-.article .article-demo {
-  display: grid;
+.article .article-story {
   max-width: 64rem;
-  margin-block: 32px;
+  margin-block: 24px 28px;
 }
 
-.article-map {
-  display: grid;
-  min-width: 0;
-  height: 340px;
-  border: 1px solid var(--slab-strong);
-  border-bottom: 0;
+.article-story .story {
+  overflow: hidden;
+  border: 2px solid var(--slab-strong);
+  border-radius: 16px;
+}
+
+.article-story .story p {
+  margin-top: 0;
+}
+
+.article-story figcaption {
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: center;
 }
 
 .article-loading {
-  min-height: 500px;
+  min-height: 480px;
 }
 
-.article-dock {
+.article .article-guess {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 24px;
-  padding: 12px 16px;
+  gap: 12px;
+  margin-block: 28px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--slab);
 }
 
-.article-dock .demo-actions {
+.article-guess p {
+  margin: 0;
+}
+
+.article-guess > p:first-child {
+  font-weight: 700;
+}
+
+.article-guess > div {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.article-dock .demo-actions button {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.article-dock .demo-actions .console-primary {
-  min-width: 6.5rem;
-}
-
-.article-dock .demo-actions span {
-  min-width: 3.5rem;
-  color: var(--console-soft);
-  font-size: var(--text-sm);
-}
-
-/* A fixed height, so the page does not move between steps. */
-.article-dock .demo-story {
-  height: 112px;
-  overflow: auto;
-  align-content: safe center;
-}
-
-.article-dock .demo-story code {
-  padding: 0;
-  background: none;
-  color: var(--console-soft);
-  font: var(--text-sm) / 1.6 var(--mono);
-  overflow-wrap: anywhere;
-}
-
-.article-dock .demo-story p {
-  margin-top: 0;
-  color: var(--console-ink);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.article-dock pre {
-  margin: 4px 0 0;
-  font: 0.8125rem / 1.5 var(--mono);
-}
-
-.article-demo figcaption {
-  margin-top: 10px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.article-demo summary {
-  width: fit-content;
-  min-height: 32px;
-  align-content: center;
+.article-guess button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 600 var(--text-md) / 1.3 var(--sans);
+  text-align: start;
   cursor: pointer;
+}
+
+.article-guess button:hover {
+  background: var(--slab-strong);
+}
+
+.article-guess button[aria-pressed="true"] {
+  background: var(--slab-strong);
+}
+
+.article-guess button[data-correct] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.article-guess [role="status"]:empty {
+  display: none;
+}
+
+.article-more summary {
+  min-height: 48px;
+  align-content: center;
+  margin-top: 28px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.article-more[open] {
+  padding-bottom: 8px;
 }
 
 .article-next {
@@ -175,36 +180,8 @@
   font-size: var(--text-lg);
 }
 
-.article-group ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: 20px 48px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.article-group a {
-  display: inline-block;
-  padding-block: 6px;
-  font-weight: 600;
-}
-
-.article-group p {
-  margin-top: 0;
-}
-
-@media (max-width: 760px) {
-  .article-map {
-    height: 500px;
-  }
-
-  .article-dock {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .article-dock .demo-story {
-    height: 148px;
-    align-content: start;
-  }
+.article-group .cards p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
 }

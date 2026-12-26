@@ -1,16 +1,31 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
+import { registeredLabs } from "../visualization/tool-registry";
 import { ApplicationShell } from "./ApplicationShell";
 
 describe("application shell", () => {
-  it("offers the course catalog and preserves direct practice", () => {
-    render(<ApplicationShell />);
+  beforeEach(() => {
+    render(
+      <MemoryRouter>
+        <ApplicationShell />
+      </MemoryRouter>,
+    );
+  });
 
+  it("opens on the question of a lab, ready to run", async () => {
+    const lab = registeredLabs.get("postgres-failover")!;
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      lab.story!.question,
+    );
     expect(
-      screen.getByRole("heading", { name: "Hiểu cách công nghệ vận hành" }),
+      await screen.findByRole("button", { name: "Thử ngay" }),
     ).toBeVisible();
+  });
+
+  it("offers other questions, the articles and the courses", async () => {
     expect(
       screen.getByRole("navigation", { name: "Điều hướng chính" }),
     ).toBeVisible();
@@ -18,15 +33,13 @@ describe("application shell", () => {
       screen.getByRole("link", { name: "Khám phá khóa học" }),
     ).toHaveAttribute("href", "/courses");
     expect(
-      screen.getByRole("link", { name: "Thực hành Docker" }),
-    ).toHaveAttribute("href", "/workspace/docker-lifecycle");
+      await screen.findByRole("link", { name: /Xóa container, dữ liệu/ }),
+    ).toHaveAttribute("href", "/workspace/docker-resources");
     expect(screen.queryByText(/người học/)).not.toBeInTheDocument();
   });
 
   it("provides an accessible shortcut to the main content", async () => {
     const user = userEvent.setup();
-    render(<ApplicationShell />);
-
     await user.click(
       screen.getByRole("link", { name: "Chuyển đến nội dung chính" }),
     );

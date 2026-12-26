@@ -1,15 +1,10 @@
-.home-hero {
-  display: grid;
-  min-height: calc(100svh - var(--header-height));
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
 .home-lead {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-  align-items: end;
-  gap: 12px 48px;
-  padding: 12px var(--page-gutter) 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 32px;
+  padding: 8px var(--page-gutter) 14px;
 }
 
 .home-lead h1 {
@@ -17,161 +12,63 @@
   font-size: var(--text-hero);
   font-weight: 700;
   letter-spacing: -0.035em;
-  text-wrap: balance;
   line-height: 1.12;
 }
 
 .home-lead p {
   margin: 0;
-  color: var(--ink);
 }
 
-.home-link {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-
-.home-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 24px;
-}
-
-.home-link:hover {
-  text-decoration-thickness: 3px;
-}
-
-.home-demo {
-  display: grid;
-  min-width: 0;
-  min-height: 0;
-  grid-template-rows: minmax(320px, 1fr) auto;
-}
-
+/* The room of the story, so that the page does not jump when it arrives. */
 .home-loading {
-  place-self: center;
-}
-
-.demo-dock {
   display: grid;
-  min-height: 104px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px clamp(16px, 3vw, 40px);
-  padding: 14px var(--page-gutter);
-}
-
-.demo-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.console .demo-actions button {
-  min-width: 48px;
-  min-height: 48px;
-}
-
-.console .demo-actions .console-primary {
-  min-width: 8.5rem;
-  font-size: var(--text-md);
-}
-
-/* Three lines of text fit, so the map does not move between steps. */
-.demo-story {
-  min-height: 76px;
-  align-content: center;
-}
-
-.demo-story code {
-  color: var(--console-soft);
-  font: var(--text-sm) / 1.6 var(--mono);
-}
-
-.demo-story p {
-  max-width: 78ch;
-  line-height: 1.5;
-}
-
-.demo-dock > a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-
-.home-topics {
-  padding: 56px var(--page-gutter) 64px;
+  min-height: calc(clamp(320px, 57svh, 620px) + 170px);
+  margin: 0;
+  place-items: center;
   background: var(--slab);
-  scroll-margin-top: 0;
 }
 
-.home-topics h2 {
+.home-cards-loading {
+  min-height: 60rem;
+}
+
+.home-questions {
+  max-width: 1180px;
+  margin: auto;
+  padding: 40px var(--page-gutter) 48px;
+}
+
+.home-questions h2 {
   margin: 0;
   font-size: var(--text-xl);
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
-.home-topics ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 32px 40px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-topics li {
+.home-links {
   display: flex;
-  flex-direction: column;
-  align-items: start;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 28px;
 }
 
-.home-topics h3 {
-  margin: 0;
-  font-size: var(--text-lg);
-  line-height: 1.3;
-}
-
-.home-topics h3 a:hover {
+.home-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 600;
   text-decoration: underline;
+  text-decoration-thickness: 2px;
   text-underline-offset: 5px;
 }
 
-.home-topics p {
-  flex: 1;
+.home-links a:hover {
+  text-decoration-thickness: 3px;
 }
 
 @media (max-width: 760px) {
-  .home-lead {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding-block: 8px 0;
-  }
-
-  .home-demo {
-    grid-template-rows: minmax(376px, 1fr) auto;
-  }
-
-  .demo-dock {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding-block: 10px;
-  }
-
-  .demo-story code {
-    display: none;
-  }
-
-  .demo-story {
-    min-height: 76px;
-    align-content: start;
+  .home-loading {
+    min-height: 640px;
   }
 }

@@ -6,12 +6,11 @@ const WIDTHS = Array.from({ length: 50 }, (_, index) => 320 + index * 20);
 const COMPOSE = "/workspace/docker-compose?mode=practice";
 
 const PAGES: Readonly<Record<string, (page: Page) => Promise<unknown>>> = {
-  "/": (page) => page.getByRole("heading", { level: 1 }).waitFor(),
-  "/articles": (page) => page.getByRole("heading", { level: 1 }).waitFor(),
+  "/": (page) => page.locator(".cards svg").first().waitFor(),
+  "/articles": (page) => page.locator(".cards svg").first().waitFor(),
   "/articles/tcp": (page) => page.locator("figure").first().waitFor(),
-  "/courses": (page) => page.getByRole("heading", { level: 1 }).waitFor(),
-  "/courses/docker": (page) =>
-    page.getByRole("heading", { level: 1 }).waitFor(),
+  "/courses": (page) => page.locator(".pic-cover svg").first().waitFor(),
+  "/courses/docker": (page) => page.locator(".cards svg").first().waitFor(),
   "/courses/docker/lessons/volume-persistence": (page) =>
     page.getByRole("heading", { level: 1 }).waitFor(),
   "/workspace": (page) =>

@@ -2,11 +2,11 @@
 
 **Dùng ngay: [devvisual.vercel.app](https://devvisual.vercel.app/)**
 
-DevVisual giúp người học xem các công cụ DevOps hoạt động bên trong ra sao. Bạn đọc vì sao công cụ ra đời, chạy một lệnh hoặc dán file `docker-compose.yml`, rồi nhìn hệ thống phản ứng trên sơ đồ, từng bước một. Bạn cũng có thể làm hỏng nó và tự sửa.
+DevVisual giúp người học xem các công cụ DevOps hoạt động bên trong ra sao. Mỗi bài bắt đầu từ một câu hỏi mà người đi làm từng gặp, như “Vì sao đơn đã lưu vẫn biến mất?”. Bạn bấm để xem chuyện gì xảy ra, đoán trước kết quả, rồi tự gõ lệnh để làm hỏng và sửa lại. Bạn cũng có thể dán file `docker-compose.yml` của mình.
 
 Mọi lệnh đều là mô phỏng và chạy trong trình duyệt. Không cần đăng nhập.
 
-![Bài Docker Compose: db đã dừng, sơ đồ cho thấy api và web thiếu db, bên phải là file Compose, bên dưới là phiên lệnh](docs/images/compose-lab.png)
+![Bài PostgreSQL: máy chính mất điện khi đơn số 4 chưa chép xong, máy lên thay có ba đơn và một chỗ trống](docs/images/story.png)
 
 ## Chủ đề hiện có
 

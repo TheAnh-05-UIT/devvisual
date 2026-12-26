@@ -14,7 +14,7 @@ export const composeStory: Story<ComposeState> = {
   Picture: ComposePicture,
   // Practice takes any file, so it keeps the diagram that can draw them all.
   fits: () => false,
-  cover: { scene: 0, frame: 2, crop: [40, 26, 520, 325] },
+  cover: { scene: 0, frame: 2, crop: [36, -12, 556, 348] },
   real: {
     "health fail db": "",
     "health pass db": "",

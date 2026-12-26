@@ -1,78 +1,67 @@
-Máy tính của bạn in được ra máy in trong phòng, nhưng không vào được trang nào trên Internet. Biểu tượng mạng vẫn báo đã kết nối. Người bên cạnh, chung bộ router, vẫn xem video bình thường.
+Máy bạn in được ra máy in trong phòng, nhưng không vào được trang nào. Biểu tượng wifi vẫn đầy vạch. Người ngồi cạnh vẫn xem video bình thường.
 
-Mạng "đã kết nối" thật. Chỉ là máy bạn không biết đường ra khỏi phòng.
-
-## Địa chỉ không nói được đường đi
-
-Một gói tin đi từ phòng bạn tới một máy chủ ở nước khác, và không ai vẽ sẵn cho nó cả tuyến đường. Từng máy trên đường chỉ biết một điều: với đích này thì giao cho ai kế tiếp.
-
-Trước hết là chuyện trong phòng. Card mạng không hiểu địa chỉ IP. Nó gửi khung dữ liệu tới một địa chỉ khác, gọi là MAC, gắn với phần cứng. Vậy phải có cách biết `192.168.1.20` ứng với MAC nào.
-
-Cách dễ nghĩ nhất là ghi một bảng bằng tay trên mỗi máy. Bảng đó sai ngay khi ai đó thay card mạng hay mang thêm máy tới. Tháng 11 năm 1982, David Plummer viết [RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) với một lời giải gọn: cứ hỏi to. Máy gửi phát một câu cho mọi máy trong mạng, "ai giữ địa chỉ này?", và chỉ chủ của nó trả lời. Giao thức đó là ARP, và câu trả lời được nhớ lại để lần sau khỏi hỏi.
-
-```demo network-routing
-# Đích cùng mạng: hỏi MAC, rồi gửi thẳng, không qua router.
-$ ping 192.168.1.20
-$ ip neigh
+```scene network-routing 2
+# Tờ chỉ đường mất một dòng. Gửi thử một gói ra ngoài.
 ```
 
-## Ra khỏi phòng
+Wifi không nói dối: máy bạn đã nối vào mạng. Nó chỉ không biết đường ra khỏi phòng.
 
-Tiếng hỏi to đó dừng ở router. Nếu không, mỗi máy trên thế giới sẽ phải nghe câu hỏi của mọi máy khác. Vì vậy, khi đích nằm ngoài mạng của mình, máy bạn không tìm MAC của đích nữa. Nó giao gói tin cho router.
+## Không ai biết cả con đường
 
-Ai là router? Bảng định tuyến trả lời. Mỗi dòng trong bảng nói: với dải địa chỉ này, đi lối này. Khi nhiều dòng cùng khớp, dòng cụ thể nhất thắng. Dòng rộng nhất là `default`, dành cho mọi đích mà không dòng nào khác nhận.
+Không ai vẽ sẵn cả tuyến cho một gói đi sang nước khác. Mỗi máy trên đường chỉ tra một tờ chỉ đường, gọi là bảng định tuyến, để biết phải giao cho ai kế tiếp. Dòng nào khớp với đích và cụ thể nhất thì thắng, còn dòng `default` dành cho mọi nơi còn lại.
 
-Điểm đáng chú ý là trên cả đường đi, địa chỉ IP đích giữ nguyên, còn địa chỉ MAC đổi ở từng chặng. IP nói gói tin muốn tới đâu. MAC nói ai cầm nó tiếp theo.
-
-Mỗi router còn trừ một vào con số TTL trong gói. Về tới 0 thì gói bị bỏ. Nhờ vậy, nếu hai router cứ chuyền gói qua lại vì cấu hình sai, gói đó không chạy vòng mãi.
-
-## Khi địa chỉ không đủ cho mọi người
-
-Đầu những năm 1990, địa chỉ IPv4 bắt đầu cạn. Người ta tính tới một lời giải lâu dài là thiết kế địa chỉ mới dài hơn, sau này thành IPv6, nhưng nó cần nhiều năm. Trong lúc chờ, tháng 5 năm 1994, Kjeld Egevang và Paul Francis mô tả một giải pháp ngắn hạn trong [RFC 1631](https://www.rfc-editor.org/rfc/rfc1631.html), tên là NAT.
-
-Ý tưởng: máy bên trong dùng địa chỉ riêng, và router đổi địa chỉ nguồn thành địa chỉ công cộng của nó khi gói đi ra. Router ghi lại lần đổi đó. Khi câu trả lời về, nó tra sổ rồi đổi ngược lại và chuyển vào đúng máy.
-
-Tháng 2 năm 1996, [RFC 1918](https://www.rfc-editor.org/rfc/rfc1918.html) dành hẳn ba dải cho mạng riêng, trong đó có `192.168.0.0/16` mà bạn thấy ở hầu hết router gia đình. Hàng triệu nhà dùng trùng địa chỉ mà không đụng nhau, vì các địa chỉ đó không bao giờ xuất hiện ngoài Internet.
-
-```demo network-routing
-# Đích ở ngoài: giao cho router, và địa chỉ nguồn được đổi trên đường ra.
-$ ping 203.0.113.80
+```scene network-routing 1
+# Mỗi chặng xem tờ của mình, rồi đưa cho người kế tiếp.
 ```
 
-Giải pháp "ngắn hạn" này vẫn chạy ở gần như mọi nhà sau hơn ba mươi năm.
+Trong phòng thì khác: máy gửi thẳng cho nhau. Nó gọi to "ai giữ địa chỉ này?", và chỉ chủ của địa chỉ trả lời. Tiếng gọi đó dừng ở router, nên ra ngoài phải nhờ router.
 
-## Bốn kiểu hỏng, bốn dấu hiệu
-
-Khi `ping` không được, câu chữ của lỗi cho biết gói tin dừng ở đâu.
-
-`Network is unreachable` hiện ra tức thì. Máy bạn tra bảng định tuyến và không có dòng nào hợp, nên gói chưa hề rời máy. Đây chính là chiếc máy ở đầu bài: thiếu dòng `default`. Nó vẫn in được vì máy in nằm cùng mạng, có một dòng riêng.
-
-`Destination Host Unreachable` nghĩa là có đường, nhưng hỏi MAC mà không ai đáp. Máy đích tắt, hoặc bạn gõ nhầm số cuối.
-
-Không có gì cả, mất 100% gói, là kiểu khó nhất. Gói tin đã đi và có ai đó trên đường bỏ nó. Thường là một tường lửa được đặt để bỏ gói trong im lặng.
-
-Kiểu cuối là mạng tốt mà vẫn không vào được web vì tên miền không tra ra địa chỉ. Hãy ping một con số trước. Nếu số thì được mà tên thì không, lỗi nằm ở DNS.
-
-```demo network-routing
-# Mất tuyến mặc định: máy in vẫn được, Internet thì không.
-$ ip route del default
-$ ping 192.168.1.20
-! ping 203.0.113.80
-$ ip route
-$ ip route add default via 192.168.1.1
-$ ping 203.0.113.80
+```guess
+? Bạn ping một số trong phòng mà máy đó đang tắt. Lỗi báo gì?
+- Network is unreachable
++ Destination Host Unreachable
+= Có đường đi, nhưng gọi to mà không ai đáp. "Network is unreachable" là khi máy bạn không có dòng nào để đi.
 ```
 
-Thứ tự kiểm tra ngoài đời cũng vậy: xem địa chỉ bằng `ip addr`, xem bảng bằng `ip route`, ping router, ping một địa chỉ ngoài, rồi mới thử tên miền. Mỗi bước loại bớt một đoạn đường.
+## Lỗi nào, dừng ở đâu
 
-## Những rắc rối đi kèm
+Thiếu dòng thì lỗi hiện ngay, vì gói chưa rời máy. Bị chặn thì khác: gói đã đi, có ai đó bỏ nó và không nói gì.
 
-NAT tiết kiệm địa chỉ nhưng làm mạng mất cân bằng. Máy bên trong gọi ra được, máy bên ngoài không gọi vào được vì router không có dòng nào trong sổ cho nó. Muốn chạy máy chủ ở nhà, bạn phải mở cổng bằng tay. Trò chơi và cuộc gọi trực tiếp giữa hai người phải dùng nhiều mẹo để đi xuyên qua.
+```scene network-routing 4
+# Tờ chỉ đường vẫn đủ, nhưng router được lệnh chặn.
+```
 
-Cũng đừng coi NAT là tường lửa. Nó chặn người lạ như một tác dụng phụ, còn máy trong nhà bị nhiễm mã độc thì vẫn gọi ra thoải mái.
+Vì vậy hãy kiểm tra từ gần ra xa. Xem địa chỉ của máy, xem bảng, ping router, ping một số bên ngoài, rồi mới thử tên miền. Mỗi bước loại bớt một đoạn đường.
 
-Viết đường đi bằng tay hợp với một văn phòng vài router. Khi có hàng chục router và nhiều đường dự phòng, bạn không thể ngồi sửa bảng mỗi lần đứt cáp. Lúc đó người ta dùng giao thức để các router tự báo đường cho nhau, như OSPF trong một tổ chức và BGP giữa các nhà mạng. Hai giao thức này nằm ngoài bài.
+```scene network-routing 3
+# Viết lại dòng đã mất.
+```
+
+## Cả nhà chung một địa chỉ
+
+Nhà bạn có mười thiết bị nhưng chỉ một địa chỉ công cộng. Router đổi địa chỉ người gửi khi gói đi ra, ghi vào sổ, rồi đổi ngược lại khi có trả lời. Việc đó gọi là NAT.
+
+Cái giá là người ngoài không gọi vào được, vì trong sổ không có dòng nào cho họ. Muốn chạy máy chủ ở nhà, bạn phải mở cổng bằng tay.
+
+```guess
+? NAT chặn người lạ gọi vào. Vậy nó có thay được tường lửa không?
+- Có
++ Không
+= Đó chỉ là tác dụng phụ. Máy trong nhà nhiễm mã độc vẫn gọi ra thoải mái.
+```
+
+## Khi nào không nên viết tay
+
+Viết đường đi bằng tay hợp với một văn phòng vài router. Có hàng chục router và nhiều đường dự phòng thì bạn không thể ngồi sửa bảng mỗi lần đứt cáp. Lúc đó người ta cho các router tự báo đường cho nhau.
+
+## Đọc thêm: ARP, TTL và NAT
+
+Lời gọi to trong phòng là ARP, do David Plummer viết trong [RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) tháng 11 năm 1982. Nó tìm địa chỉ phần cứng, gọi là MAC. Trên cả đường đi, địa chỉ IP đích giữ nguyên, còn MAC đổi ở từng chặng.
+
+Mỗi router trừ một vào con số TTL trong gói. Về 0 thì gói bị bỏ, nên nó không chạy vòng mãi khi có cấu hình sai.
+
+NAT được Kjeld Egevang và Paul Francis mô tả tháng 5 năm 1994 trong [RFC 1631](https://www.rfc-editor.org/rfc/rfc1631.html), như một giải pháp ngắn hạn cho việc cạn địa chỉ. [RFC 1918](https://www.rfc-editor.org/rfc/rfc1918.html) năm 1996 dành ba dải cho mạng riêng, trong đó có `192.168.0.0/16`.
 
 ## Đến lượt bạn làm hỏng
 
-Ở bài [Gói tin tìm đường](/workspace/network-routing), hãy ping một máy không tồn tại, xóa tuyến mặc định, rồi chặn chuyển tiếp trên router bằng `iptables -P FORWARD DROP`. Ba lần đều "không ping được", nhưng gói tin dừng ở ba chỗ khác nhau. Thử đoán chỗ dừng từ câu lỗi trước khi nhìn sơ đồ.
+Mở [lab về wifi không ra được Internet](/workspace/network-routing). Ping một máy không tồn tại, xóa dòng default, rồi chặn ở router. Đoán chỗ dừng từ câu lỗi trước khi nhìn hình.

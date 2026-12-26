@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-26
+- The `demo` block and the length of an article are replaced by [ADR 0009](0009-stories-and-pictures.md)
 
 ## Context
 

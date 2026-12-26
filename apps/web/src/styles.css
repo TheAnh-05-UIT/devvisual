@@ -83,7 +83,7 @@
 
 .learning-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 16px;
   margin: 16px 0 0;
   padding: 0;
@@ -95,6 +95,16 @@
   height: 100%;
   flex-direction: column;
   align-items: start;
+}
+
+.learning-card .pic-cover {
+  width: 100%;
+  margin-bottom: 14px;
+  border-radius: 10px;
+}
+
+.course-cards-loading {
+  min-height: 16rem;
 }
 
 .learning-card h3 {
@@ -449,4 +459,21 @@
 .lesson-layers dd {
   margin: 4px 0 0;
   color: var(--ink-soft);
+}
+
+.learning-card .course-links {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.course-links .learning-link {
+  margin-top: 0;
+}
+
+.learning-intro p a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

@@ -15,7 +15,7 @@ export const terraformStory: Story<TerraformState> = {
   hue: "peach",
   size: { wide: [1092, 332], tall: [390, 472] },
   Picture: TerraformPicture,
-  cover: { scene: 2, frame: 2, crop: [580, 14, 508, 318] },
+  cover: { scene: 2, frame: 2, crop: [572, -8, 524, 328] },
   real: {
     [RESIZE]: 'instance_type = "t3.small"',
     [IMAGE]: 'ami = "ami-v2"',

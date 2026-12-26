@@ -11,7 +11,7 @@ export const postgresStory: Story<PostgresState> = {
   hue: "sky",
   size: { wide: [1092, 332], tall: [390, 440] },
   Picture: PostgresPicture,
-  cover: { scene: 2, frame: -1, crop: [590, 0, 490, 306] },
+  cover: { scene: 2, frame: -1, crop: [596, 0, 496, 310] },
   real: {
     "lag on": "tc qdisc add dev eth0 root netem delay 3000ms",
     "lag off": "tc qdisc del dev eth0 root",

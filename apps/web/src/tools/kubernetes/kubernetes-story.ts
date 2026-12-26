@@ -11,7 +11,7 @@ export const kubernetesStory: Story<KubernetesState> = {
   hue: "aqua",
   size: { wide: [1092, 332], tall: [390, 446] },
   Picture: KubernetesPicture,
-  cover: { scene: 2, frame: -1, crop: [490, 0, 540, 338] },
+  cover: { scene: 2, frame: -1, crop: [480, -24, 612, 382] },
   real: {
     "node stop node-1": "poweroff -f",
     "node stop node-2": "poweroff -f",
