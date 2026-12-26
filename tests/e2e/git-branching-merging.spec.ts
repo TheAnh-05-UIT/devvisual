@@ -6,6 +6,7 @@ test("shows branch targets and resolves a merge conflict with keyboard playback"
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/workspace/git-staging", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Các bài" }).click();
   await page.getByRole("link", { name: "Nhánh và hợp nhất" }).click();
   await expect(page).toHaveURL(/\/workspace\/git-branches$/u);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();

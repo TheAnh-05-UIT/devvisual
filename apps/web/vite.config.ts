@@ -11,6 +11,8 @@ export default defineConfig({
     },
   },
   test: {
+    // More workers compete for memory and CPU: 5 took 61 s here, 3 took 24 s.
+    maxWorkers: 3,
     // Component tests opt in to jsdom with a comment at the top of the file.
     environment: "node",
     setupFiles: ["./src/test-setup.ts"],

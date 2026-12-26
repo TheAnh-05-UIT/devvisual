@@ -4,6 +4,7 @@ test("explains the owner class and replays changes to file mode", async ({
   page,
 }) => {
   await page.goto("/workspace/linux-paths");
+  await page.getByRole("link", { name: "Các bài" }).click();
   await page.getByRole("link", { name: "Quyền tệp" }).click();
   await expect(page).toHaveURL(/\/workspace\/linux-permissions$/);
   const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });

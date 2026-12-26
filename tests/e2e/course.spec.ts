@@ -89,27 +89,39 @@ test("offers Linux reading and preserves standalone file practice", async ({
   ).toBeVisible();
 });
 
-test("every available outline opens its registered simulator routes", async ({
-  page,
-}) => {
-  const practiceRoutes = {
-    docker: [
-      ["Vòng đời container", "docker-lifecycle"],
-      ["Mạng và lưu trữ container", "docker-resources"],
-    ],
-    linux: [
-      ["Đường dẫn và vị trí", "linux-paths"],
-      ["Tệp và thư mục", "linux-files"],
-      ["Quyền tệp", "linux-permissions"],
-      ["Tiến trình", "linux-processes"],
-    ],
-    git: [
-      ["Vùng staging và commit", "git-staging"],
-      ["Nhánh và hợp nhất", "git-branches"],
-    ],
-    networking: [["Hành trình của một yêu cầu", "network-request"]],
-  } as const;
-  for (const [topic, labs] of Object.entries(practiceRoutes)) {
+const practiceRoutes = {
+  docker: [
+    ["Vòng đời container", "docker-lifecycle"],
+    ["Mạng và lưu trữ container", "docker-resources"],
+  ],
+  linux: [
+    ["Đường dẫn và vị trí", "linux-paths"],
+    ["Tệp và thư mục", "linux-files"],
+    ["Quyền tệp", "linux-permissions"],
+    ["Tiến trình", "linux-processes"],
+  ],
+  git: [
+    ["Vùng staging và commit", "git-staging"],
+    ["Nhánh và hợp nhất", "git-branches"],
+  ],
+  networking: [
+    ["Hành trình của một yêu cầu", "network-request"],
+    ["DNS nhiều tầng và bộ nhớ đệm", "dns-resolution"],
+    ["Chia mạng thành subnet", "subnet-planning"],
+    ["Gói tin tìm đường", "network-routing"],
+    ["TCP mất gói và gửi lại", "tcp-retransmission"],
+    ["HTTPS và cân bằng tải", "https-load-balancer"],
+  ],
+  kubernetes: [["Kubernetes tự phục hồi", "kubernetes-self-healing"]],
+  cicd: [["Từ commit đến người dùng", "cicd-pipeline"]],
+  database: [["PostgreSQL khi primary chết", "postgres-failover"]],
+  iac: [["Terraform lập kế hoạch", "terraform-plan"]],
+  monitoring: [["Từ quá tải đến tin nhắn", "prometheus-alerts"]],
+} as const;
+for (const [topic, labs] of Object.entries(practiceRoutes)) {
+  test(`every available outline opens its registered simulator routes: ${topic}`, async ({
+    page,
+  }) => {
     await page.goto(`/courses/${topic}`);
     const outline = page.getByRole("region", {
       name: "Mô phỏng độc lập",
@@ -127,8 +139,8 @@ test("every available outline opens its registered simulator routes", async ({
         page.getByRole("textbox", { name: "Lệnh mô phỏng" }),
       ).toBeVisible();
     }
-  }
-});
+  });
+}
 
 test("persists explicit themes and follows the system when selected", async ({
   page,
@@ -142,29 +154,29 @@ test("persists explicit themes and follows the system when selected", async ({
   await setting.selectOption("dark");
   await expect(
     page.getByRole("link", { name: "DevVisual, trang chủ" }),
-  ).toHaveCSS("color", "rgb(236, 244, 238)");
+  ).toHaveCSS("color", "rgb(239, 240, 244)");
   await expect(
-    page.getByRole("link", { name: "Mở phòng thực hành" }),
-  ).toHaveCSS("color", "rgb(236, 244, 238)");
+    page.getByRole("link", { name: "Khóa học", exact: true }),
+  ).toHaveCSS("color", "rgb(239, 240, 244)");
   await expect(page.getByRole("link", { name: "Liên hệ" })).toHaveCSS(
     "color",
-    "rgb(169, 189, 177)",
+    "rgb(169, 175, 188)",
   );
   await page.goBack();
   await expect(setting).toHaveValue("dark");
-  await expect(shell).toHaveCSS("background-color", "rgb(17, 26, 23)");
+  await expect(shell).toHaveCSS("background-color", "rgb(19, 21, 25)");
   await page.getByRole("link", { name: "Khám phá khóa học" }).click();
   await page.reload();
   await expect(setting).toHaveValue("dark");
-  await expect(shell).toHaveCSS("background-color", "rgb(17, 26, 23)");
+  await expect(shell).toHaveCSS("background-color", "rgb(19, 21, 25)");
 
   await page.emulateMedia({ colorScheme: "dark" });
   await setting.selectOption("light");
-  await expect(shell).toHaveCSS("background-color", "rgb(246, 248, 245)");
+  await expect(shell).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await setting.selectOption("system");
-  await expect(shell).toHaveCSS("background-color", "rgb(17, 26, 23)");
+  await expect(shell).toHaveCSS("background-color", "rgb(19, 21, 25)");
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(shell).toHaveCSS("background-color", "rgb(246, 248, 245)");
+  await expect(shell).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
 
 test("uses system colors and stays usable when storage is blocked", async ({
@@ -183,11 +195,11 @@ test("uses system colors and stays usable when storage is blocked", async ({
   await expect(setting).toHaveValue("system");
   await expect(page.locator(".learning-app")).toHaveCSS(
     "background-color",
-    "rgb(17, 26, 23)",
+    "rgb(19, 21, 25)",
   );
   await setting.selectOption("light");
   await expect(page.locator(".learning-app")).toHaveCSS(
     "background-color",
-    "rgb(246, 248, 245)",
+    "rgb(255, 255, 255)",
   );
 });
