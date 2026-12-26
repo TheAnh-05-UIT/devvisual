@@ -77,67 +77,69 @@ export function ComposeSetup({
 
   return (
     <section className="compose-setup" aria-labelledby="compose-setup-title">
-      <header>
-        <h2 id="compose-setup-title">File Compose</h2>
-        <label className="compose-sample">
-          <span className="visually-hidden">Mẫu</span>
-          <select
-            value={
-              COMPOSE_SAMPLES.find((sample) => sample.source === source)?.id ??
-              ""
-            }
-            onChange={(event) => {
-              const sample = COMPOSE_SAMPLES.find(
-                ({ id }) => id === event.target.value,
-              );
-              if (sample) setSource(sample.source);
-            }}
-          >
-            <option value="" disabled>
-              File của bạn
-            </option>
-            {COMPOSE_SAMPLES.map(({ id, title }) => (
-              <option key={id} value={id}>
-                {title}
+      <div className="compose-main">
+        <header>
+          <h2 id="compose-setup-title">File Compose</h2>
+          <label className="compose-sample">
+            <span className="visually-hidden">Mẫu</span>
+            <select
+              value={
+                COMPOSE_SAMPLES.find((sample) => sample.source === source)
+                  ?.id ?? ""
+              }
+              onChange={(event) => {
+                const sample = COMPOSE_SAMPLES.find(
+                  ({ id }) => id === event.target.value,
+                );
+                if (sample) setSource(sample.source);
+              }}
+            >
+              <option value="" disabled>
+                File của bạn
               </option>
+              {COMPOSE_SAMPLES.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+        <div className="compose-editor">
+          <pre ref={gutter} aria-hidden="true">
+            {Array.from({ length: lines }, (_, index) => (
+              <span key={index} data-severity={marked.get(index + 1)}>
+                {index + 1}
+              </span>
             ))}
-          </select>
-        </label>
-      </header>
-      <div className="compose-editor">
-        <pre ref={gutter} aria-hidden="true">
-          {Array.from({ length: lines }, (_, index) => (
-            <span key={index} data-severity={marked.get(index + 1)}>
-              {index + 1}
-            </span>
-          ))}
-        </pre>
-        <textarea
-          ref={editor}
-          aria-label="Nội dung docker-compose.yml"
-          aria-invalid={errors.length > 0 || undefined}
-          aria-describedby="compose-summary"
-          value={source}
-          onChange={(event) => setSource(event.target.value)}
-          onScroll={(event) => {
-            if (gutter.current)
-              gutter.current.scrollTop = event.currentTarget.scrollTop;
-          }}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoComplete="off"
-          wrap="off"
-        />
-      </div>
-      <div className="compose-actions">
-        <button type="button" aria-disabled={!project} onClick={run}>
-          <Play size={16} aria-hidden="true" /> Chạy file này
-        </button>
-        <p id="compose-summary" role="status">
-          {errors.length
-            ? `${errors.length} lỗi cần sửa trước khi chạy.`
-            : `Đọc được ${project?.services.length ?? 0} service. ${source === running ? "" : "Sơ đồ vẫn theo bản trước, hãy chạy lại để cập nhật."}`}
-        </p>
+          </pre>
+          <textarea
+            ref={editor}
+            aria-label="Nội dung docker-compose.yml"
+            aria-invalid={errors.length > 0 || undefined}
+            aria-describedby="compose-summary"
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+            onScroll={(event) => {
+              if (gutter.current)
+                gutter.current.scrollTop = event.currentTarget.scrollTop;
+            }}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            wrap="off"
+          />
+        </div>
+        <div className="compose-actions">
+          <button type="button" aria-disabled={!project} onClick={run}>
+            <Play size={16} aria-hidden="true" /> Chạy file này
+          </button>
+          <p id="compose-summary" role="status">
+            {errors.length
+              ? `${errors.length} lỗi cần sửa, xem chi tiết bên dưới.`
+              : `Đọc được ${project?.services.length ?? 0} service. ${source === running ? "" : "Chạy lại để cập nhật sơ đồ."}`}
+          </p>
+        </div>
       </div>
       {problems.length > 0 && (
         <div className="compose-problems">

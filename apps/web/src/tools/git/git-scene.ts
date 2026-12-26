@@ -76,6 +76,7 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
         icon: "commit",
         title: id,
         status: message,
+        wrapStatus: true,
         tone: id === head.id ? "ok" : "neutral",
         lane: index,
         row: onMain.has(id) ? 1 : 2,
@@ -208,10 +209,10 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
     );
   if (event?.type === "git.merge.conflicted" && state.merge)
     flows.push({
-      path: [commitNode(state.merge.target), "index"],
+      path: [commitNode(state.merge.target), commitNode(head.id)],
       label: "xung đột",
       outcome: "blocked",
-      description: `Thay đổi từ ${state.merge.target} chưa vào được index vì xung đột.`,
+      description: `Thay đổi từ ${state.merge.target} chưa gộp được vào ${head.id} vì xung đột.`,
     });
 
   return {
