@@ -60,9 +60,22 @@ export type SceneFlow = Readonly<{
   description: string;
 }>;
 
+/** A tinted area around nodes that live in the same place. */
+export type SceneGroup = Readonly<{
+  id: string;
+  title: string;
+  tone?: Tone;
+  nodes: readonly string[];
+}>;
+
 export type Scene = Readonly<{
   layout: "lanes" | "tree" | "bus";
   lanes?: readonly string[];
+  groups?: readonly SceneGroup[];
+  /** Smallest card, for scenes whose statuses are longer than the names. */
+  cardWidth?: number;
+  /** On a narrow screen, keep each row together instead of each lane. */
+  keepRows?: boolean;
   nodes: readonly SceneNode[];
   edges: readonly SceneEdge[];
   flows: readonly SceneFlow[];

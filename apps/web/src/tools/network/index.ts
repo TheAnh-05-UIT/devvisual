@@ -25,6 +25,7 @@ const EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
 
 export default defineTool({
   id: "network",
+  title: "Mạng máy tính",
   order: 4,
   labs: [
     defineLab<NetworkState>({

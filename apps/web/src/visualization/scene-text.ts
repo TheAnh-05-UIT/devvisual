@@ -7,6 +7,10 @@ export function describeScene(scene: Scene): readonly string[] {
     ...scene.nodes.map((node) =>
       [`${node.title}: ${node.status}`, ...(node.tags ?? [])].join(", "),
     ),
+    ...(scene.groups ?? []).map(
+      (group) =>
+        `${group.title} gồm: ${group.nodes.map((id) => title.get(id) ?? id).join(", ") || "chưa có gì"}.`,
+    ),
     ...scene.edges.map((edge) => edge.description),
     ...scene.flows.map(
       (flow) =>

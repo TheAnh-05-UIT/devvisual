@@ -10,8 +10,8 @@ export function prefersReducedMotion() {
 }
 
 /** The cursor counts back from the newest frame, so it survives new history. */
-export function usePlayback(frameCount: number) {
-  const [offset, setOffset] = useState(0);
+export function usePlayback(frameCount: number, fromStart = false) {
+  const [offset, setOffset] = useState(fromStart ? frameCount - 1 : 0);
   const [sought, setSought] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);

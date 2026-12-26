@@ -1,0 +1,102 @@
+/*
+ * Every color, type size and space of the site.
+ *
+ * Color carries meaning. The --net tints belong to networks on a diagram and
+ * --error to errors. Everything else is ink on a plain ground.
+ */
+:root {
+  --sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(1.625rem, 3.4vw, 2.125rem);
+  --text-hero: clamp(2rem, 3.8vw, 3.25rem);
+
+  /* Diagram text. Scaling down stops at 93.5%, so notes stay above 12px. */
+  --node-name: 15px;
+  --node-note: 13px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 72px;
+
+  --radius: 6px;
+  --header-height: 48px;
+  --page-gutter: clamp(16px, 2.4vw, 32px);
+}
+
+.learning-app {
+  color-scheme: light;
+  --ground: #ffffff;
+  --slab: #f3f4f6;
+  --slab-strong: #e4e6ea;
+  --ink: #17181c;
+  --ink-soft: #565b66;
+  --ink-faint: #868b96;
+  --error: #c4231a;
+  --on-error: #ffffff;
+
+  /* The control strip. It is the darkest surface in the light theme. */
+  --console: #17181c;
+  --console-raised: #2d2f37;
+  --console-ink: #f7f7f9;
+  --console-soft: #b5b9c3;
+  --console-error: #ff9d92;
+
+  --net-1: #d6e8fb;
+  --net-2: #fbe8b4;
+  --net-3: #e6dbfa;
+  --net-4: #c8edee;
+  --net-5: #e2eab9;
+  --net-1-ink: #1f5c9a;
+  --net-2-ink: #7a5500;
+  --net-3-ink: #6440a8;
+  --net-4-ink: #0d666b;
+  --net-5-ink: #55621a;
+  --net-blend: multiply;
+}
+
+/*
+ * Drawn for a dark room: the ground recedes, running parts light up, the
+ * control strip sits above the ground instead of below it.
+ */
+.learning-app[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #131519;
+  --slab: #1c1f25;
+  --slab-strong: #2e323b;
+  --ink: #eff0f4;
+  --ink-soft: #a9afbc;
+  --ink-faint: #7b8291;
+  --error: #ff8f82;
+  --on-error: #2b0805;
+
+  --console: #252932;
+  --console-raised: #3a3f4b;
+  --console-ink: #f4f5f8;
+  --console-soft: #b3b9c7;
+  --console-error: #ffa79c;
+
+  --net-1: #163353;
+  --net-2: #44350d;
+  --net-3: #35285a;
+  --net-4: #0f3f42;
+  --net-5: #323b16;
+  --net-1-ink: #8fc3f5;
+  --net-2-ink: #e8c263;
+  --net-3-ink: #c2aaf5;
+  --net-4-ink: #74d0d3;
+  --net-5-ink: #bfd075;
+  --net-blend: screen;
+}
+
+.learning-app {
+  --focus: var(--ink);
+}

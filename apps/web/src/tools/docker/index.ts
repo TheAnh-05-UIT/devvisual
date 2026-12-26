@@ -60,6 +60,7 @@ const base = {
 
 export default defineTool({
   id: "docker",
+  title: "Docker",
   order: 3,
   labs: [
     defineLab<DockerState>({

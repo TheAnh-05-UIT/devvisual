@@ -1,5 +1,4 @@
-import { BookOpen } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { LabLesson, LabQuiz } from "../visualization/tool-module";
 
 function Quiz({ quiz }: { quiz: LabQuiz }) {
@@ -28,14 +27,18 @@ function Quiz({ quiz }: { quiz: LabQuiz }) {
 }
 
 /** Every lab follows the same order: problem, observe, try, explain, check. */
-export function LabLessonPanel({ lesson }: { lesson: LabLesson }) {
+export function LabLessonPanel({
+  lesson,
+  intro,
+}: {
+  lesson: LabLesson;
+  /** Link to the article that tells the story behind this lab. */
+  intro?: ReactNode;
+}) {
   return (
-    <section className="lab-panel lab-lesson" aria-labelledby="guide-title">
-      <header className="lab-panel-header">
-        <h2 id="guide-title">
-          <BookOpen size={18} aria-hidden="true" /> Bài học
-        </h2>
-      </header>
+    <section className="lab-lesson" aria-labelledby="guide-title">
+      <h2 id="guide-title">Bài học</h2>
+      {intro}
       <div className="lab-lesson-body">
         <section>
           <h3>Vấn đề</h3>

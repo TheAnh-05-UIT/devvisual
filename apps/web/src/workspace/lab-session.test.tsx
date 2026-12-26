@@ -64,7 +64,7 @@ it("explains a selected component at the current step", () => {
 });
 
 it("rejects two labs with the same id", () => {
-  const tool = { id: "x", order: 0, labs: [counter] };
+  const tool = { id: "x", title: "x", order: 0, labs: [counter] };
   expect(() => collectLabs([tool, tool])).toThrow(/Duplicate lab id/);
 });
 

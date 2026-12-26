@@ -1,4 +1,4 @@
-import { ArrowRight, TerminalSquare } from "lucide-react";
+import { SunMoon } from "lucide-react";
 import {
   useEffect,
   useState,
@@ -50,6 +50,17 @@ export function LearningShell({
     return () => window.removeEventListener("pageshow", restoreTheme);
   }, []);
 
+  // Scrollbars, the area behind the page and the browser bar follow the theme.
+  useEffect(() => {
+    const root = document.documentElement;
+    const ground = appearance === "dark" ? "#131519" : "#ffffff";
+    root.style.colorScheme = appearance;
+    root.style.background = ground;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", ground);
+  }, [appearance]);
+
   function changeTheme(value: string) {
     if (value !== "system" && value !== "light" && value !== "dark") return;
     setTheme(value);
@@ -65,56 +76,75 @@ export function LearningShell({
       <a className="skip-link" href="#main-content">
         Chuyển đến nội dung chính
       </a>
-      <header className="learning-topbar">
-        <div className="learning-width learning-topbar-inner">
+      <header className="site-bar">
+        <a className="site-name" href="/" aria-label="DevVisual, trang chủ">
+          <svg viewBox="0 0 26 20" aria-hidden="true">
+            <rect width="17" height="20" rx="4" fill="var(--net-1)" />
+            <rect
+              x="9"
+              width="17"
+              height="20"
+              rx="4"
+              fill="var(--net-2)"
+              style={{ mixBlendMode: "var(--net-blend)" as "multiply" }}
+            />
+            <rect
+              x="10.5"
+              y="7"
+              width="5"
+              height="6"
+              rx="1"
+              fill="var(--ink)"
+            />
+          </svg>
+          <span translate="no">DevVisual</span>
+        </a>
+        <nav className="site-nav" aria-label="Điều hướng chính">
           <a
-            className="learning-wordmark"
-            href="/"
-            aria-label="DevVisual, trang chủ"
+            href="/workspace"
+            aria-current={page === "workspace" ? "location" : undefined}
           >
-            <TerminalSquare size={25} aria-hidden="true" /> DevVisual
+            Phòng thực hành
           </a>
-          <nav className="learning-nav" aria-label="Điều hướng chính">
-            <a
-              href="/courses"
-              aria-current={
-                page === "courses"
-                  ? "page"
-                  : page === "course"
-                    ? "location"
-                    : undefined
-              }
-            >
-              Khóa học
-            </a>
-            <a
-              href="/workspace"
-              aria-current={page === "workspace" ? "location" : undefined}
-            >
-              Mở phòng thực hành
-            </a>
-          </nav>
-          <label className="learning-theme">
-            Giao diện
-            <select
-              value={theme}
-              onChange={(event) => changeTheme(event.target.value)}
-            >
-              <option value="system">Hệ thống</option>
-              <option value="light">Sáng</option>
-              <option value="dark">Tối</option>
-            </select>
-          </label>
-        </div>
+          <a
+            href="/courses"
+            aria-current={
+              page === "courses"
+                ? "page"
+                : page === "course"
+                  ? "location"
+                  : undefined
+            }
+          >
+            Khóa học
+          </a>
+        </nav>
+        <label className="site-theme">
+          <span className="visually-hidden">Giao diện</span>
+          <SunMoon size={18} aria-hidden="true" />
+          <select
+            name="theme"
+            value={theme}
+            onChange={(event) => changeTheme(event.target.value)}
+          >
+            <option value="system">Hệ thống</option>
+            <option value="light">Sáng</option>
+            <option value="dark">Tối</option>
+          </select>
+        </label>
       </header>
-      <main className="learning-width" id="main-content" tabIndex={-1}>
+      <main
+        className={
+          page === "home" || page === "workspace" ? "" : "learning-width"
+        }
+        id="main-content"
+        tabIndex={-1}
+      >
         {children}
       </main>
-      <footer className="learning-width learning-footer">
-        <a href="/">DevVisual</a>
-        <a href="mailto:hello@devvisual.io">
-          Liên hệ <ArrowRight size={16} aria-hidden="true" />
-        </a>
+      <footer className="site-foot">
+        <span>Mọi lệnh đều là mô phỏng, chạy trong trình duyệt của bạn.</span>
+        <a href="mailto:hello@devvisual.io">Liên hệ</a>
       </footer>
     </div>
   );

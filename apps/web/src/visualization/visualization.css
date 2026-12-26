@@ -1,233 +1,285 @@
-.learning-app {
-  --tone-neutral: #55685f;
-  --tone-active: #185db1;
-  --tone-ok: #1b7549;
-  --tone-warn: #8d5300;
-  --tone-error: #b02a22;
-  --tone-off: #6a7971;
-  --grid-dot: #cfd9d1;
-  --edge: #8c9d94;
-}
-
-.learning-app[data-theme="dark"] {
-  --tone-neutral: #a9bdb1;
-  --tone-active: #93c9ff;
-  --tone-ok: #74dba8;
-  --tone-warn: #f2bd6b;
-  --tone-error: #ffa294;
-  --tone-off: #8b9d93;
-  --grid-dot: #2c3d35;
-  --edge: #5f756a;
-}
-
-.scene-stage [data-tone="neutral"] {
-  --tone: var(--tone-neutral);
-}
-.scene-stage [data-tone="active"] {
-  --tone: var(--tone-active);
-}
-.scene-stage [data-tone="ok"] {
-  --tone: var(--tone-ok);
-}
-.scene-stage [data-tone="warn"] {
-  --tone: var(--tone-warn);
-}
-.scene-stage [data-tone="error"] {
-  --tone: var(--tone-error);
-}
-.scene-stage [data-tone="off"] {
-  --tone: var(--tone-off);
+.scene-frame {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ground);
 }
 
 .scene-viewport {
-  display: grid;
-  min-height: 210px;
-  max-height: clamp(230px, 52vh, 560px);
-  align-items: center;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
-  background: radial-gradient(var(--grid-dot) 1px, transparent 1.4px) 0 0 / 18px
-    18px;
-  scrollbar-gutter: stable;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
+}
+
+/* Auto margins center the map and still let it scroll to its first pixel. */
+.scene-sizer {
+  flex: none;
+  margin: auto;
 }
 
 .scene-canvas {
   position: relative;
+  transform-origin: 0 0;
 }
 
 .scene-lines {
   position: absolute;
   inset: 0;
   overflow: visible;
+  isolation: isolate;
+}
+
+[data-net="1"] {
+  --net: var(--net-1);
+  --net-ink: var(--net-1-ink);
+}
+[data-net="2"] {
+  --net: var(--net-2);
+  --net-ink: var(--net-2-ink);
+}
+[data-net="3"] {
+  --net: var(--net-3);
+  --net-ink: var(--net-3-ink);
+}
+[data-net="4"] {
+  --net: var(--net-4);
+  --net-ink: var(--net-4-ink);
+}
+[data-net="5"] {
+  --net: var(--net-5);
+  --net-ink: var(--net-5-ink);
+}
+
+.scene-region {
+  fill: var(--net);
+  mix-blend-mode: var(--net-blend);
+  transition: opacity 0.2s;
+}
+
+/* A machine, a subnet or a site that holds several parts. */
+.scene-group {
+  fill: var(--slab);
+}
+
+.scene-group[data-tone="active"] {
+  fill: var(--net-1);
+}
+
+.scene-group[data-tone="ok"] {
+  fill: var(--net-4);
+}
+
+.scene-group[data-tone="warn"] {
+  fill: var(--net-2);
+}
+
+.scene-group[data-tone="error"] {
+  fill: color-mix(in srgb, var(--error) 9%, var(--ground));
+  stroke: var(--error);
+  stroke-dasharray: 5 5;
+}
+
+.scene-canvas[data-selected]
+  :is(.scene-region, .scene-edge):not([data-related]) {
+  opacity: 0.3;
 }
 
 .scene-edge,
 .scene-trace {
   fill: none;
-  stroke: var(--edge);
-  stroke-width: 1.75;
-  transition: stroke 0.2s;
+  stroke-linejoin: round;
+  stroke: var(--ink-faint);
+  stroke-width: 1.5;
 }
 
-.scene-edge:is([data-tone="ok"], [data-tone="warn"], [data-tone="error"]),
-.scene-edge[data-tone="active"] {
-  stroke: var(--tone);
+.scene-edge:is([data-tone="ok"], [data-tone="warn"], [data-tone="active"]) {
+  stroke: var(--ink);
 }
 
-.scene-edge[data-tone="off"] {
-  opacity: 0.55;
-}
-
-.scene-canvas[data-selected] .scene-edge:not([data-related]) {
-  opacity: 0.28;
+.scene-edge[data-tone="error"] {
+  stroke: var(--error);
 }
 
 .scene-edge[data-related] {
-  stroke-width: 2.75;
-}
-
-.scene-trace {
-  stroke: var(--tone-active);
   stroke-width: 3;
 }
 
+.scene-trace {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
 .scene-trace[data-outcome="blocked"] {
-  stroke: var(--tone-error);
+  stroke: var(--error);
   stroke-dasharray: 4 5;
 }
 
 .scene-lane {
   position: absolute;
-  color: var(--muted-text);
-  font-size: 0.8125rem;
-  font-weight: 650;
+  color: var(--ink-soft);
+  font-size: var(--node-note);
   line-height: 18px;
 }
 
 .scene-edge-label {
   position: absolute;
-  padding: 0 5px;
+  padding: 0 6px;
   transform: translate(-50%, -50%);
-  border-radius: 3px;
-  background: var(--surface);
-  color: var(--tone);
-  font: 500 0.75rem/18px var(--mono);
+  border-radius: 4px;
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--node-note);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
   white-space: nowrap;
 }
 
+.scene-edge-label:is([data-tone="off"], [data-tone="neutral"]) {
+  color: var(--ink-soft);
+}
+
+.scene-edge-label[data-tone="error"] {
+  color: var(--error);
+}
+
 .scene-edge-label[data-upright] {
-  padding: 5px 0;
+  padding: 6px 0;
   writing-mode: vertical-rl;
 }
 
+/*
+ * One look per state, readable without color. Solid ink is the part that is
+ * changing now, a dot means running, dashes mean stopped or absent.
+ */
 .scene-node {
   position: absolute;
   top: 0;
   left: 0;
   display: grid;
   align-content: center;
-  gap: 1px;
-  padding: 5px 10px;
-  border: 1.5px solid var(--edge);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
+  padding: 0 11px;
+  border: 1.5px solid color-mix(in srgb, var(--ink-faint) 55%, var(--ground));
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
   transition:
     transform 0.25s ease-out,
-    border-color 0.2s,
-    opacity 0.2s;
+    background-color 0.25s,
+    color 0.25s;
 }
 
-.scene-node:is([data-tone="active"], [data-tone="ok"]),
-.scene-node:is([data-tone="warn"], [data-tone="error"]) {
-  border-color: var(--tone);
+.scene-node[data-tone="ok"] .scene-node-status::before {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
+}
+
+.scene-node[data-tone="active"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.scene-node[data-tone="warn"] {
+  padding-inline: 9.5px;
+  border: 3px solid var(--ink);
+}
+
+.scene-node[data-tone="error"] {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--on-error);
 }
 
 .scene-node[data-tone="off"] {
-  border-style: dashed;
-  background: var(--canvas);
+  border: 1.5px dashed var(--ink-faint);
+  background: color-mix(in srgb, var(--ground) 70%, transparent);
+  color: var(--ink-soft);
 }
 
 .scene-node:hover {
-  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 4px var(--ink-faint);
 }
 
 .scene-node[aria-pressed="true"] {
-  box-shadow: 0 0 0 3px var(--accent);
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 5px var(--ink);
 }
 
-.scene-node:focus-visible {
+html[data-input="keyboard"] .scene-node:focus-visible {
   z-index: 3;
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline-offset: 4px;
 }
 
-.scene-node-title {
+.scene-node-title,
+.scene-node-status {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
-  font: 650 0.875rem/1.3 var(--mono);
+  gap: 8px;
 }
 
-.scene-node-title svg {
+.scene-node-title {
+  font-size: var(--node-name);
+  font-weight: 600;
+  line-height: 21px;
+}
+
+.scene-node svg {
   flex: none;
-  color: var(--tone);
 }
 
 .scene-node-title > span,
-.scene-node-status {
+.scene-node-status > span,
+.scene-node-tags {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.scene-node-title small {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: var(--node-note);
+  font-weight: 400;
+}
+
 .scene-node-status {
-  color: var(--tone);
-  font-size: 0.75rem;
-  line-height: 1.35;
+  gap: 5px;
+  font-size: var(--node-note);
+  line-height: 18px;
 }
 
 .scene-node-tags {
-  display: flex;
-  gap: 4px;
-  overflow: hidden;
-  margin-top: 3px;
-}
-
-.scene-node-tags > span {
-  overflow: hidden;
-  padding: 0 5px;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  font: 500 0.6875rem/16px var(--mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The last tag gives way first. */
-.scene-node-tags > span:not(:last-child) {
-  flex: none;
-}
-
-.scene-node[data-compact] {
-  padding: 2px 8px;
+  font-size: var(--node-note);
+  line-height: 18px;
 }
 
 .scene-node[data-shape="bus"] {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 10px;
-  border-radius: 14px;
-  background: var(--bus, var(--canvas));
+  padding: 0 12px 0 20px;
+  border: 0;
+  background: none;
+  color: var(--net-ink);
 }
 
-/* Keeps the name of a long bar in view while the diagram scrolls. */
+/* Keeps the name of a long network in view while the map scrolls. */
 .scene-canvas:not([data-narrow])
   .scene-node[data-shape="bus"]
   > .scene-node-title {
@@ -235,8 +287,19 @@
   left: calc(12px - var(--node-x));
 }
 
+@media (max-width: 899px) {
+  /* Cards fill a small screen, so the buttons get their own line. */
+  .scene-frame {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .scene-frame > .scene-zoom {
+    position: static;
+    justify-self: end;
+  }
+}
+
 .scene-canvas[data-narrow] .scene-node[data-shape="bus"] {
-  flex-direction: row;
   justify-content: center;
   padding: 10px 0;
   writing-mode: vertical-rl;
@@ -248,14 +311,17 @@
   top: 0;
   left: 0;
   display: inline-flex;
-  max-width: 170px;
+  max-width: 190px;
   align-items: center;
-  gap: 3px;
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--tone-active);
-  color: var(--surface);
-  font: 650 0.75rem/18px var(--mono);
+  gap: 4px;
+  padding: 1px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 20px;
   offset-anchor: 50% 50%;
   offset-rotate: 0deg;
   animation: scene-travel var(--flow-duration) ease-in-out both;
@@ -264,8 +330,11 @@
 }
 
 .scene-packet[data-outcome="blocked"] {
-  --flow-end: 60%;
-  background: var(--tone-error);
+  /* Short lines keep the packet between the cards. */
+  --flow-end: max(50%, min(60%, 100% - var(--half) - 9px));
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--on-error);
 }
 
 @keyframes scene-travel {
@@ -273,8 +342,111 @@
     offset-distance: 0%;
   }
   to {
-    offset-distance: var(--flow-end, 100%);
+    offset-distance: var(--flow-end, max(50%, 100% - var(--half)));
   }
+}
+
+.scene-zoom {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ground) 85%, transparent);
+}
+
+.scene-zoom[data-corner^="top"] {
+  top: 6px;
+  bottom: auto;
+}
+
+.scene-zoom[data-corner$="left"] {
+  right: auto;
+  left: 6px;
+}
+
+.scene-zoom button {
+  display: inline-flex;
+  min-width: 36px;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scene-zoom button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.scene-zoom button:not([aria-disabled="true"]):hover {
+  color: var(--ink);
+  background: var(--slab-strong);
+}
+
+.scene-zoom button[aria-disabled="true"] {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+/* The strip below a map: explanation, playback and commands. */
+.console {
+  --focus: var(--console-ink);
+  background: var(--console);
+  color: var(--console-ink);
+}
+
+.console button {
+  display: inline-flex;
+  min-width: 36px;
+  min-height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--console-raised);
+  color: var(--console-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.console button:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--console-raised), var(--console-ink) 18%);
+}
+
+.console button[aria-disabled="true"] {
+  background: none;
+  color: var(--console-soft);
+  cursor: default;
+}
+
+.console .console-primary:not([aria-disabled="true"]) {
+  padding-inline: 14px;
+  background: var(--console-ink);
+  color: var(--console);
+  font-weight: 600;
+}
+
+.console .console-primary:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--console-ink), var(--console) 12%);
+}
+
+.console p {
+  margin: 0;
+  color: inherit;
 }
 
 .scene-notes,
@@ -282,43 +454,31 @@
   overflow-wrap: anywhere;
 }
 
-.scene-notes {
-  min-height: 92px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--lab-line);
-}
-
 .scene-detail h3 {
-  margin: 0;
-  font-size: 0.9375rem;
+  margin: 0 0 2px;
+  font-size: var(--text-md);
+  font-weight: 600;
   line-height: 1.4;
 }
 
-.scene-detail h3 span {
-  color: var(--tone);
-  font-size: 0.8125rem;
-}
-
-.scene-detail h3 small {
-  color: var(--muted-text);
-  font-size: 0.8125rem;
-  font-weight: 450;
+.scene-detail h3 :is(span, small) {
+  margin-inline-start: 8px;
+  color: var(--console-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .scene-detail p {
-  max-width: 72ch;
-  margin-top: 2px;
-  color: var(--text);
-  font-size: 0.9375rem;
+  max-width: 76ch;
   line-height: 1.5;
 }
 
 .scene-detail dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
+  gap: 2px 20px;
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
 }
 
 .scene-detail dl div {
@@ -328,13 +488,12 @@
 }
 
 .scene-detail dt {
-  color: var(--muted-text);
+  color: var(--console-soft);
 }
 
 .scene-detail dd {
   margin: 0;
   font-family: var(--mono);
-  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -342,46 +501,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
-}
-
-.scene-actions button {
-  min-height: 44px;
-  padding: 4px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--canvas);
-  color: var(--accent);
-  font: 600 0.875rem inherit;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.scene-actions button:hover {
-  border-color: var(--accent);
-}
-
-.scene-text {
-  padding-inline: 14px;
-  border-top: 1px solid var(--lab-line);
-  font-size: 0.875rem;
+  margin-top: 8px;
 }
 
 .scene-text summary {
   min-height: 44px;
-  padding-block: 11px;
-  color: var(--accent);
+  padding-block: 10px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .scene-text ul {
-  margin: 6px 0 12px;
+  margin: 8px 0 0;
   padding-inline-start: 20px;
-}
-
-@media (max-width: 559px) {
-  .scene-viewport {
-    max-height: 62vh;
-  }
 }

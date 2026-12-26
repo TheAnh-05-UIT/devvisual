@@ -9,11 +9,16 @@ export type SceneLayout = Readonly<{
   boxes: ReadonlyMap<string, Box>;
   edges: ReadonlyMap<string, readonly Point[]>;
   laneLabels: readonly (Point & Readonly<{ text: string }>)[];
+  /** Tinted ground of each network: its bar, and the area behind its members. */
+  regions?: ReadonlyMap<string, readonly Box[]>;
+  groups: ReadonlyMap<string, Box>;
 }>;
+type CoreLayout = Omit<SceneLayout, "groups">;
 
 const NARROW_WIDTH = 560;
-const CARD = { w: 152, h: 62, tagRow: 24 };
-const TREE = { w: 156, h: 40 };
+const CARD = { w: 136, maxW: 280, h: 50, tagRow: 18, rowGap: 12 };
+const TREE = { w: 150, h: 42 };
+const REGION_PAD = 14;
 const PAD = 16;
 
 const center = (box: Box): Point => ({
@@ -64,8 +69,48 @@ function connect(a: Box, b: Box, preferVertical: boolean): Point[] {
   );
 }
 
-function cardHeight(node: SceneNode) {
-  return CARD.h + (node.tags?.length ? CARD.tagRow : 0);
+/** The first tag shares the title row if both fit. */
+export function tagFits({ title, tags }: SceneNode, width: number) {
+  return (
+    !tags?.length ||
+    54 + textWidth(title, 15.6) + 12 + textWidth(tags[0]!, 13) <= width + 1
+  );
+}
+
+/** Tags that do not share the title row get their own row. */
+function cardHeight(node: SceneNode, width = Infinity) {
+  const below = (node.tags?.length ?? 0) - (tagFits(node, width) ? 1 : 0);
+  return CARD.h + (below > 0 ? CARD.tagRow : 0);
+}
+
+/**
+ * Room for the whole title and the tags. The status is left out, because it
+ * changes with every step and the diagram should hold still. A scene with long
+ * statuses asks for wider cards with `cardWidth`.
+ */
+function cardWidth({ title, tags }: SceneNode, minimum: number) {
+  const [tag, ...more] = tags ?? [];
+  const wanted = Math.max(
+    54 + textWidth(title, 15.6) + (tag ? 12 + textWidth(tag, 13) : 0),
+    more.length ? 30 + textWidth(more.join(", "), 13) : 0,
+  );
+  return Math.round(Math.min(CARD.maxW, Math.max(minimum, wanted)));
+}
+
+/** Width of a text in Be Vietnam Pro, a little on the safe side. */
+export function textWidth(text: string, size: number) {
+  let em = 0;
+  for (const letter of text.normalize("NFD")) {
+    if (/\p{M}/u.test(letter)) continue;
+    em += /[mwMW]/.test(letter)
+      ? 0.9
+      : /[ijlrtfI.,:;'|!()[\]\s]/.test(letter)
+        ? 0.36
+        : /[A-ZĐ→]/.test(letter)
+          ? 0.72
+          : 0.61;
+  }
+  return em * size;
 }
 
 function connectAll(
@@ -118,126 +163,243 @@ function avoidCards(
   return lines;
 }
 
-function layoutLanes(scene: Scene, available: number): SceneLayout {
+/**
+ * An edge that skips a lane may run behind the cards between. It takes the free
+ * rail above all cards instead and comes down in front of its target.
+ */
+function overCards(
+  lines: Map<string, readonly Point[]>,
+  scene: Scene,
+  boxes: ReadonlyMap<string, Box>,
+) {
+  for (const { id, from, to } of scene.edges) {
+    const a = boxes.get(from);
+    const b = boxes.get(to);
+    const line = lines.get(id);
+    if (!a || !b || !line || b.x < a.x + a.w) continue;
+    const hidden = [...boxes].some(
+      ([other, box]) =>
+        other !== from &&
+        other !== to &&
+        line.some(
+          ({ x, y }) =>
+            x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h,
+        ),
+    );
+    if (!hidden) continue;
+    const out = a.x + a.w + 14;
+    const down = b.x - 18;
+    lines.set(id, [
+      { x: a.x + a.w, y: center(a).y },
+      { x: out, y: center(a).y },
+      { x: out, y: 4 },
+      { x: down, y: 4 },
+      { x: down, y: center(b).y },
+      { x: b.x, y: center(b).y },
+    ]);
+  }
+  return lines;
+}
+
+function layoutLanes(
+  scene: Scene,
+  available: number,
+  phone: boolean,
+  compact: boolean,
+): CoreLayout {
   const lanes = new Map<number, SceneNode[]>();
   for (const node of scene.nodes) {
     const lane = node.lane ?? 0;
     lanes.set(lane, [...(lanes.get(lane) ?? []), node]);
   }
   const order = [...lanes.keys()].sort((a, b) => a - b);
-  const laneCount = Math.max(order.length, 1);
-  const minimum = laneCount * CARD.w + (laneCount - 1) * 44 + PAD * 2;
-  const narrow = minimum > available && available < NARROW_WIDTH;
+  const position = new Map(order.map((lane, index) => [lane, index]));
+  const smallest = scene.cardWidth ?? CARD.w;
+  const widths = order.map((lane) =>
+    Math.max(...lanes.get(lane)!.map((node) => cardWidth(node, smallest))),
+  );
+  const laneOf = new Map(
+    scene.nodes.map(({ id, lane }) => [id, position.get(lane ?? 0)!]),
+  );
+  // Each gap gets the room that the labels crossing it need.
+  const rooms = order.slice(1).map((_, index) =>
+    Math.max(
+      40,
+      ...scene.edges.map(({ from, to, label }) => {
+        const a = laneOf.get(from) ?? 0;
+        const b = laneOf.get(to) ?? 0;
+        return label && Math.min(a, b) === index && Math.abs(a - b) === 1
+          ? textWidth(label, 13) + 32
+          : 0;
+      }),
+    ),
+  );
+  const cardsWidth = widths.reduce((sum, width) => sum + width, 0);
+  const minimum =
+    cardsWidth + rooms.reduce((sum, room) => sum + room, 0) + PAD * 2;
+  const narrow = minimum > available && phone;
   const boxes = new Map<string, Box>();
   const laneLabels: (Point & { text: string })[] = [];
-  const rowHeight =
-    Math.max(CARD.h, ...scene.nodes.map((node) => cardHeight(node))) + 20;
-  const titled = Boolean(scene.lanes?.length);
-  const head = titled ? 26 : 0;
+  const cardH = Math.max(
+    CARD.h,
+    ...scene.nodes.map((node) =>
+      cardHeight(node, widths[position.get(node.lane ?? 0)!]),
+    ),
+  );
+  const rowGap = compact ? 7 : CARD.rowGap;
+  const rowHeight = cardH + rowGap;
+  const grouped = Boolean(scene.groups?.some(({ title }) => title));
+  const head = scene.lanes?.length || grouped ? (compact ? 22 : 28) : 0;
+  // A titled group that starts on a lower row needs room for its title.
+  const rowOf = new Map(scene.nodes.map(({ id, row }) => [id, row ?? 0]));
+  const titleRows = (scene.groups ?? [])
+    .filter(({ title }) => title)
+    .map(({ nodes }) => Math.min(...nodes.map((id) => rowOf.get(id) ?? 0)))
+    .filter((row) => row > 0);
+  const offsetOf = (row: number) =>
+    34 * new Set(titleRows.filter((start) => start <= row)).size;
 
   if (narrow) {
     const inner = available - PAD * 2;
-    const perRow = Math.max(1, Math.floor((inner + 12) / (124 + 12)));
-    let y = PAD;
-    for (const lane of order) {
-      const nodes = lanes.get(lane)!;
-      const text = scene.lanes?.[lane];
+    // Names decide how many cards share a line. A long status may be cut.
+    const cardW = Math.min(
+      inner,
+      Math.max(
+        104,
+        ...scene.nodes.map(({ title }) => 54 + textWidth(title, 15.6)),
+      ),
+    );
+    const most = Math.max(1, Math.floor((inner + 12) / (cardW + 12)));
+    const lines = scene.keepRows
+      ? [...new Set(scene.nodes.map(({ row }) => row ?? 0))]
+          .sort((a, b) => a - b)
+          .map((row) => ({
+            text: undefined,
+            nodes: scene.nodes.filter((node) => (node.row ?? 0) === row),
+          }))
+      : order.map((lane) => ({
+          text: scene.lanes?.[lane],
+          nodes: lanes.get(lane)!,
+        }));
+    const between = grouped ? 50 : 32;
+    let y = PAD + (grouped ? 14 : 0);
+    for (const { text, nodes } of lines) {
       if (text) {
         laneLabels.push({ text, x: PAD, y: y + 12 });
         y += head;
       }
-      const fixed = nodes.some(({ row }) => row !== undefined);
-      const slots = fixed
-        ? Math.max(
-            ...scene.nodes.map(({ row }) => (row ?? 0) + 1),
-            nodes.length,
-          )
-        : Math.min(nodes.length, perRow);
-      const w = Math.min(CARD.w, (inner - (slots - 1) * 12) / slots);
-      const used = slots * w + (slots - 1) * 12;
-      const lineHeight = Math.max(...nodes.map((node) => cardHeight(node)));
+      // Labelled steps need the room between cards, so they go one per line.
+      const ids = new Set(nodes.map(({ id }) => id));
+      const steps =
+        nodes.length > 1 &&
+        scene.edges.some(
+          ({ from, to, label }) => label && ids.has(from) && ids.has(to),
+        );
+      const perRow = steps ? 1 : most;
+      const lineGap = steps ? 30 : 12;
+      // Rows become columns while they fit, and wrap like the others if not.
+      const rows = nodes.map(({ row }) => row);
+      const slots = Math.max(
+        nodes.length,
+        ...scene.nodes.map(({ row }) => (row ?? 0) + 1),
+      );
+      const fixed =
+        !scene.keepRows &&
+        !steps &&
+        rows.every((row) => row !== undefined) &&
+        (inner - (slots - 1) * 12) / slots >= cardW;
+      const columns = fixed ? slots : Math.min(nodes.length, perRow);
+      const w = Math.min(
+        Math.max(cardW, 172),
+        (inner - (columns - 1) * 12) / columns,
+      );
+      const used = columns * w + (columns - 1) * 12;
+      const lineHeight = Math.max(...nodes.map((node) => cardHeight(node, w)));
       nodes.forEach((node, index) => {
         const column = fixed ? (node.row ?? 0) : index % perRow;
         const line = fixed ? 0 : Math.floor(index / perRow);
         boxes.set(node.id, {
           x: PAD + (inner - used) / 2 + column * (w + 12),
-          y: y + line * (lineHeight + 12),
+          y: y + line * (lineHeight + lineGap),
           w,
-          h: cardHeight(node),
+          h: cardHeight(node, w),
         });
       });
-      const lines = fixed ? 1 : Math.ceil(nodes.length / perRow);
-      y += lines * lineHeight + (lines - 1) * 12 + 38;
+      const count = fixed ? 1 : Math.ceil(nodes.length / perRow);
+      y += count * lineHeight + (count - 1) * lineGap + between;
     }
     return {
       narrow,
       width: available,
-      height: y - 38 + PAD,
+      height: y - between + PAD,
       boxes,
       edges: avoidCards(connectAll(scene.edges, boxes, true), scene, boxes),
       laneLabels,
     };
   }
 
-  const gap = Math.min(
-    laneCount > 2 ? 120 : 280,
-    Math.max(
-      44,
-      (available - PAD * 2 - laneCount * CARD.w) / Math.max(laneCount - 1, 1),
-    ),
-  );
-  const contentWidth = laneCount * CARD.w + (laneCount - 1) * gap;
+  const spare = Math.max(0, available - minimum) / Math.max(rooms.length, 1);
+  const extra = Math.min(order.length > 2 ? 64 : 160, spare);
+  const gaps = rooms.map((room) => room + extra);
+  const contentWidth = cardsWidth + gaps.reduce((sum, gap) => sum + gap, 0);
   const left = Math.max(PAD, (available - contentWidth) / 2);
   const slots = Math.max(
     1,
     ...order.map((lane) => {
       const nodes = lanes.get(lane)!;
-      return Math.max(
-        nodes.length,
-        ...nodes.map(({ row }) => Math.ceil((row ?? 0) + 1)),
-      );
+      return Math.max(nodes.length, ...nodes.map(({ row }) => (row ?? 0) + 1));
     }),
   );
-  const contentHeight = slots * rowHeight - 20;
+  const contentHeight = slots * rowHeight - rowGap + offsetOf(slots);
+  let x = left;
   order.forEach((lane, column) => {
     const nodes = lanes.get(lane)!;
-    const x = left + column * (CARD.w + gap);
+    const w = widths[column]!;
     const text = scene.lanes?.[lane];
     if (text) laneLabels.push({ text, x, y: PAD + 12 });
-    const stacked = nodes.length * rowHeight - 20;
+    const stacked = nodes.length * rowHeight - rowGap;
     nodes.forEach((node, index) => {
-      const h = cardHeight(node);
+      const h = cardHeight(node, w);
       const slot =
         node.row === undefined
           ? (contentHeight - stacked) / 2 + index * rowHeight
-          : node.row * rowHeight;
+          : node.row * rowHeight + offsetOf(node.row);
       boxes.set(node.id, {
         x,
-        y: PAD + head + slot + (rowHeight - 20 - h) / 2,
-        w: CARD.w,
+        y: PAD + head + slot + (cardH - h) / 2,
+        w,
         h,
       });
     });
+    x += w + (gaps[column] ?? 0);
   });
   return {
     narrow,
     width: Math.max(available, contentWidth + PAD * 2),
     height: contentHeight + head + PAD * 2,
     boxes,
-    edges: connectAll(scene.edges, boxes, false),
+    edges: overCards(connectAll(scene.edges, boxes, false), scene, boxes),
     laneLabels,
   };
 }
 
 /** Nodes arrive in preorder. Edges point from a parent to a child. */
-function layoutTree(scene: Scene, available: number): SceneLayout {
+function layoutTree(
+  scene: Scene,
+  available: number,
+  phone: boolean,
+): CoreLayout {
+  const treeW = Math.max(
+    TREE.w,
+    ...scene.nodes.map((node) => cardWidth(node, TREE.w)),
+  );
   const depth = Math.max(0, ...scene.nodes.map(({ lane }) => lane ?? 0));
-  const narrow = available < NARROW_WIDTH;
+  const narrow = phone;
   const boxes = new Map<string, Box>();
   const step = narrow
     ? Math.min(22, (available - PAD * 2 - 110) / Math.max(depth, 1))
-    : TREE.w + 40;
-  const contentWidth = narrow ? available - PAD * 2 : depth * step + TREE.w;
+    : treeW + 40;
+  const contentWidth = narrow ? available - PAD * 2 : depth * step + treeW;
   const left = Math.max(PAD, (available - contentWidth) / 2);
   let row = -1;
   let previousLane = -1;
@@ -250,7 +412,7 @@ function layoutTree(scene: Scene, available: number): SceneLayout {
     boxes.set(node.id, {
       x,
       y: PAD + row * (TREE.h + 10),
-      w: narrow ? Math.min(190, available - PAD - x) : TREE.w,
+      w: narrow ? Math.min(220, available - PAD - x) : treeW,
       h: TREE.h,
     });
   }
@@ -284,11 +446,65 @@ function layoutTree(scene: Scene, available: number): SceneLayout {
 }
 
 /**
+ * Gaps between neighbouring cards. The roomy form spaces them evenly. The
+ * compact form gives each gap only what its label needs, and lifts the longest
+ * labels above the cards until the line fits. A line that cannot fit scrolls,
+ * so its labels stay where they are.
+ */
+function spaceCards(
+  labels: readonly number[],
+  room: number,
+  compact: boolean,
+): Readonly<{ gaps: readonly number[]; lifted: ReadonlySet<number> }> {
+  const none: ReadonlySet<number> = new Set();
+  if (!compact) {
+    const least = Math.max(
+      40,
+      ...labels.map((length) => (length ? length + 34 : 0)),
+    );
+    const even = room / Math.max(labels.length, 1);
+    const gap = Math.min(Math.max(130, least), Math.max(least, even));
+    return { gaps: labels.map(() => gap), lifted: none };
+  }
+  const needs = (lifted: ReadonlySet<number>) =>
+    labels.map((length, index) =>
+      length && !lifted.has(index) ? Math.max(40, length + 28) : 32,
+    );
+  const byLength = labels
+    .map((length, index) => ({ length, index }))
+    .filter(({ length }) => length)
+    .sort((a, b) => b.length - a.length || a.index - b.index)
+    .map(({ index }) => index);
+  for (let count = 0; count <= byLength.length; count += 1) {
+    const lifted = new Set(byLength.slice(0, count));
+    const gaps = needs(lifted);
+    const spare = room - gaps.reduce((sum, gap) => sum + gap, 0);
+    if (spare >= 0)
+      return {
+        gaps: gaps.map((gap) => gap + Math.min(40, spare / gaps.length)),
+        lifted,
+      };
+  }
+  return { gaps: needs(none), lifted: none };
+}
+
+/**
  * Cards sit in one line and plug into network bars. Storage (cards with
  * lane 99) goes after the bars. Narrow diagrams swap the two axes.
  */
 export const STORAGE_LANE = 99;
-function layoutBus(scene: Scene, available: number): SceneLayout {
+function layoutBus(
+  scene: Scene,
+  available: number,
+  phone: boolean,
+  compact: boolean,
+): CoreLayout {
+  const regions = new Map<string, readonly Box[]>();
+  const widths = new Map(
+    scene.nodes
+      .filter(({ shape }) => shape !== "bus")
+      .map((node) => [node.id, cardWidth(node, scene.cardWidth ?? CARD.w)]),
+  );
   const buses = scene.nodes.filter(({ shape }) => shape === "bus");
   const stores = scene.nodes.filter(
     ({ shape, lane }) => shape !== "bus" && lane === STORAGE_LANE,
@@ -309,29 +525,55 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
     scene.edges.flatMap(({ from, to }) =>
       to === id ? [from] : from === id ? [to] : [],
     );
-  const longest = Math.max(
-    0,
-    ...scene.edges.map(({ from, to }) => {
-      const a = column.get(from);
-      const b = column.get(to);
-      return a === undefined || b === undefined ? 0 : Math.abs(a - b);
-    }),
-  );
-  const minimum = cards.length * (CARD.w + 28) + PAD * 2;
-  const narrow = available < NARROW_WIDTH && minimum > available;
-  const busGap = 40;
+  /** How many columns an edge crosses. Zero when it leaves the line. */
+  const distanceOf = ({ from, to }: SceneEdge) => {
+    const a = column.get(from);
+    const b = column.get(to);
+    return a === undefined || b === undefined ? 0 : Math.abs(a - b);
+  };
+  const longest = Math.max(0, ...scene.edges.map(distanceOf));
+  const minimum = cards.reduce((total, { id }, index) => {
+    const near = scene.edges.filter(
+      (edge) =>
+        distanceOf(edge) === 1 &&
+        Math.max(column.get(edge.from)!, column.get(edge.to)!) === index,
+    );
+    const label = Math.max(
+      0,
+      ...near.map(({ label }) => textWidth(label ?? "", 13)),
+    );
+    return total + widths.get(id)! + (index ? Math.max(36, label + 28) : 0);
+  }, PAD * 2);
+  const narrow = phone && minimum > available;
+  const busGap = 32;
+  /** Members in line order, joined into runs when nobody stands between. */
+  const runsOf = (id: string) => {
+    const columns = usersOf(id)
+      .flatMap((user) => column.get(user) ?? [])
+      .sort((a, b) => a - b);
+    const runs: [number, number][] = [];
+    for (const index of columns) {
+      const run = runs.at(-1);
+      if (run && index === run[1] + 1) run[1] = index;
+      else runs.push([index, index]);
+    }
+    return runs.map(([from, to]) => [cards[from]!.id, cards[to]!.id] as const);
+  };
 
   if (narrow) {
     const gutter = longest > 1 || stores.length ? 40 : 12;
     const busArea = buses.length ? 22 + buses.length * busGap : 0;
     const w = Math.max(
       104,
-      Math.min(176, available - PAD - 8 - gutter - busArea),
+      Math.min(
+        Math.max(220, ...widths.values()),
+        available - PAD - 8 - gutter - busArea,
+      ),
     );
     const x = PAD / 2 + gutter;
     let y = PAD;
     for (const node of [...cards, ...stores]) {
-      const h = cardHeight(node);
+      const h = cardHeight(node, w);
       boxes.set(node.id, { x, y, w, h });
       y += h + 30;
     }
@@ -347,6 +589,21 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
         w: 28,
         h: Math.max(150, bottom - top),
       });
+      const bar = boxes.get(id)!;
+      const pad = Math.max(4, 10 - index * 3);
+      regions.set(id, [
+        { ...bar, y: bar.y - pad, h: bar.h + pad * 2 },
+        ...runsOf(id).map(([first, last]) => {
+          const a = boxes.get(first)!;
+          const b = boxes.get(last)!;
+          return {
+            x: x - pad,
+            y: a.y - pad,
+            w: bar.x + bar.w - x + pad,
+            h: b.y + b.h - a.y + pad * 2,
+          };
+        }),
+      ]);
     });
     for (const { id, from, to } of scene.edges) {
       const a = boxes.get(from);
@@ -389,44 +646,81 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
       boxes,
       edges: lines,
       laneLabels: [],
+      regions,
     };
   }
 
-  // Labels between neighbours need room, about 7.4px per monospace character.
-  const labelGap = Math.max(
-    40,
-    ...scene.edges.map(({ from, to, label }) => {
-      const a = column.get(from);
-      const b = column.get(to);
-      return label &&
-        a !== undefined &&
-        b !== undefined &&
-        Math.abs(a - b) === 1
-        ? label.length * 7.4 + 34
-        : 0;
-    }),
+  const cardsWidth = cards.reduce(
+    (total, { id }) => total + widths.get(id)!,
+    0,
   );
-  const gap = Math.min(
-    Math.max(88, labelGap),
-    Math.max(
-      labelGap,
-      (available - PAD * 2 - cards.length * CARD.w) /
-        Math.max(cards.length - 1, 1),
-    ),
+  const leftColumn = (edge: SceneEdge) =>
+    Math.min(column.get(edge.from) ?? 0, column.get(edge.to) ?? 0);
+  const { gaps, lifted } = spaceCards(
+    cards
+      .slice(1)
+      .map((_, index) =>
+        Math.max(
+          0,
+          ...scene.edges
+            .filter(
+              (edge) => distanceOf(edge) === 1 && leftColumn(edge) === index,
+            )
+            .map(({ label }) => textWidth(label ?? "", 13)),
+        ),
+      ),
+    available - PAD * 2 - cardsWidth,
+    compact,
   );
-  const contentWidth = cards.length * (CARD.w + gap) - gap;
+  const contentWidth = cardsWidth + gaps.reduce((sum, gap) => sum + gap, 0);
   const left = Math.max(PAD, (available - contentWidth) / 2);
-  const top = PAD + (longest > 1 ? 26 + longest * 12 : 0);
-  const cardBottom =
-    top + Math.max(CARD.h, ...cards.map((node) => cardHeight(node)));
-  cards.forEach((node, index) => {
-    boxes.set(node.id, {
-      x: left + index * (CARD.w + gap),
-      y: top,
-      w: CARD.w,
-      h: cardHeight(node),
-    });
+  let nextX = left;
+  cards.forEach(({ id }, index) => {
+    boxes.set(id, { x: nextX, y: 0, w: widths.get(id)!, h: 0 });
+    nextX += widths.get(id)! + (gaps[index] ?? 40);
   });
+
+  // Edges over the cards. Where two overlap, the longer one runs higher.
+  const arcs = scene.edges
+    .filter((edge) => {
+      const distance = distanceOf(edge);
+      return distance > 1 || (distance === 1 && lifted.has(leftColumn(edge)));
+    })
+    .map((edge) => {
+      const a = center(boxes.get(edge.from)!).x;
+      const b = center(boxes.get(edge.to)!).x;
+      const inset = a < b ? 12 : -12;
+      return { edge, from: a + inset, to: b - inset, level: 0 };
+    })
+    .sort((a, b) => Math.abs(a.to - a.from) - Math.abs(b.to - b.from));
+  arcs.forEach((arc, index) => {
+    const below = arcs
+      .slice(0, index)
+      .filter(
+        (other) =>
+          Math.max(arc.from, arc.to) > Math.min(other.from, other.to) &&
+          Math.min(arc.from, arc.to) < Math.max(other.from, other.to),
+      );
+    arc.level = Math.max(-1, ...below.map(({ level }) => level)) + 1;
+  });
+  const arcHeight = (level: number) => 28 + level * 24;
+  const top =
+    PAD +
+    (arcs.length
+      ? arcHeight(Math.max(...arcs.map(({ level }) => level))) + 6
+      : 0);
+  const cardBottom =
+    top +
+    Math.max(
+      CARD.h,
+      ...cards.map((node) => cardHeight(node, widths.get(node.id))),
+    );
+  for (const node of cards)
+    boxes.set(node.id, {
+      ...boxes.get(node.id)!,
+      y: top,
+      h: cardHeight(node, widths.get(node.id)),
+    });
   buses.forEach(({ id }, index) => {
     const users = usersOf(id).flatMap((user) => boxes.get(user) ?? []);
     const from = users.length ? Math.min(...users.map((box) => box.x)) : left;
@@ -435,23 +729,39 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
       : left + CARD.w;
     boxes.set(id, {
       x: from,
-      y: cardBottom + 40 + index * busGap,
-      w: Math.max(CARD.w + 48, to - from),
-      h: 28,
+      y: cardBottom + 14 + index * busGap,
+      w: Math.max(CARD.w + 56, to - from),
+      h: 26,
     });
+    const bar = boxes.get(id)!;
+    const pad = Math.max(4, REGION_PAD - index * 4);
+    regions.set(id, [
+      { ...bar, x: bar.x - pad, w: bar.w + pad * 2 },
+      ...runsOf(id).map(([first, last]) => {
+        const a = boxes.get(first)!;
+        const b = boxes.get(last)!;
+        return {
+          x: a.x - pad,
+          y: top - pad,
+          w: b.x + b.w - a.x + pad * 2,
+          h: bar.y + bar.h - top + pad,
+        };
+      }),
+    ]);
   });
-  const storeY = cardBottom + 40 + buses.length * busGap + 24;
+  const storeY = cardBottom + 14 + buses.length * busGap + 16;
   const taken = new Set<number>();
   for (const node of stores) {
     const wanted = column.get(usersOf(node.id)[0] ?? "") ?? 0;
     let slot = wanted;
     while (taken.has(slot)) slot += 1;
     taken.add(slot);
+    const above = boxes.get(cards[slot]?.id ?? "");
     boxes.set(node.id, {
-      x: left + slot * (CARD.w + gap),
+      x: above?.x ?? nextX + (slot - cards.length) * (CARD.maxW + 24),
       y: storeY,
-      w: CARD.w,
-      h: cardHeight(node),
+      w: widths.get(node.id)!,
+      h: cardHeight(node, widths.get(node.id)),
     });
   }
   for (const { id, from, to } of scene.edges) {
@@ -460,10 +770,11 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
     if (!a || !b) continue;
     const bus = busIndex.get(to);
     if (bus !== undefined) {
-      const x = a.x + 26 + (bus % 6) * 14;
+      const x = a.x + 10;
       lines.set(id, [
         { x, y: a.y + a.h },
-        { x, y: b.y + b.h / 2 },
+        // Along the lower edge, clear of the name of the network.
+        { x, y: b.y + b.h - 1 },
       ]);
     } else if (storeIds.has(to)) {
       const x = a.x + a.w - 22;
@@ -474,21 +785,20 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
         { x: end.x, y: end.y - 12 },
         end,
       ]);
-    } else {
-      const distance = Math.abs(
-        (column.get(from) ?? 0) - (column.get(to) ?? 0),
-      );
-      if (distance <= 1) lines.set(id, connect(a, b, false));
-      else {
-        const rise = top - 16 - distance * 12;
-        const start = { x: center(a).x + 12, y: a.y };
-        const end = { x: center(b).x - 12, y: b.y };
-        lines.set(
-          id,
-          sample(start, { x: start.x, y: rise }, { x: end.x, y: rise }, end),
-        );
-      }
-    }
+    } else lines.set(id, connect(a, b, false));
+  }
+  for (const { edge, from, to, level } of arcs) {
+    // A curve reaches three quarters of the way to its control points.
+    const rise = top - arcHeight(level) / 0.75;
+    lines.set(
+      edge.id,
+      sample(
+        { x: from, y: top },
+        { x: from, y: rise },
+        { x: to, y: rise },
+        { x: to, y: top },
+      ),
+    );
   }
   const all = [...boxes.values()];
   return {
@@ -498,13 +808,80 @@ function layoutBus(scene: Scene, available: number): SceneLayout {
     boxes,
     edges: lines,
     laneLabels: [],
+    regions,
   };
 }
 
-export function layoutScene(scene: Scene, available: number): SceneLayout {
-  if (scene.layout === "tree") return layoutTree(scene, available);
-  if (scene.layout === "bus") return layoutBus(scene, available);
-  return layoutLanes(scene, available);
+function layoutCore(
+  scene: Scene,
+  available: number,
+  phone: boolean,
+  compact: boolean,
+): CoreLayout {
+  if (scene.layout === "tree") return layoutTree(scene, available, phone);
+  if (scene.layout === "bus")
+    return layoutBus(scene, available, phone, compact);
+  return layoutLanes(scene, available, phone, compact);
+}
+
+export function layoutScene(
+  scene: Scene,
+  available: number,
+  phone = available < NARROW_WIDTH,
+  compact = false,
+): SceneLayout {
+  const core = layoutCore(scene, available, phone, compact);
+  const groups = new Map<string, Box>();
+  for (const { id, title, nodes } of scene.groups ?? []) {
+    const boxes = nodes.flatMap((node) => core.boxes.get(node) ?? []);
+    if (!boxes.length) continue;
+    const pad = 10;
+    const x = Math.min(...boxes.map((box) => box.x)) - pad;
+    const y = Math.min(...boxes.map((box) => box.y)) - (title ? 28 : pad);
+    groups.set(id, {
+      x,
+      y,
+      w: Math.max(
+        Math.max(...boxes.map((box) => box.x + box.w)) + pad - x,
+        title ? textWidth(title, 13) + 24 : 0,
+      ),
+      h: Math.max(...boxes.map((box) => box.y + box.h)) + pad - y,
+    });
+  }
+  return { ...core, groups };
+}
+
+/** Names are 15px and notes 13px, so this keeps them above 14px and 12px. */
+export const MIN_SCALE = 0.935;
+export const MAX_SCALE = 1.75;
+/** Fitting never enlarges: a small diagram keeps its natural size. */
+const SCALES = [1, 0.965, MIN_SCALE];
+
+/**
+ * Picks the largest scale at which the whole scene is visible. A line of cards
+ * that is still too wide at the smallest scale is packed closer instead.
+ */
+export function fitScene(
+  scene: Scene,
+  width: number,
+  height: number,
+): Readonly<{ layout: SceneLayout; scale: number }> {
+  const phone = width < NARROW_WIDTH;
+  const at = (scale: number, compact: boolean) =>
+    layoutScene(scene, Math.floor(width / scale), phone, compact);
+  for (const compact of [false, true]) {
+    for (const scale of SCALES) {
+      const layout = at(scale, compact);
+      if (layout.width * scale <= width && layout.height * scale <= height)
+        return { layout, scale };
+    }
+  }
+  // It scrolls. Packing is only worth it if it saves one direction.
+  const roomy = at(MIN_SCALE, false);
+  const packed = at(MIN_SCALE, true);
+  const helps =
+    packed.width * MIN_SCALE <= width && roomy.width * MIN_SCALE > width;
+  return { layout: helps ? packed : roomy, scale: MIN_SCALE };
 }
 
 /** Follows drawn edges between nodes. A missing edge stops halfway. */

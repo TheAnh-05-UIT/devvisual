@@ -1,12 +1,5 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  History,
-  Pause,
-  Play,
-  SkipBack,
-} from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowLeft, ArrowRight, Pause, Play, SkipBack } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { SPEEDS, type usePlayback } from "./use-playback";
 
 export type PlaybackFrame = Readonly<{
@@ -19,10 +12,13 @@ export function PlaybackTimeline({
   frames,
   playback,
   announcement,
+  children,
 }: {
   frames: readonly PlaybackFrame[];
   playback: ReturnType<typeof usePlayback>;
   announcement: string;
+  /** Extra controls at the end of the strip. */
+  children?: ReactNode;
 }) {
   const { cursor, last, playing, speed, seek, toggle, setSpeed } = playback;
   const activeId = frames[cursor]?.id;
@@ -43,28 +39,29 @@ export function PlaybackTimeline({
   }, [activeId]);
 
   return (
-    <section
-      className="lab-panel lab-timeline"
-      aria-labelledby="timeline-title"
-    >
-      <div className="lab-playback">
+    <section className="lab-timeline" aria-labelledby="timeline-title">
+      <div className="lab-transport console">
         <button
           type="button"
+          aria-label="Về đầu"
+          title="Về đầu"
           aria-disabled={cursor === 0}
           onClick={() => cursor > 0 && seek(0)}
         >
-          <SkipBack size={16} aria-hidden="true" /> Về đầu
+          <SkipBack size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
+          aria-label="Bước trước"
+          title="Bước trước"
           aria-disabled={cursor === 0}
           onClick={() => cursor > 0 && seek(cursor - 1)}
         >
-          <ArrowLeft size={16} aria-hidden="true" /> Bước trước
+          <ArrowLeft size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="lab-play"
+          className="console-primary"
           aria-disabled={last === 0}
           onClick={toggle}
         >
@@ -77,24 +74,13 @@ export function PlaybackTimeline({
         </button>
         <button
           type="button"
+          aria-label="Bước sau"
+          title="Bước sau"
           aria-disabled={cursor === last}
           onClick={() => cursor < last && seek(cursor + 1)}
         >
-          Bước sau <ArrowRight size={16} aria-hidden="true" />
+          <ArrowRight size={18} aria-hidden="true" />
         </button>
-        <label className="lab-speed">
-          Tốc độ
-          <select
-            value={speed}
-            onChange={(event) => setSpeed(Number(event.target.value))}
-          >
-            {SPEEDS.map((value) => (
-              <option key={value} value={value}>
-                {String(value).replace(".", ",")}×
-              </option>
-            ))}
-          </select>
-        </label>
         <input
           className="lab-scrubber"
           type="range"
@@ -106,38 +92,51 @@ export function PlaybackTimeline({
           aria-valuetext={`Bước ${cursor} trên ${last}: ${frames[cursor]?.caption}`}
           onChange={(event) => seek(Number(event.target.value))}
         />
-      </div>
-      <header className="lab-timeline-header">
-        <h2 id="timeline-title">
-          <History size={16} aria-hidden="true" /> Dòng sự kiện
-        </h2>
-        <span className="lab-timeline-count">
+        <span className="lab-count">
           Bước {cursor} / {last}
         </span>
-      </header>
-      <p className="lab-screen-reader" role="status">
+        <label className="lab-speed">
+          <span className="visually-hidden">Tốc độ</span>
+          <select
+            value={speed}
+            title="Tốc độ"
+            onChange={(event) => setSpeed(Number(event.target.value))}
+          >
+            {SPEEDS.map((value) => (
+              <option key={value} value={value}>
+                {String(value).replace(".", ",")}×
+              </option>
+            ))}
+          </select>
+        </label>
+        {children}
+      </div>
+      <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      <ol ref={list} className="lab-event-list" aria-label="Các bước đã ghi">
-        {frames.map((frame, index) => (
-          <li key={frame.id}>
-            <button
-              ref={index === cursor ? active : undefined}
-              type="button"
-              aria-current={index === cursor ? "step" : undefined}
-              onClick={() => seek(index)}
-            >
-              <span className="lab-event-number" aria-hidden="true">
-                {String(index).padStart(2, "0")}
-              </span>
-              <span>
-                {frame.caption}
-                <small>{frame.detail}</small>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="lab-events">
+        <h2 id="timeline-title">Dòng sự kiện</h2>
+        <ol ref={list} className="lab-event-list" aria-label="Các bước đã ghi">
+          {frames.map((frame, index) => (
+            <li key={frame.id}>
+              <button
+                ref={index === cursor ? active : undefined}
+                type="button"
+                aria-current={index === cursor ? "step" : undefined}
+                onClick={() => seek(index)}
+              >
+                <span className="lab-event-number" aria-hidden="true">
+                  {index}
+                </span>
+                <span>
+                  {frame.caption}
+                  <small>{frame.detail}</small>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

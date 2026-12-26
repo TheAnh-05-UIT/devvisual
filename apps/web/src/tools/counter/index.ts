@@ -94,6 +94,7 @@ const sources: LabLesson["sources"] = [
 
 export default defineTool({
   id: "counter",
+  title: "Làm quen",
   order: 0,
   labs: [
     defineLab<number>({

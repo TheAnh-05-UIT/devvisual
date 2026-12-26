@@ -96,6 +96,7 @@ const filesystemLimits = [
 
 export default defineTool({
   id: "linux",
+  title: "Linux",
   order: 1,
   labs: [
     defineLab<FilesystemState>({
