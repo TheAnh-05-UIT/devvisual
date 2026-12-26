@@ -6,6 +6,7 @@ import {
   type ExecutionContext,
   type HandlerOutcome,
 } from "@devvisual/simulation-core";
+import { columns } from "../../visualization/tool-kit";
 import { startOrder, type ComposeService } from "./compose-model";
 import {
   applyComposeEvent,
@@ -19,6 +20,16 @@ import { portsClash } from "./parse-compose";
 
 type Outcome = HandlerOutcome<ComposeState>;
 
+const PROGRESS: Readonly<Record<string, string>> = {
+  created: "Created",
+  started: "Started",
+  healthy: "Healthy",
+  unhealthy: "Error",
+  completed: "Exited",
+  stopped: "Stopped",
+  removed: "Removed",
+};
+
 /** Collects events and keeps the state they lead to. */
 class Run {
   readonly events: DomainEvent[] = [];
@@ -30,7 +41,23 @@ class Run {
     this.state = applyComposeEvent(this.state, event);
   }
 
-  done(stdout = ""): Outcome {
+  /** Progress lines of the Compose CLI for everything that happened. */
+  progress() {
+    return this.events
+      .flatMap(({ type, payload }) => {
+        const [, kind = "", action = ""] = type.split(".");
+        const label = PROGRESS[action];
+        const name = payload[kind];
+        if (!label || typeof name !== "string") return [];
+        if (kind === "service") return [` Container ${name}-1  ${label}`];
+        return kind === "network" || kind === "volume"
+          ? [` ${kind === "network" ? "Network" : "Volume"} ${name}  ${label}`]
+          : [];
+      })
+      .join("\n");
+  }
+
+  done(stdout = this.progress()): Outcome {
     return {
       status: "succeeded",
       nextState: this.state,
@@ -46,7 +73,7 @@ class Run {
       message,
       nextState: this.state,
       events: this.events,
-      output: { stdout: "", stderr: "" },
+      output: { stdout: this.progress(), stderr: "" },
     };
   }
 }
@@ -57,7 +84,7 @@ const usage = (state: ComposeState, message: string) =>
 const unknown = (state: ComposeState, name: string) =>
   new Run(state).fail(
     "invalid_arguments",
-    `Không có service "${name}". Các service: ${state.project.services.map((service) => service.name).join(", ")}.`,
+    `no such service: ${name}. Các service: ${state.project.services.map((service) => service.name).join(", ")}.`,
   );
 
 /** The named services and everything they need, dependencies first. */
@@ -120,13 +147,13 @@ function blockedBy(
         return {
           dependency: name,
           reason: "no-healthcheck",
-          message: `${name} không khai báo healthcheck nên không bao giờ được coi là khỏe mạnh.`,
+          message: `dependency failed to start: container ${name}-1 has no healthcheck configured. ${name} không khai báo healthcheck nên không bao giờ được coi là khỏe mạnh.`,
         };
       if (status === "unhealthy")
         return {
           dependency: name,
           reason: "unhealthy",
-          message: `healthcheck của ${name} không đạt.`,
+          message: `dependency failed to start: container ${name}-1 is unhealthy. Healthcheck của ${name} không đạt.`,
         };
       waiting = true;
     } else if (condition === "service_completed_successfully") {
@@ -167,7 +194,8 @@ function start(run: Run, names: readonly string[]): Outcome {
   }
   if (!pending.length)
     return run.done(
-      `Đang chạy: ${names.filter((name) => isUp(run.state, name)).join(", ") || "không có"}\n`,
+      run.progress() ||
+        names.map((name) => ` Container ${name}-1  Running`).join("\n"),
     );
   let first: Wait | null = null;
   for (const name of pending) {
@@ -182,7 +210,7 @@ function start(run: Run, names: readonly string[]): Outcome {
   }
   return run.fail(
     "dependency_failed",
-    `Chưa khởi động được ${pending.join(", ")}: ${first?.message ?? "một service phụ thuộc chưa chạy."}`,
+    `${first?.message ?? "Một service phụ thuộc chưa chạy."} Chưa khởi động được ${pending.join(", ")}.`,
   );
 }
 
@@ -236,9 +264,9 @@ function ps({ project, containers }: ComposeState, all: boolean) {
         ({ host, container, protocol }) => `${host}->${container}/${protocol}`,
       )
       .join(", ");
-    return [`${name}  ${text}${published ? `  ${published}` : ""}`];
+    return [[`${name}-1`, name, text, published]];
   });
-  return `SERVICE  STATUS  PORTS\n${rows.map((row) => `${row}\n`).join("")}`;
+  return `${columns([["NAME", "SERVICE", "STATUS", "PORTS"], ...rows])}\n`;
 }
 
 function compose(state: ComposeState, args: readonly string[]): Outcome {
@@ -269,9 +297,7 @@ function compose(state: ComposeState, args: readonly string[]): Outcome {
       for (const { name, external } of state.project.volumes)
         if (!external && state.volumes.includes(name))
           run.emit("volume.removed", { volume: name });
-    return run.done(
-      withVolumes ? "Đã dọn cả volume.\n" : "Đã dọn. Volume được giữ lại.\n",
-    );
+    return run.done();
   }
   if (verb !== "stop" && verb !== "start" && verb !== "restart")
     return usage(
@@ -291,7 +317,7 @@ function compose(state: ComposeState, args: readonly string[]): Outcome {
       `${absent ? `Service "${absent}"` : "Dự án"} chưa có container. Hãy chạy docker compose up -d trước.`,
     );
   if (verb !== "start") stopAll(run, targets);
-  if (verb === "stop") return run.done(`Đã dừng: ${targets.join(", ")}\n`);
+  if (verb === "stop") return run.done();
   return start(run, targets);
 }
 

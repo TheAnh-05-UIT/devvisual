@@ -193,6 +193,7 @@ export function networkScene(moment: Moment<NetworkState>): Scene {
     : [];
   return {
     layout: "lanes",
+    cardWidth: 170,
     lanes: ["Máy của bạn", "Trên mạng"],
     nodes,
     edges: [

@@ -27,10 +27,10 @@ import {
 } from "./compose-state";
 
 const STATUS: Record<ContainerStatus, readonly [string, Tone]> = {
-  created: ["Đã tạo, đang chờ", "warn"],
+  created: ["Đang chờ", "warn"],
   running: ["Đang chạy", "ok"],
   healthy: ["Chạy, khỏe mạnh", "ok"],
-  unhealthy: ["Chạy, không khỏe", "error"],
+  unhealthy: ["Không khỏe", "error"],
   completed: ["Xong, mã thoát 0", "neutral"],
   stopped: ["Đã dừng", "off"],
 };
@@ -417,6 +417,7 @@ export function composeScene(moment: Moment<ComposeState>): Scene {
 
   return {
     layout: "bus",
+    cardWidth: 148,
     ...(typeof event?.payload.service === "string"
       ? { focus: serviceId(event.payload.service) }
       : {}),

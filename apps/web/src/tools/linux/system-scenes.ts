@@ -49,7 +49,7 @@ export function permissionScene(moment: Moment<LinuxSystem>): Scene {
         id: `class:${id}`,
         icon: "box",
         title: CLASSES[id].title,
-        status: `${count} tệp dùng nhóm này`,
+        status: `${count} tệp xét ở đây`,
         tone: count ? "neutral" : "off",
         lane: 1,
         explanation:

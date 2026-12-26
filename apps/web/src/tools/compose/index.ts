@@ -65,6 +65,9 @@ export default defineTool({
         "probe host 8080",
         "probe web db",
         "docker compose ps -a",
+        "docker compose down",
+        "health fail db",
+        "docker compose up -d",
       ],
       initialState: createComposeState(
         parseCompose(COMPOSE_SAMPLES[0]!.source).project!,
@@ -91,7 +94,7 @@ export default defineTool({
         problem:
           "Bạn chạy docker compose up, mọi container đều Up mà API vẫn báo không kết nối được cơ sở dữ liệu.",
         observe:
-          "Mũi tên đứt là depends_on, thanh ngang là network. Xem service nào phải chờ và nhãn trên mũi tên nói nó chờ điều gì.",
+          "Mũi tên đứt là depends_on, mỗi mảng màu là một network. Xem service nào phải chờ và nhãn trên mũi tên nói nó chờ điều gì.",
         steps: [
           "Bấm Chạy file này. db khởi động trước, api chỉ chạy sau khi healthcheck của db đạt, web chạy cuối.",
           "Chạy docker compose stop db. api vẫn chạy nhưng thiếu db, web bị ảnh hưởng gián tiếp.",
@@ -106,6 +109,7 @@ export default defineTool({
           "Service mà service khác chờ bằng service_completed_successfully được coi là tác vụ chạy một lần và luôn thoát với mã 0.",
           "Bài chỉ biết container có chạy và có chung network hay không. Bài không biết ứng dụng nghe ở cổng nào.",
           "probe, health và change là thao tác của bài học. change cho kết quả như khi bạn sửa file rồi chạy lại docker compose up -d, nhưng không sửa file trong khung soạn thảo.",
+          "docker compose ps thật in thêm image, lệnh và thời gian. Tên container thật có thêm tên dự án ở đầu.",
           "Không đọc .env, include, extends và file override.",
         ],
         sources: [

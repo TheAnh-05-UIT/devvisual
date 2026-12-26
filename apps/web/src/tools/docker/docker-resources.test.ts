@@ -51,7 +51,7 @@ describe("Docker resource lesson", () => {
       launch("client"),
     ]);
     expect(run("docker network ls", state).stdout).toBe(
-      "NAME DRIVER\nbridge bridge\nlab bridge\n",
+      "NAME    DRIVER  SCOPE\nbridge  bridge  local\nlab     bridge  local\n",
     );
     expect(run("probe container client web", state)).toMatchObject({
       status: "failed",
@@ -125,7 +125,7 @@ describe("Docker resource lesson", () => {
     expect(state.notesVolume?.text).toBe("Chào Docker");
     expect(results[1]?.nextState.notesVolume?.text).toBeNull();
     expect(run("docker volume ls", state).stdout).toBe(
-      "DRIVER VOLUME NAME\nlocal notes\n",
+      "DRIVER  VOLUME NAME\nlocal   notes\n",
     );
     const stopped = run("docker stop new-reader", state).nextState;
     const used = run("docker volume rm notes", stopped);
@@ -192,9 +192,18 @@ describe("Docker resource lesson", () => {
     expect(outcome.state.notesVolume?.text).toBe("Persist");
   });
 
+  it("creates a named volume that a container asks for", () => {
+    const result = run(launch("web", mount));
+    expect(result.events.map(({ type }) => type)).toEqual([
+      "docker.image.pulled",
+      "docker.volume.created",
+      "docker.container.created",
+      "docker.container.started",
+    ]);
+  });
+
   it.each([
     [launch("web", "--network lab"), "docker.missing_network"],
-    [launch("web", mount), "docker.missing_volume"],
     [launch("web", "-p 8080:80"), "docker.invalid_arguments"],
     [launch("web", "-p 127.0.0.1:9999:80"), "docker.invalid_arguments"],
     [launch("web", `${publish} ${publish}`), "docker.invalid_arguments"],

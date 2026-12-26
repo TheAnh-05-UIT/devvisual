@@ -331,3 +331,53 @@ describe("Git branch and merge lesson", () => {
     });
   });
 });
+
+describe("Git output", () => {
+  const play = (...commands: string[]) => {
+    let state = initialGitRepository;
+    return commands.map((command, index) => {
+      const result = runGitCommand(state, command, {
+        executionId: `out-${index}`,
+        occurredAt: "2000-01-01T00:00:00.000Z",
+      });
+      state = result.nextState;
+      return result;
+    });
+  };
+
+  // Compared with Git on a repository that holds the same change.
+  it("prints what git prints for a commit and for nothing to commit", () => {
+    const [, unstaged, , committed, clean] = play(
+      'edit README.md "B"',
+      'git commit -m "x"',
+      "git add README.md",
+      'git commit -m "x"',
+      "git status",
+    );
+    expect(unstaged!.stdout).toContain("no changes added to commit");
+    expect(committed!.stdout).toBe(
+      "[main c02] x\n 1 file changed, 1 insertion(+), 1 deletion(-)\n",
+    );
+    expect(clean!.stdout).toBe(
+      "On branch main\nnothing to commit, working tree clean\n",
+    );
+  });
+
+  it("reports a conflict and a fast-forward in git's words", () => {
+    const results = play(
+      "git branch topic",
+      "git switch topic",
+      'edit README.md "T"',
+      "git add README.md",
+      'git commit -m "t"',
+      "git switch main",
+      "git merge topic",
+      'edit README.md "M"',
+      "git add README.md",
+      'git commit -m "m"',
+      "git merge topic",
+    );
+    expect(results[6]!.stdout).toContain("Updating c01..c02\nFast-forward");
+    expect(results[10]!.stdout).toBe("Already up to date.\n");
+  });
+});

@@ -240,7 +240,7 @@ const cat: CommandHandler<LinuxSystem> = ({
       return failed(
         state,
         "permission_denied",
-        "Không có quyền đọc tệp trong nhóm quyền được chọn.",
+        `cat: ${operand}: Permission denied. Không có quyền đọc tệp trong nhóm quyền được chọn.`,
       );
     }
     return succeeded(state, entry.content);
@@ -263,7 +263,7 @@ const chmod: CommandHandler<LinuxSystem> = ({
       return failed(
         state,
         "permission_denied",
-        "Chỉ chủ sở hữu mới có thể đổi quyền trong bài học.",
+        `chmod: changing permissions of '${operand}': Operation not permitted. Chỉ chủ sở hữu hoặc root mới đổi được quyền.`,
       );
     const mode = Number.parseInt(modeText, 8);
     return succeeded(
@@ -316,13 +316,13 @@ const kill: CommandHandler<LinuxSystem> = ({ args, state }) => {
     return failed(
       state,
       "not_found",
-      "Không tìm thấy tiến trình trong bài học.",
+      `bash: kill: (${pid}) - No such process. Không tìm thấy tiến trình trong bài học.`,
     );
   if (target.owner !== USER)
     return failed(
       state,
       "permission_denied",
-      "Không có quyền gửi tín hiệu tới tiến trình này.",
+      `bash: kill: (${pid}) - Operation not permitted. Không có quyền gửi tín hiệu tới tiến trình này.`,
     );
   const event = (name: string): DomainEvent => ({
     type: `linux.process.${name}`,
