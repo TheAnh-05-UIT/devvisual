@@ -69,6 +69,7 @@ Write `apps/web/src/learning/articles/<slug>.md`, 900 to 1,400 words, and list i
 - State and commands: the order of events, the final state, replay equal to `nextState`, refused commands that leave the state alone, the largest input.
 - Parser: a table of mistakes with the expected line, and a loop over truncated input that must not throw.
 - `lab-session.test.tsx` already checks each registered lab: scene ids, edges, flows, quiz and sources for all `examples`. Make the examples cover the interesting cases.
+- `example-stories.test.ts` presses the examples from left to right. They must break something, show the effect, repair it and end in a healthy state, in 20 commands or fewer. Add the results that matter.
 - `lab-scenarios.spec.ts` runs the main story and the failure of each lab. Add yours.
 - One Playwright test for the main story, and one at 320px with reduced motion that checks for horizontal overflow.
 

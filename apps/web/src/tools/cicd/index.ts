@@ -228,6 +228,8 @@ export default defineTool({
         "gh run view --log-failed",
         "gh run rerun --failed",
         "bug fix test",
+        "git push",
+        "approve production",
       ],
       initialState: initialCicd,
       execute: runCicd,
