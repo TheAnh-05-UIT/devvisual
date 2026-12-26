@@ -150,7 +150,7 @@ export function LearningShell({
       </main>
       <footer className="site-foot">
         <span>Mọi lệnh đều là mô phỏng, chạy trong trình duyệt của bạn.</span>
-        <a href="mailto:hello@devvisual.io">Liên hệ</a>
+        <a href="https://github.com/TheAnh-05-UIT/devvisual/issues">Liên hệ</a>
       </footer>
     </div>
   );
