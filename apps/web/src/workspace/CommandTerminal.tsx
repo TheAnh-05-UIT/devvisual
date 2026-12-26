@@ -1,6 +1,6 @@
 import type { CommandExecutionResult } from "@devvisual/simulation-core";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 
 export type CommandRun<State = unknown> = Readonly<{
   number: number;
@@ -42,6 +42,25 @@ export function CommandTerminal({
   const [failure, setFailure] = useState<"input" | "execution" | null>(null);
   const invalid = failure === "input";
   const input = useRef<HTMLInputElement>(null);
+  const transcript = useRef<HTMLOListElement>(null);
+  /** False while the learner has scrolled up to read an older result. */
+  const following = useRef(true);
+
+  /** Scroll position that puts the newest command at the top, if it can. */
+  function newest(list: HTMLOListElement) {
+    const item = list.lastElementChild as HTMLElement | null;
+    const top = item
+      ? item.getBoundingClientRect().top -
+        list.getBoundingClientRect().top +
+        list.scrollTop
+      : 0;
+    return Math.min(top, list.scrollHeight - list.clientHeight);
+  }
+
+  useLayoutEffect(() => {
+    const list = transcript.current;
+    if (list && following.current) list.scrollTop = newest(list);
+  }, [runs, expanded]);
 
   function errorMessage(error: { code: string; message: string }) {
     switch (error.code) {
@@ -113,13 +132,16 @@ export function CommandTerminal({
         )}
         {runs.length ? (
           <ol
+            ref={transcript}
             className="lab-transcript"
             role="list"
             aria-label="Kết quả lệnh"
             tabIndex={0}
-            reversed
+            onScroll={({ currentTarget: list }) => {
+              following.current = list.scrollTop >= newest(list) - 4;
+            }}
           >
-            {[...runs].reverse().map(({ number, command, result }) => (
+            {runs.map(({ number, command, result }) => (
               <li key={number} value={number}>
                 <p className="lab-command-line">
                   <span aria-hidden="true">›</span>{" "}
@@ -183,8 +205,12 @@ export function CommandTerminal({
           <button
             key={index}
             type="button"
-            onClick={() => {
+            onClick={({ currentTarget: button }) => {
               edit(example);
+              // Keep the commands that come next within reach.
+              const row = button.parentElement!;
+              row.scrollLeft =
+                button.offsetLeft + button.offsetWidth - row.clientWidth / 3;
               input.current?.focus();
             }}
           >
