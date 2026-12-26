@@ -188,12 +188,14 @@ export function DnsPicture({ moment, narrow }: PictureProps<DnsState>) {
         key={`${who}-${ip}`}
         at={[
           box[0] + box[2] - (mine ? (narrow ? 26 : 78) : narrow ? 64 : 30),
-          box[1] + box[3] - 28,
+          box[1] + box[3] - (narrow ? 23 : 28),
         ]}
         from={start}
         via={route}
       >
-        <Person color={mine ? "var(--ink)" : "var(--pipe)"} />
+        <g transform={narrow ? "scale(0.8)" : undefined}>
+          <Person color={mine ? "var(--ink)" : "var(--pipe)"} />
+        </g>
       </Mover>
     );
   };

@@ -93,7 +93,7 @@ export function BranchesPicture({
               <GitSheet files={files} w={w} h={h} size={narrow ? 15 : 20} />
             </Mover>
             <Words
-              x={narrow ? (onMain.has(id) ? 38 : 352) : x - w / 2}
+              x={narrow ? (onMain.has(id) ? 38 : 355) : x - w / 2}
               y={narrow ? y + 6 : onMain.has(id) ? y + 57 : y - 43}
               size={15}
               weight={700}

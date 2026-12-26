@@ -56,7 +56,7 @@ const LAYOUTS = {
     ack: (index: number): Point => [290, 138 + index * 38],
     dataLabel: [84, 306] as Point,
     ackLabel: [304, 306] as Point,
-    clock: [198, 150] as Point,
+    clock: [205, 150] as Point,
   },
 };
 
@@ -234,7 +234,7 @@ export function TcpPicture({ moment, narrow }: PictureProps<TcpState>) {
             key={`${n}-${here || travels ? state.sent[n] : 0}`}
             at={
               !here && lost
-                ? [target[0], target[1] + (narrow ? 0 : 26)]
+                ? [target[0] + (narrow ? 0 : 18), target[1] + (narrow ? 0 : 26)]
                 : target
             }
             from={slot(place.sender, n)}

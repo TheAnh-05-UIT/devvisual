@@ -13,6 +13,12 @@ type Stage = Readonly<{
   onSelect?: (id: string | null) => void;
 }>;
 
+/** False until the drawing has been on the screen once. Nothing travels before
+ * that: the first drawing shows every thing in its place. */
+export const DrawnContext = createContext<Readonly<{ current: boolean }>>({
+  current: false,
+});
+
 export const StageContext = createContext<Stage>({ pace: 0 });
 
 export const pillWidth = (text: string, size = 15) =>

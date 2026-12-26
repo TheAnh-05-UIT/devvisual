@@ -112,59 +112,67 @@ export function StoryPlayer({
         label={`Hình minh họa. ${frame.say}`}
       />
       <div className="story-panel">
-        <div className="story-say" aria-live="polite">
-          <p>
-            {verdict}
-            {frame.say}
-          </p>
-          {asks && <p className="story-ask">{asks.ask}</p>}
-        </div>
-        <div className="story-act" data-options={asks ? "" : undefined}>
-          {asks ? (
-            asks.options.map((option, index) => (
-              <button type="button" key={option} onClick={() => choose(index)}>
-                {option}
-              </button>
-            ))
-          ) : (
-            <>
-              {ended && onPractice && (
-                <button type="button" onClick={() => open(0)}>
-                  Xem lại từ đầu
+        <div className="story-row">
+          <div className="story-say" aria-live="polite">
+            <p>
+              {verdict}
+              {frame.say}
+            </p>
+            {asks && <p className="story-ask">{asks.ask}</p>}
+          </div>
+          <div className="story-act" data-options={asks ? "" : undefined}>
+            {asks ? (
+              asks.options.map((option, index) => (
+                <button
+                  type="button"
+                  key={option}
+                  onClick={() => choose(index)}
+                >
+                  {option}
                 </button>
-              )}
-              <button
-                type="button"
-                ref={button}
-                className={moving ? undefined : "story-go"}
-                data-next={!moving && !nextBeat ? "" : undefined}
-                onClick={main.act}
-              >
-                {main.label}
-              </button>
-            </>
-          )}
+              ))
+            ) : (
+              <>
+                {ended && onPractice && (
+                  <button type="button" onClick={() => open(0)}>
+                    Xem lại từ đầu
+                  </button>
+                )}
+                <button
+                  type="button"
+                  ref={button}
+                  className={moving ? undefined : "story-go"}
+                  data-next={!moving && !nextBeat ? "" : undefined}
+                  onClick={main.act}
+                >
+                  {main.label}
+                </button>
+              </>
+            )}
+          </div>
         </div>
-        <nav className="story-scenes" aria-label="Các cảnh">
-          {scenes.length > 1 &&
-            scenes.map(({ scene: { name } }, index) => (
-              <button
-                type="button"
-                key={name}
-                aria-current={index === place.scene ? "step" : undefined}
-                onClick={() => open(index)}
-              >
-                {name}
-              </button>
-            ))}
-        </nav>
-        <p className="story-command">
-          {frame.command && (
-            <>
-              Lệnh thật: <code translate="no">{frame.command}</code>
-            </>
-          )}
-        </p>
+        <div className="story-row story-places">
+          <nav className="story-scenes" aria-label="Các cảnh">
+            {scenes.length > 1 &&
+              scenes.map(({ scene: { name } }, index) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-current={index === place.scene ? "step" : undefined}
+                  onClick={() => open(index)}
+                >
+                  {name}
+                </button>
+              ))}
+          </nav>
+          <p className="story-command">
+            {frame.command && (
+              <>
+                {frame.source}: <code translate="no">{frame.command}</code>
+              </>
+            )}
+          </p>
+        </div>
       </div>
       {children}
       <details className="story-text">

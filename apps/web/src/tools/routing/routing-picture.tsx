@@ -214,7 +214,11 @@ export function RoutingPicture({ moment, narrow }: PictureProps<RoutingState>) {
             size={narrow ? 14 : 15}
             tone="soft"
           >
-            {state.nat ? "đổi tên người gửi" : "cửa ra duy nhất"}
+            {state.nat
+              ? "đổi tên người gửi"
+              : narrow
+                ? "cửa ra"
+                : "cửa ra duy nhất"}
           </Words>
           {state.nat && !narrow && (
             <Words x={rx + 16} y={ry + 148} size={15} weight={600}>

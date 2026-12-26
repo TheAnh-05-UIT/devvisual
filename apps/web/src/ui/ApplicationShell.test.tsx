@@ -23,6 +23,7 @@ describe("application shell", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       lab.story!.question,
     );
+    expect(screen.getByText(/bên trong công cụ DevOps/)).toBeVisible();
     expect(
       await screen.findByRole("button", { name: "Thử ngay" }),
     ).toBeVisible();

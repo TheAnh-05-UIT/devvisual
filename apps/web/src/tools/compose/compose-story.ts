@@ -1,4 +1,4 @@
-import type { Story } from "../../visualization/story";
+import { inFile, type Story } from "../../visualization/story";
 import { ComposePicture } from "./compose-picture";
 import type { ComposeState } from "./compose-state";
 
@@ -23,7 +23,7 @@ export const composeStory: Story<ComposeState> = {
     {
       name: "API chết",
       setup: [FRAGILE, LOOSE],
-      shown: "depends_on: [db]",
+      shown: inFile("depends_on: [db]"),
       say: "Một ứng dụng có ba phần: db, api và web. Bật tất cả bằng một lệnh.",
       beats: [
         {
@@ -56,7 +56,7 @@ export const composeStory: Story<ComposeState> = {
     {
       name: "Chờ đèn xanh",
       setup: [FRAGILE],
-      shown: "condition: service_healthy",
+      shown: inFile("condition: service_healthy"),
       say: "Sửa một dòng trong file: api phải chờ tới khi đèn của db xanh.",
       beats: [
         {

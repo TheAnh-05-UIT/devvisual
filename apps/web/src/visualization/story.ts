@@ -7,6 +7,17 @@ import type { Moment } from "./tool-module";
 /** Background of the drawing, one for each family of topics. */
 export type Hue = "sky" | "mint" | "aqua" | "lilac" | "lime" | "peach";
 
+/** A line on show. A plain text is a command that people type. */
+export type ShownLine =
+  | string
+  | Readonly<{ source: "Trong file" | "Trên GitHub"; text: string }>;
+
+/** A line that people write in a file, such as a setting or a DNS record. */
+export const inFile = (text: string): ShownLine => ({
+  source: "Trong file",
+  text,
+});
+
 export type StoryStep = Readonly<{
   /** Event to stop at, as `type` or `type#2` for the second one from here.
    * Without it, the step plays every event that is left. */
@@ -37,8 +48,8 @@ export type StoryScene = Readonly<{
    * Without it, the scene goes on where the previous one ended. */
   setup?: readonly string[];
   say: string;
-  /** Command shown when the scene opens. */
-  shown?: string;
+  /** Line shown when the scene opens. */
+  shown?: ShownLine;
   beats: readonly StoryBeat[];
   /** Label of the button that leads to the next scene. */
   next?: string;
@@ -59,7 +70,7 @@ export type Story<State> = Readonly<{
   scenes: readonly StoryScene[];
   /** Commands that exist only in the lab, and what they stand for.
    * An empty text hides a command that has no real counterpart. */
-  real?: Readonly<Record<string, string>>;
+  real?: Readonly<Record<string, ShownLine>>;
   size: Readonly<{ wide: Size; tall: Size }>;
   Picture: ComponentType<PictureProps<State>>;
   /** False when practice reached a state that the picture cannot hold. */

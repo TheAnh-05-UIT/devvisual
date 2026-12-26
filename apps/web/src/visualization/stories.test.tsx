@@ -375,6 +375,18 @@ describe.each(labs.map((lab) => [lab.id, lab] as const))("%s", (id, lab) => {
     }
   });
 
+  it("calls a line a command only when people type it", () => {
+    const lines = played.flatMap(({ frames }) =>
+      frames.filter(({ command }) => command),
+    );
+    for (const { command, source } of lines)
+      expect([command, source === "Lệnh thật"]).toEqual([
+        command,
+        /^(sudo )?[a-z][\w.-]*( |$)/u.test(command) &&
+          !/^\w+ = |^www {2}/u.test(command),
+      ]);
+  });
+
   it("draws every step in both shapes", () => {
     for (const { frames } of played)
       for (const { moment } of frames)

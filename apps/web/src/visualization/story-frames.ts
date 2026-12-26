@@ -1,11 +1,13 @@
 import type { LabState, Moment, RegisteredLab } from "./tool-module";
-import type { StoryBeat, StoryScene } from "./story";
+import type { ShownLine, StoryBeat, StoryScene } from "./story";
 
 export type StoryFrame = Readonly<{
   moment: Moment<LabState>;
   say: string;
   /** Command on show, already in its real form. Empty when there is none. */
   command: string;
+  /** Where people write that line. */
+  source: string;
   pace: number;
   /** Beat that this frame belongs to. The opening of a scene has -1. */
   beat: number;
@@ -23,6 +25,11 @@ export type PlayedScene = Readonly<{
 type Pending = Readonly<{ command: string; moment: Moment<LabState> }>;
 
 const DEFAULT_PACE = 1100;
+
+const show = (line: ShownLine) =>
+  typeof line === "string"
+    ? { source: "Lệnh thật", command: line }
+    : { source: line.source, command: line.text };
 
 /** Runs every scene through the simulator. The result never changes. */
 export function playStory(lab: RegisteredLab): readonly PlayedScene[] {
@@ -85,7 +92,7 @@ export function playStory(lab: RegisteredLab): readonly PlayedScene[] {
           ...(last?.moment.run ? { run: last.moment.run } : {}),
         },
         say,
-        command: real(last?.command ?? beat.run?.at(-1) ?? ""),
+        ...show(real(last?.command ?? beat.run?.at(-1) ?? "")),
         pace,
         beat: index,
         rests: position === beat.steps.length - 1,
@@ -105,7 +112,7 @@ export function playStory(lab: RegisteredLab): readonly PlayedScene[] {
     const opening: StoryFrame = {
       moment: { state: shownState, before: shownState },
       say: scene.say,
-      command: scene.shown ?? "",
+      ...show(scene.shown ?? ""),
       pace: DEFAULT_PACE,
       beat: -1,
       rests: true,

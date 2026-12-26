@@ -10,7 +10,10 @@ export const cicdStory: Story<CicdState> = {
   Picture: CicdPicture,
   cover: { scene: 1, frame: -1, crop: [208, -14, 604, 378] },
   real: {
-    "approve production": "Review deployments › Approve and deploy",
+    "approve production": {
+      source: "Trên GitHub",
+      text: "Review deployments › Approve and deploy",
+    },
     "bug add test": "",
     "bug fix test": "",
   },

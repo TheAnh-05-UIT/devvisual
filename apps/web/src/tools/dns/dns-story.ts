@@ -1,4 +1,4 @@
-import type { Story } from "../../visualization/story";
+import { inFile, type Story } from "../../visualization/story";
 import { DnsPicture } from "./dns-picture";
 import type { DnsState } from "./dns-state";
 
@@ -15,9 +15,9 @@ export const dnsStory: Story<DnsState> = {
   Picture: DnsPicture,
   cover: { scene: 1, frame: -1, crop: [320, 0, 490, 306] },
   real: {
-    [MOVE]: "www  300  IN  A  203.0.113.20",
-    [SHORT]: "www  60  IN  A  203.0.113.10",
-    [MOVE_SHORT]: "www  60  IN  A  203.0.113.20",
+    [MOVE]: inFile("www  300  IN  A  203.0.113.20"),
+    [SHORT]: inFile("www  60  IN  A  203.0.113.10"),
+    [MOVE_SHORT]: inFile("www  60  IN  A  203.0.113.20"),
     "wait 5m": "",
     "wait 60s": "",
   },
@@ -108,7 +108,7 @@ export const dnsStory: Story<DnsState> = {
     {
       name: "Cách sửa",
       setup: [SHORT, OPEN],
-      shown: "www  60  IN  A  203.0.113.10",
+      shown: inFile("www  60  IN  A  203.0.113.10"),
       say: "Làm lại từ đầu. Trước ngày chuyển, bạn hạ hạn nhớ còn 1 phút.",
       beats: [
         {

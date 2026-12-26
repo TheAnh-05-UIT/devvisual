@@ -256,7 +256,7 @@ export function PermissionsPicture({
                 ? [336, 331]
                 : [1028, 134]
               : narrow
-                ? [296, ly]
+                ? [280, ly]
                 : [276, ly]
           }
           from={person}
@@ -266,7 +266,12 @@ export function PermissionsPicture({
               : way.slice(0, narrow ? 3 : 2)
           }
         >
-          <Packet text="đọc" w={60} h={narrow ? 38 : 44} lost={!allowed} />
+          <Packet
+            text="đọc"
+            w={narrow ? 52 : 60}
+            h={narrow ? 34 : 44}
+            lost={!allowed}
+          />
         </Mover>
       )}
       {rows.map((item, index) => {

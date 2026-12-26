@@ -19,10 +19,15 @@
   margin: 0;
 }
 
+/* The sentence above takes a line, so that the scene names still fit. */
+.home-lead ~ .story .pic-stage:not([data-narrow]) {
+  height: clamp(300px, 52svh, 620px);
+}
+
 /* The room of the story, so that the page does not jump when it arrives. */
 .home-loading {
   display: grid;
-  min-height: calc(clamp(320px, 57svh, 620px) + 170px);
+  min-height: calc(clamp(300px, 52svh, 620px) + 170px);
   margin: 0;
   place-items: center;
   background: var(--slab);
