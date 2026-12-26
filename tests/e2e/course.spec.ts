@@ -43,10 +43,13 @@ test("opens the complete Docker course and keeps standalone practice available",
 
   await page.goto("/courses/docker");
   await standalone.getByRole("link", { name: "Vòng đời container" }).click();
+  await page.getByRole("button", { name: "Tự thực hành" }).click();
   await expect(
     page.getByRole("textbox", { name: "Lệnh mô phỏng" }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/workspace\/docker-lifecycle$/u);
+  await expect(page).toHaveURL(
+    /\/workspace\/docker-lifecycle\?mode=practice$/u,
+  );
 });
 
 test("recovers from unknown course and lesson URLs", async ({ page }) => {
@@ -84,6 +87,7 @@ test("offers Linux reading and preserves standalone file practice", async ({
     .getByRole("link", { name: "Đường dẫn và vị trí" })
     .click();
   await expect(page).toHaveURL(/\/workspace\/linux-paths$/u);
+  await page.getByRole("button", { name: "Tự thực hành" }).click();
   await expect(
     page.getByRole("textbox", { name: "Lệnh mô phỏng" }),
   ).toBeVisible();

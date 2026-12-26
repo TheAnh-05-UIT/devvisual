@@ -18,6 +18,7 @@ import {
   GitRepositoryStateView,
 } from "./GitRepositoryStateView";
 import { gitScene } from "./git-scene";
+import { branchesStory, stagingStory } from "./git-stories";
 
 type Project = Lab<GitRepository>["project"];
 
@@ -94,6 +95,7 @@ export default defineTool({
         "git status --short",
         "git log --oneline",
       ],
+      story: stagingStory,
       execute: execute("staging"),
       summarize: (state) => `HEAD ở ${headCommit(state).id}`,
       StateView: GitRepositoryStateView,
@@ -158,6 +160,7 @@ export default defineTool({
         'git commit -m "Gộp topic"',
         "git log --oneline",
       ],
+      story: branchesStory,
       execute: execute("branching"),
       summarize: (state) =>
         `HEAD ở ${state.currentBranch}, commit ${headCommit(state).id}`,

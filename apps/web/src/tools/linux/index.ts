@@ -23,6 +23,12 @@ import {
   type LinuxSystem,
 } from "./linux-system/linux-system";
 import { PermissionStateView, ProcessStateView } from "./LinuxSystemStateView";
+import {
+  filesStory,
+  pathsStory,
+  permissionsStory,
+  processesStory,
+} from "./linux-stories";
 import { permissionScene, processScene } from "./system-scenes";
 
 const FILESYSTEM_LABELS: Readonly<Partial<Record<string, string>>> = {
@@ -102,6 +108,7 @@ export default defineTool({
     defineLab<FilesystemState>({
       ...filesystem,
       id: "linux-paths",
+      story: pathsStory,
       title: "Đường dẫn và vị trí",
       description:
         "Đọc cây thư mục ảo và định vị bằng đường dẫn tuyệt đối hoặc tương đối.",
@@ -150,6 +157,7 @@ export default defineTool({
     defineLab<FilesystemState>({
       ...filesystem,
       id: "linux-files",
+      story: filesStory,
       title: "Tệp và thư mục",
       description:
         "Tạo thư mục, sao chép tệp và quan sát từng thay đổi trong cây.",
@@ -201,6 +209,7 @@ export default defineTool({
     defineLab<LinuxSystem>({
       ...system,
       id: "linux-permissions",
+      story: permissionsStory,
       title: "Quyền tệp",
       description: "Thử đọc tệp và đổi quyền với tư cách người dùng learner.",
       examples: [
@@ -258,6 +267,7 @@ export default defineTool({
     defineLab<LinuxSystem>({
       ...system,
       id: "linux-processes",
+      story: processesStory,
       title: "Tiến trình và tín hiệu",
       description:
         "Theo dõi một tiến trình khi nhận tín hiệu dừng, tiếp tục hoặc kết thúc.",
@@ -284,7 +294,7 @@ export default defineTool({
           "Gửi CONT tới PID 101. Lùi một bước để xem sự kiện tiếp tục trước sự kiện kết thúc. Thử gửi STOP tới PID 1: bài mô phỏng từ chối vì tiến trình thuộc root.",
         ],
         explanation:
-          "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Tiến trình đang dừng không xử lý được TERM cho tới khi được tiếp tục.",
+          "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Tiến trình đang dừng không xử lý được TERM cho tới khi được tiếp tục. KILL thì có hiệu lực ngay, nhưng tiến trình không kịp dọn dẹp.",
         limits: [
           "Bài bỏ qua bộ xử lý tín hiệu. Chương trình thật có thể bắt TERM để dọn dẹp trước khi thoát.",
           "ps -e thật in thêm cột TTY và TIME, còn trạng thái S, R, T phải xem bằng ps -e -o pid,s,cmd.",

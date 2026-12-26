@@ -12,6 +12,8 @@ export type ContainerStatus =
   | "unhealthy"
   /** One-shot container that finished with exit code 0. */
   | "completed"
+  /** The application gave up and exited with code 1. */
+  | "crashed"
   | "stopped";
 
 export type ComposeState = Readonly<{
@@ -22,6 +24,8 @@ export type ComposeState = Readonly<{
   volumes: readonly string[];
   /** Services whose healthcheck the learner made fail. */
   failing: readonly string[];
+  /** Services whose application exits when a dependency does not answer yet. */
+  impatient: readonly string[];
 }>;
 
 export function createComposeState(project: ComposeProject): ComposeState {
@@ -35,6 +39,7 @@ export function createComposeState(project: ComposeProject): ComposeState {
       external ? [name] : [],
     ),
     failing: [],
+    impatient: [],
   });
 }
 
@@ -147,6 +152,8 @@ export function applyComposeEvent(
       return status("unhealthy");
     case "compose.service.completed":
       return status("completed");
+    case "compose.service.crashed":
+      return status("crashed");
     case "compose.service.stopped":
       return status("stopped");
     case "compose.service.removed": {
@@ -163,6 +170,26 @@ export function applyComposeEvent(
         ...state,
         failing: state.failing.filter((name) => name !== service),
       });
+    case "compose.retry.changed":
+      return freeze({
+        ...state,
+        impatient: [
+          ...state.impatient.filter((name) => name !== service),
+          ...(typeof service === "string" && !payload.on ? [service] : []),
+        ],
+      });
+    case "compose.condition.changed":
+      return edit((current) => ({
+        ...current,
+        dependsOn: current.dependsOn.map((item) =>
+          item.service === payload.dependency
+            ? {
+                ...item,
+                condition: payload.condition as typeof item.condition,
+              }
+            : item,
+        ),
+      }));
     case "compose.port.changed":
       return edit((current) => ({
         ...current,

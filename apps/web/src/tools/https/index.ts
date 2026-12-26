@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { StateTable } from "../../visualization/StateTable";
 import { defineLab, defineTool } from "../../visualization/tool-module";
+import { httpsStory } from "./https-story";
 import { httpsScene } from "./https-scene";
 import {
   applyHttpsEvent,
@@ -41,6 +42,7 @@ export default defineTool({
       topic: "Mạng máy tính · TLS, nginx và nhiều backend",
       description:
         "Theo một yêu cầu qua bắt tay TLS và nginx, rồi tắt bớt backend.",
+      story: httpsStory,
       examples: [
         "curl -i http://shop.test/",
         "curl https://shop.test/",

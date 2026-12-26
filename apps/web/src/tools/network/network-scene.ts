@@ -54,6 +54,13 @@ function stepOf(type: string, state: NetworkState): Step | null {
         label: "ACK",
         text: "Hai phía đã xác nhận xong. Kết nối TCP sẵn sàng mang dữ liệu.",
       };
+    case "network.tcp.refused":
+      return {
+        from: "server",
+        to: "browser",
+        label: "RST",
+        text: `Máy chủ nhận được gói, nhưng không chương trình nào nghe ở cổng ${state.port} nên nó từ chối ngay.`,
+      };
     case "network.http.requested":
       return {
         from: "browser",
@@ -84,6 +91,7 @@ export function networkScene(moment: Moment<NetworkState>): Scene {
     syn: "Nhận SYN",
     "syn-ack": "Đã gửi SYN-ACK",
     established: `Nghe ở cổng ${state.port}`,
+    refused: `Từ chối cổng ${state.port}`,
   }[state.tcp];
   const answered = typeof state.http === "number" ? state.http : null;
   const nodes: SceneNode[] = [
@@ -95,13 +103,15 @@ export function networkScene(moment: Moment<NetworkState>): Scene {
         ? HTTP_RESPONSES[answered]
         : state.dns === "nxdomain"
           ? "Không tìm được tên"
-          : state.address
-            ? `Biết ${state.address}`
-            : state.hostname
-              ? "Đang hỏi địa chỉ"
-              : "Chưa gửi gì",
+          : state.tcp === "refused"
+            ? "Bị từ chối kết nối"
+            : state.address
+              ? `Biết ${state.address}`
+              : state.hostname
+                ? "Đang hỏi địa chỉ"
+                : "Chưa gửi gì",
       tone:
-        state.dns === "nxdomain"
+        state.dns === "nxdomain" || state.tcp === "refused"
           ? "error"
           : answered === 200
             ? "ok"
@@ -125,6 +135,10 @@ export function networkScene(moment: Moment<NetworkState>): Scene {
         {
           label: "Mở tên không tồn tại",
           command: "request http://missing.test/",
+        },
+        {
+          label: "Gõ nhầm cổng",
+          command: "request http://learn.test:8080/",
         },
       ],
     },
@@ -166,11 +180,13 @@ export function networkScene(moment: Moment<NetworkState>): Scene {
       tone:
         state.tcp === "idle"
           ? "neutral"
-          : answered === 404
-            ? "warn"
-            : answered === 200 || state.tcp === "established"
-              ? "ok"
-              : "active",
+          : state.tcp === "refused"
+            ? "error"
+            : answered === 404
+              ? "warn"
+              : answered === 200 || state.tcp === "established"
+                ? "ok"
+                : "active",
       lane: 1,
       explanation:
         "Máy chủ chỉ thấy yêu cầu sau khi bắt tay TCP xong. Mã 404 đến từ chính máy chủ này, nên đường mạng vẫn thông.",
@@ -220,9 +236,11 @@ export function networkScene(moment: Moment<NetworkState>): Scene {
         tone:
           state.tcp === "established"
             ? "ok"
-            : state.tcp === "idle"
-              ? "off"
-              : "active",
+            : state.tcp === "refused"
+              ? "error"
+              : state.tcp === "idle"
+                ? "off"
+                : "active",
         description:
           state.tcp === "established"
             ? "Trình duyệt và máy chủ web đã có kết nối TCP."

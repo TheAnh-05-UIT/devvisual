@@ -6,6 +6,7 @@ const TCP_PROGRESS = {
   syn: "Máy khách đã gửi SYN",
   "syn-ack": "Máy chủ đã gửi SYN-ACK",
   established: "Đã kết nối",
+  refused: "Máy chủ từ chối (RST)",
 } as const;
 
 export function networkRows(state: NetworkState) {

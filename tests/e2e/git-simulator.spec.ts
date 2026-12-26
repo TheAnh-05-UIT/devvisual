@@ -8,6 +8,7 @@ test("commits the index and replays the staged copy on a narrow keyboard layout"
   await page.goto("/#lo-trinh");
   await page.getByRole("link", { name: "Thực hành Git" }).click();
   await expect(page).toHaveURL(/\/workspace\/git-staging$/u);
+  await page.getByRole("button", { name: "Tự thực hành" }).click();
   const table = page.getByRole("table", { name: "Ba bản của tệp" });
   const row = table.getByRole("row", { name: /README\.md/u });
   const versions = row.getByRole("cell");

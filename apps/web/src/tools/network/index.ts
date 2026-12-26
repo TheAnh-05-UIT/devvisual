@@ -11,6 +11,7 @@ import {
 import { summarizeNetworkState } from "./network-request-display";
 import { NetworkRequestStateView } from "./NetworkRequestStateView";
 import { networkScene } from "./network-scene";
+import { networkStory } from "./network-story";
 
 const EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
   "network.dns.queried": "Tra bản ghi A",
@@ -19,6 +20,7 @@ const EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
   "network.tcp.syn": "Máy khách gửi SYN",
   "network.tcp.synack": "Máy chủ gửi SYN-ACK",
   "network.tcp.ack": "Máy khách gửi ACK",
+  "network.tcp.refused": "Máy chủ từ chối kết nối",
   "network.http.requested": "Máy khách gửi HTTP GET",
   "network.http.responded": "Máy chủ trả phản hồi HTTP",
 };
@@ -34,6 +36,7 @@ export default defineTool({
       topic: "Mạng máy tính · DNS, TCP và HTTP",
       description:
         "Theo dõi một yêu cầu GET qua ba bước: tra tên DNS, mở kết nối TCP và nhận phản hồi HTTP.",
+      story: networkStory,
       examples: NETWORK_REQUEST_EXAMPLES,
       initialState: initialNetworkState,
       execute: (state, command, number) =>
@@ -64,12 +67,13 @@ export default defineTool({
           "Chạy request http://learn.test/. Chọn bước DNS trả địa chỉ IPv4 để xem bản ghi A của learn.test chứa địa chỉ 192.0.2.10.",
           "Tiến qua SYN từ máy khách, SYN-ACK từ máy chủ và ACK từ máy khách. Quan sát yêu cầu HTTP chỉ bắt đầu sau khi kết nối TCP được thiết lập trong bài này.",
           "Thử request http://learn.test/missing. Mã HTTP 404 xuất hiện sau khi kết nối đến máy chủ, vì máy chủ không tìm thấy tài nguyên /missing.",
+          "Thử request http://learn.test:8080/. Máy chủ trả RST vì không chương trình nào nghe ở cổng 8080. Yêu cầu HTTP chưa hề được gửi.",
           "Thử request http://missing.test/. Phản hồi DNS NXDOMAIN có nghĩa tên miền không tồn tại trong mô hình. Phiên này dừng trước TCP và HTTP.",
         ],
         explanation:
           "Ba lớp nối tiếp nhau. Lỗi NXDOMAIN xảy ra trước khi có kết nối. Lỗi 404 chỉ có thể xảy ra khi DNS và TCP đã thành công. Biết lỗi ở lớp nào giúp bạn kiểm tra đúng chỗ.",
         limits: [
-          "Chỉ có ba địa chỉ mẫu. request là thao tác của bài học, không gửi yêu cầu ra mạng thật.",
+          "Chỉ có bốn địa chỉ mẫu. request là thao tác của bài học, không gửi yêu cầu ra mạng thật.",
           "Bài luôn mở kết nối mới, bỏ qua bộ nhớ đệm DNS, TLS, truyền lại và đóng kết nối.",
           "Máy chủ DNS được vẽ thành một nút. Thực tế trình phân giải có thể phải hỏi nhiều máy chủ.",
         ],

@@ -21,6 +21,7 @@ import {
   type DnsState,
   type ServerId,
 } from "./dns-state";
+import { dnsStory } from "./dns-story";
 
 const LABELS: Readonly<Record<string, string>> = {
   "dns.query.sent": "Hỏi resolver",
@@ -323,6 +324,7 @@ export default defineTool({
       topic: "Mạng máy tính · Cây tên miền, resolver và TTL",
       description:
         "Tra một tên qua ba tầng máy chủ, đổi địa chỉ rồi xem vì sao người dùng vẫn vào nhầm máy cũ.",
+      story: dnsStory,
       examples: [
         "dig www.example.com",
         "zone set www 203.0.113.20",
