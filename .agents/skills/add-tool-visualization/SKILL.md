@@ -20,7 +20,9 @@ Files: `<tool>-state.ts`, `<tool>-commands.ts`.
 - State is a plain frozen object. Keep only facts. Compute consequences such as "`api` lost its database" with a function, like `impacts()` in Compose.
 - `apply<Tool>Event(state, event)` is the only place that changes state. A command builds events and folds them through it, so replay and execution cannot differ.
 - One event is one visible step. Emit them in the order the real tool works. Name them `<tool>.<thing>.<past-tense>`, lowercase, no underscores or hyphens.
-- Error codes start with `<tool>.`. The terminal shows the message to the learner, so write it in Vietnamese and say what to do next.
+- For a tool without a configuration file, `visualization/tool-kit.ts` has what you need: `recorder` folds events, `createRunner` maps command names, `columns` prints tables.
+- Error codes start with `<tool>.`. The message begins with the exact text of the real tool, then explains it in Vietnamese and says what to do next.
+- Copy output, defaults and rounding from the documentation, or from the real tool in a temporary container. Do not write them from memory.
 - Actions that the real tool does not have (`probe`, `health fail`) are allowed. Name them in `lesson.limits`.
 - The engine rejects more than 128 events per command. Set input limits so that the largest input stays below it, and test that.
 - Learner names become object keys. Reject names such as `constructor`.
@@ -39,6 +41,8 @@ Skip this step if the tool only takes commands. Compose keeps three layers: `com
 File: `<tool>-scene.ts`, one pure function from a `Moment` to a `Scene`.
 
 - Pick a layout: `lanes` (stages from left to right, or a graph with fixed rows), `tree` (containment), `bus` (things that plug into shared networks).
+- `groups` puts a frame around nodes, such as the pods of a node. `cardWidth` makes room for long statuses. `keepRows` keeps rows aligned across lanes.
+- Keep `lanes` in reading order from left to right, so that arrows match the narration.
 - Draw an edge only if the state has that relation. Give every edge a `description`, because it is the text equivalent.
 - A flow lists node ids. If two neighbors have no edge, the packet stops halfway, so blocked traffic needs no special drawing.
 - Events drive flows. For a command that changed nothing, use `readOnlyCommand(moment)` to show what it tried.
@@ -54,15 +58,22 @@ File: `<tool>-scene.ts`, one pure function from a `Moment` to a `Scene`.
 
 Register everything in `index.ts` with `defineTool` and `defineLab`.
 
-## 6. Tests
+A lab needs at least one failure that people meet at work, and a way to find and fix it with commands.
+
+## 6. Article
+
+Write `apps/web/src/learning/articles/<slug>.md`, 900 to 1,400 words, and list it in `article-catalog.ts` and in a course outline. The order is: a concrete problem, what people tried, where the tool came from, how the idea works, what new problems it brings and when not to use it, what to break in the lab. Diagrams are `demo` blocks that run the lab (see [ADR 0008](../../../docs/adr/0008-articles-and-live-scenes.md)). Link every date, name and number to the page where you checked it. Leave it out if you cannot check it.
+
+## 7. Tests
 
 - State and commands: the order of events, the final state, replay equal to `nextState`, refused commands that leave the state alone, the largest input.
 - Parser: a table of mistakes with the expected line, and a loop over truncated input that must not throw.
 - `lab-session.test.tsx` already checks each registered lab: scene ids, edges, flows, quiz and sources for all `examples`. Make the examples cover the interesting cases.
+- `lab-scenarios.spec.ts` runs the main story and the failure of each lab. Add yours.
 - One Playwright test for the main story, and one at 320px with reduced motion that checks for horizontal overflow.
 
 Run `pnpm check` and `pnpm test:e2e`.
 
-## 7. Look at it
+## 8. Look at it
 
-Take screenshots at 1440px and 390px in light and dark, in the middle of a run and after a failure. Check that labels are not hidden under cards, that the text fits, and that the diagram still explains the step without its sentence. Problems found this way in Compose: edge labels wider than the gap, and a packet covering the name of a network.
+Take screenshots at 1250x590, 1440px and 390px in light and dark, in the middle of a run and after a failure. Check that labels are not hidden under cards, that the text fits, and that the diagram still explains the step without its sentence. Problems found this way in Compose: edge labels wider than the gap, and a packet covering the name of a network.

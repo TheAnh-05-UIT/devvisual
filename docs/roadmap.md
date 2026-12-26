@@ -1,17 +1,27 @@
-# Lộ trình các công cụ tiếp theo
+# Lộ trình
 
-Thứ tự ưu tiên từ trên xuống. Mỗi công cụ bắt đầu từ một câu hỏi mà người học trả lời được sau khi xem. Quy trình làm nằm trong skill [add-tool-visualization](../.agents/skills/add-tool-visualization/SKILL.md).
+Quy trình thêm công cụ nằm trong skill [add-tool-visualization](../.agents/skills/add-tool-visualization/SKILL.md).
 
-| Công cụ                  | Câu hỏi chính                                                            | Người học làm gì                                                          | Khung cần thêm                                      |
-| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------- |
-| Kubernetes               | Một node chết thì Pod nào được tạo lại, ở đâu và mất bao lâu?            | Dán Deployment và Service, tắt một node, đổi số replica, đổi image        | Khối lồng nhau: cluster, node, Pod                  |
-| HTTP/TLS và cân bằng tải | Request đi tới backend nào, và chuyện gì xảy ra khi một backend hỏng?    | Đổi thuật toán, tắt backend, xem từng bước bắt tay TLS                    | Nhiều gói tin cùng lúc                              |
-| CI/CD                    | Job nào chạy song song, job nào phải chờ, và một job hỏng chặn những gì? | Dán workflow GitHub Actions, làm hỏng một job                             | Không, dùng bố cục `lanes`                          |
-| PostgreSQL failover      | Khi primary chết, dữ liệu nào có thể mất?                                | Ghi dữ liệu, chọn đồng bộ hoặc bất đồng bộ, ngắt primary, đưa replica lên | Độ trễ replication trên đường nối                   |
-| Terraform                | `plan` sẽ tạo, sửa hay thay thế tài nguyên nào, và vì sao?               | Sửa cấu hình, so với state, chạy `apply`                                  | So sánh hai trạng thái trên cùng sơ đồ. Cần đọc HCL |
-| Giám sát                 | Cảnh báo được bật khi nào, và vì sao có lúc bật trễ?                     | Chỉnh ngưỡng và thời gian `for`, tạo sự cố                                | Biểu đồ theo thời gian, đồng bộ với thanh phát lại  |
+## Đã có
 
-Việc nên làm trước Kubernetes: thêm bố cục khối lồng nhau vào `scene-layout.ts`, vì Terraform và giám sát cũng dùng được.
+Mỗi chủ đề dưới đây có bài viết, bài thực hành và ít nhất một tình huống hỏng.
+
+| Nhóm                   | Chủ đề                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| Nền tảng               | Linux, Git                                                                                     |
+| Mạng máy tính          | Một yêu cầu web, DNS nhiều tầng, subnet, định tuyến và NAT, TCP mất gói, HTTPS và cân bằng tải |
+| Đóng gói và triển khai | Docker, Docker Compose, Kubernetes, CI/CD                                                      |
+| Vận hành               | PostgreSQL failover, Terraform, Prometheus                                                     |
+
+## Làm tiếp, theo thứ tự ưu tiên
+
+| Chủ đề                 | Câu hỏi chính                                           | Việc cần làm                                                    |
+| ---------------------- | ------------------------------------------------------- | --------------------------------------------------------------- |
+| Đọc file của người học | File thật của tôi sẽ chạy thế nào?                      | Đọc YAML của Kubernetes, GitHub Actions và một phần nhỏ của HCL |
+| Kubernetes sẵn sàng    | Vì sao Pod đang chạy mà khách vẫn gặp lỗi?              | Thêm readiness probe, `CrashLoopBackOff` và Service sai nhãn    |
+| Nhật ký và dấu vết     | Dịch vụ nào làm yêu cầu này chậm?                       | Sơ đồ theo thời gian cho một trace qua nhiều dịch vụ            |
+| Bài học theo từng bước | Tôi đã hiểu đúng chưa?                                  | Bài có hướng dẫn và kiểm tra cho các chủ đề mới                 |
+| Cloud Computing        | Máy ảo, lưu trữ và mạng trên cloud nối với nhau ra sao? | Chọn phạm vi không phụ thuộc một nhà cung cấp                   |
 
 ## Docker Compose, phần chưa làm
 
