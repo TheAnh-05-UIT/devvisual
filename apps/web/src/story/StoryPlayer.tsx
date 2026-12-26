@@ -11,6 +11,7 @@ export function StoryPlayer({
   lab,
   only,
   start,
+  label,
   onPractice,
   children,
 }: {
@@ -19,6 +20,8 @@ export function StoryPlayer({
   only?: readonly number[];
   /** Label of the very first button. */
   start?: string;
+  /** Name of the region. The question of the lab by default. */
+  label?: string;
   onPractice?: () => void;
   children?: ReactNode;
 }) {
@@ -101,7 +104,7 @@ export function StoryPlayer({
   const ended = !moving && !nextBeat && !nextScene;
 
   return (
-    <section className="story" aria-label={story.question}>
+    <section className="story" aria-label={label ?? story.question}>
       <PictureStage
         story={story}
         moment={frame.moment}

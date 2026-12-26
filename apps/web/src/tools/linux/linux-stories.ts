@@ -18,7 +18,7 @@ export const pathsStory: Story<FilesystemState> = {
   size: { wide: [1092, 332], tall: [390, 452] },
   Picture: PathsPicture,
   fits: fitsTree,
-  cover: { scene: 1, frame: -1, crop: [440, 0, 530, 332] },
+  cover: { scene: 1, frame: -1, crop: [640, 0, 452, 282] },
   scenes: [
     {
       name: "Thấy file",
@@ -118,7 +118,7 @@ export const filesStory: Story<FilesystemState> = {
   size: { wide: [1092, 332], tall: [390, 460] },
   Picture: FilesPicture,
   fits: fitsCabinet,
-  cover: { scene: 1, frame: -1, crop: [560, 10, 512, 320] },
+  cover: { scene: 1, frame: -1, crop: [580, 10, 470, 294] },
   scenes: [
     {
       name: "Cất đồ",
@@ -302,7 +302,7 @@ export const processesStory: Story<LinuxSystem> = {
   hue: "lilac",
   size: { wide: [1092, 332], tall: [390, 440] },
   Picture: ProcessesPicture,
-  cover: { scene: 1, frame: -1, crop: [540, 2, 528, 330] },
+  cover: { scene: 1, frame: -1, crop: [560, 2, 526, 329] },
   scenes: [
     {
       name: "Tắt được",

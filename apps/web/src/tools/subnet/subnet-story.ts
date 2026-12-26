@@ -19,7 +19,7 @@ export const subnetStory: Story<SubnetState> = {
   size: { wide: [1092, 332], tall: [390, 448] },
   Picture: SubnetPicture,
   fits: subnetFits,
-  cover: { scene: 2, frame: -1, crop: [240, 14, 470, 294] },
+  cover: { scene: 2, frame: -1, crop: [680, -6, 412, 258] },
   real: {
     [WRONG]: "ip addr add 10.0.0.10/24 dev eth0",
     [RIGHT]: "ip addr add 10.0.0.10/26 dev eth0",

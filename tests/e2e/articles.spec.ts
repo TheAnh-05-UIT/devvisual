@@ -24,58 +24,58 @@ test("reaches every article and lab from the home page in three clicks", async (
   await expect(page).toHaveURL(`/workspace/${articles[3]!.labs[0]}`);
 
   await page.goto("/workspace");
-  const main = page.getByRole("main");
+  const list = page.getByRole("navigation", { name: "Danh sách bài học" });
   for (const lab of articles.flatMap(({ labs }) => labs))
-    await expect(main.locator(`a[href="/workspace/${lab}"]`)).toBeVisible();
+    await expect(list.locator(`a[href="/workspace/${lab}"]`)).toBeVisible();
 });
 
 for (const { slug, title } of articles) {
-  test(`plays every diagram of the article: ${slug}`, async ({ page }) => {
+  test(`plays every picture and answers every guess: ${slug}`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const errors: string[] = [];
     page.on("pageerror", ({ message }) => errors.push(message));
     await page.goto(`/articles/${slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-    const demos = page.locator(".article-demo");
-    await expect(demos.first()).toBeVisible();
-    for (const demo of await demos.all()) {
-      const back = demo.getByRole("button", { name: "Bước trước" });
-      const next = demo.getByRole("button", { name: "Bước sau" });
-      await expect(back).toHaveAttribute("aria-disabled", "true");
-      const count = Number(
-        (await demo.locator(".demo-actions span").innerText()).split("/")[1],
-      );
-      expect(count).toBeGreaterThan(0);
-      for (let step = 1; step <= count; step++) {
-        await next.click();
-        await expect(demo.locator(".demo-actions span")).toHaveText(
-          `${step}/${count}`,
-        );
-        await expect(
-          demo.locator(".demo-story > :is(p, pre)").first(),
-        ).not.toBeEmpty();
+    const stories = page.locator(".article-story");
+    await expect(stories.first()).toBeVisible();
+    for (const story of await stories.all()) {
+      const again = story.getByRole("button", { name: "Xem lại từ đầu" });
+      for (let step = 0; step < 60 && !(await again.isVisible()); step++) {
+        await story.locator(".story-act button").first().click();
+        await expect(story.locator(".story-say")).not.toBeEmpty();
       }
-      await expect(next).toHaveAttribute("aria-disabled", "true");
+      await expect(again).toBeVisible();
+    }
+    for (const guess of await page.locator(".article-guess").all()) {
+      await guess.getByRole("button").first().click();
+      await expect(guess.getByRole("status")).toHaveText(
+        /^(Đúng rồi|Chưa phải)\. ./u,
+      );
+      await expect(guess.getByRole("button", { name: "đáp án" })).toHaveCount(
+        1,
+      );
     }
     expect(errors).toEqual([]);
   });
 }
 
-test("runs an article diagram by itself and stops at the last step", async ({
-  page,
-}) => {
-  await page.goto("/articles/network-request");
-  const demo = page.locator(".article-demo").first();
-  await demo.getByRole("button", { name: "Chạy" }).click();
-  await expect(demo.getByRole("button", { name: "Dừng" })).toBeVisible();
-  await expect(demo.getByRole("button", { name: "Chạy" })).toBeVisible({
-    timeout: 15_000,
+for (const [width, height] of [
+  [1250, 590],
+  [390, 844],
+] as const)
+  test(`shows a live picture on the first screen of an article at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    for (const { slug } of articles) {
+      await page.goto(`/articles/${slug}`);
+      await expect(
+        page.locator(".article-story .pic-stage").first(),
+      ).toBeInViewport({ ratio: 0.6 });
+    }
   });
-  await expect(demo.locator(".demo-actions span")).toHaveText("7/7");
-  await expect(demo.locator(".demo-story")).toContainText(
-    "Máy chủ tìm thấy tài nguyên",
-  );
-});
 
 test("offers the list when an article does not exist", async ({ page }) => {
   await page.goto("/articles/khong-co");

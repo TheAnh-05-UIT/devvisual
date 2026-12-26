@@ -1,58 +1,56 @@
 import { lazy, Suspense } from "react";
-import { practiceTopics } from "../learning/course-catalog";
+import { Link } from "react-router-dom";
 import "./home.css";
 import { LearningShell } from "./LearningShell";
 
 // The simulator is the largest part of the site, so the text comes first.
 const HomeDemo = lazy(() => import("./HomeDemo"));
+const LabCards = lazy(() => import("../story/LabCards"));
+
+/** One question from each part of the site. */
+const QUESTIONS = [
+  { id: "tcp-retransmission", note: "Mạng" },
+  { id: "kubernetes-self-healing", note: "Kubernetes" },
+  { id: "git-branches", note: "Git" },
+  { id: "docker-resources", note: "Docker" },
+  { id: "linux-permissions", note: "Linux" },
+  { id: "network-request", note: "Mạng" },
+  { id: "terraform-plan", note: "Terraform" },
+  { id: "prometheus-alerts", note: "Prometheus" },
+  { id: "cicd-pipeline", note: "CI/CD" },
+];
 
 export function ApplicationShell() {
   return (
     <LearningShell page="home">
-      <div className="home-hero">
-        <div className="home-lead">
-          <h1>Hiểu cách công nghệ vận hành</h1>
-          <div>
-            <p>
-              Đây là một file <span translate="no">docker-compose.yml</span>{" "}
-              chạy mô phỏng. Tắt db và xem service nào hỏng theo.
-            </p>
-            <p className="home-links">
-              <a className="home-link" href="/courses">
-                Khám phá khóa học
-              </a>
-              <a className="home-link" href="/articles">
-                Đọc các bài viết
-              </a>
-            </p>
-          </div>
-        </div>
-        <section className="home-demo" aria-label="Sơ đồ Compose chạy thử">
-          <Suspense fallback={<p className="home-loading">Đang mở sơ đồ…</p>}>
-            <HomeDemo />
-          </Suspense>
-        </section>
-      </div>
+      <header className="home-lead">
+        <h1>Vì sao đơn “đã&nbsp;lưu” vẫn biến mất?</h1>
+        <p>Bấm để xem bên trong, ngay trên trang này.</p>
+      </header>
+      <Suspense
+        fallback={
+          <p className="home-loading" role="status">
+            Đang mở hình…
+          </p>
+        }
+      >
+        <HomeDemo />
+      </Suspense>
 
       <section
-        className="home-topics"
+        className="home-questions"
         id="lo-trinh"
-        aria-labelledby="paths-heading"
+        aria-labelledby="questions-heading"
       >
-        <h2 id="paths-heading">Chọn điều bạn muốn hiểu</h2>
-        <ul role="list">
-          {practiceTopics.map((topic) => (
-            <li key={topic.slug}>
-              <h3>
-                <a href={`/courses/${topic.slug}`}>{topic.title}</a>
-              </h3>
-              <p>{topic.outcome}</p>
-              <a className="home-link" href={topic.labPath}>
-                {topic.labAction}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <h2 id="questions-heading">Bạn từng gặp chuyện nào?</h2>
+        <Suspense fallback={<p className="home-cards-loading" />}>
+          <LabCards labs={QUESTIONS} />
+        </Suspense>
+        <p className="home-links">
+          <Link to="/workspace">Xem tất cả câu hỏi</Link>
+          <Link to="/articles">Đọc các bài viết</Link>
+          <Link to="/courses">Khám phá khóa học</Link>
+        </p>
       </section>
     </LearningShell>
   );

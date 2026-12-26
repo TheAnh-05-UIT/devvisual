@@ -1,78 +1,61 @@
-Hai giờ sáng, máy chủ số 2 chết. Trên đó có một nửa số container của trang bán hàng. Người trực tỉnh dậy, mở sổ tay xem container nào từng chạy ở đâu, chọn một máy còn chỗ, chạy lại từng cái, rồi sửa cấu hình cân bằng tải. Bốn mươi phút.
+Hai giờ sáng, một máy chủ chết. Người trực tỉnh dậy, mở sổ tay xem thứ gì từng chạy ở đâu, rồi chạy lại từng cái. Bốn mươi phút.
 
-Tuần sau, máy số 5 chết. Vẫn quyển sổ ấy, vẫn người ấy.
-
-## Khi một máy không còn đủ
-
-[Docker](/articles/docker) giúp một container chạy giống nhau ở mọi máy. Nó không trả lời câu hỏi container nên chạy ở máy nào, và ai để ý khi nó biến mất.
-
-Cách đầu tiên là sổ tay hoặc bảng tính. Cách tiếp theo là script: đọc danh sách máy, đăng nhập từng cái, chạy lệnh. Script chạy tốt khi mọi máy đều sống. Nó dừng giữa chừng khi máy thứ ba không trả lời, và để lại một hệ thống nửa mới nửa cũ mà không ai biết chắc đang ở trạng thái nào.
-
-Điểm yếu chung là cả hai đều ra lệnh một lần rồi thôi. Sau đó thế giới thay đổi, và không ai so lại.
-
-## Bài học từ Google
-
-Google gặp vấn đề này sớm hơn hầu hết mọi người. Theo [bài viết năm 2015 của nhóm Kubernetes](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/), công ty đã chạy công việc trong container hơn một thập kỷ, bằng một hệ thống nội bộ tên Borg. Nhiều người viết Kubernetes từng làm Borg.
-
-[Commit đầu tiên của Kubernetes](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) ra ngày 6 tháng 6 năm 2014, và vài ngày sau Eric Brewer giới thiệu dự án tại DockerCon. Trong nhóm đầu có Joe Beda, Brendan Burns và Craig McLuckie. Lần này nó là mã nguồn mở.
-
-Ý tưởng cốt lõi nghe rất đơn giản: đừng ra lệnh, hãy nói điều bạn muốn. Bạn viết "tôi muốn ba bản của web". Kubernetes ghi lại, rồi liên tục so điều đó với thực tế. Thiếu một bản thì tạo thêm. Thừa thì xóa bớt. Nó không cần biết vì sao thiếu.
-
-```demo kubernetes-self-healing
-# Khai báo ba bản. Xóa một bản, và cụm tự bù lại.
-$ kubectl apply -f web.yaml
-$ kubectl get pods -o wide
-$ kubectl delete pod web-5c8d-k2v9x
-$ kubectl get pods -o wide
+```scene kubernetes-self-healing 1 2
+# Một bản duy nhất, và máy của nó mất điện.
 ```
 
-## Vòng lặp không ngủ
+Tuần sau, máy khác chết. Vẫn quyển sổ ấy, vẫn người ấy. Bản duy nhất chết thì trang web chết, và phải có ai đó dựng lại.
 
-Vài cái tên cần biết. Một máy trong cụm gọi là node. Đơn vị nhỏ nhất được xếp lên node là Pod, thường chứa một container. Bản mô tả "ba bản của web" gọi là Deployment.
+## Ra lệnh một lần thì chưa đủ
 
-Phía sau có nhiều chương trình nhỏ, mỗi cái canh một việc. Một cái đếm Pod và tạo thêm khi thiếu. Một cái, gọi là scheduler, chọn node còn chỗ cho Pod mới. Trên mỗi node có kubelet, lo chạy container thật và báo tình hình về. Chúng không gọi nhau trực tiếp. Tất cả cùng đọc và ghi vào một nơi chung, nên một chương trình khởi động lại cũng không làm mất kế hoạch.
+Cách đỡ hơn sổ tay là script: đăng nhập từng máy và chạy lệnh. Nó chạy tốt khi mọi máy đều sống, và dừng giữa chừng khi máy thứ ba không trả lời. Cả hai đều ra lệnh một lần rồi thôi, còn máy móc thì cứ thay đổi.
 
-Pod mới có tên mới và địa chỉ mới. Vậy khách gọi vào đâu? Vào Service, một địa chỉ đứng yên phía trước, luôn biết Pod nào đang sẵn sàng. Đây là phần thay cho việc sửa cấu hình cân bằng tải lúc hai giờ sáng.
-
-Khi cả một node mất, câu chuyện có thêm một khoảng chờ. Cụm không phân biệt được máy chết với máy chỉ mất mạng tạm thời. [Theo mặc định](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), Pod được chờ năm phút trước khi bị thay ở chỗ khác. "Tự phục hồi" vì thế không có nghĩa là tức thì. Trong năm phút ấy, các bản còn lại phải gánh hết tải.
-
-```demo kubernetes-self-healing
-# Mất một node: Service tránh Pod chết ngay, còn bản thay thế đến sau.
-setup: kubectl apply -f web.yaml
-$ node stop node-2
-$ curl http://web
-$ kubectl get pods -o wide
+```guess
+? Bạn nói với cụm "tôi muốn ba bản", rồi tay xóa mất một bản. Chuyện gì xảy ra?
+- Còn hai bản, vì bạn vừa xóa
++ Cụm tạo ngay một bản khác
+= Bạn đã khai báo muốn ba. Cụm thấy thiếu là bù, và không cần biết vì sao thiếu.
 ```
 
-## Khi bản mới là bản hỏng
+Ý tưởng của Kubernetes là đừng ra lệnh, hãy nói điều bạn muốn. Nó ghi lại, rồi liên tục so với thực tế: thiếu thì tạo, thừa thì bớt.
 
-Vòng lặp này cũng lo việc nâng cấp. Bạn đổi phiên bản image trong bản mô tả, và cụm thay từng Pod: tạo bản mới, chờ nó sẵn sàng, mới bớt bản cũ.
-
-Giả sử bạn gõ nhầm số phiên bản. Pod mới không tải được image và kẹt ở `ImagePullBackOff`. Vì nó không bao giờ sẵn sàng, cụm dừng thay tiếp, và các Pod cũ vẫn phục vụ khách. Việc triển khai hỏng nhưng trang web thì không.
-
-Cụm không tự quay lui. Nó chờ bạn xem `kubectl describe pod`, đọc phần Events để biết lý do, rồi quyết định. `kubectl rollout undo` đưa bản mô tả về như cũ.
-
-```demo kubernetes-self-healing
-# Image 9.9 không tồn tại. Bản cũ vẫn phục vụ, lần triển khai thì kẹt.
-setup: kubectl apply -f web.yaml
-$ kubectl set image deployment/web web=shop:9.9
-$ kubectl get pods
-$ curl http://web
-$ kubectl rollout undo deployment/web
+```scene kubernetes-self-healing 3
+# Cùng sự cố, nhưng lần này khai báo ba bản.
 ```
 
-Có một cái bẫy ở đây. Kubernetes chỉ biết Pod "sẵn sàng" theo định nghĩa của bạn. Nếu không viết readiness probe, container vừa bật là được coi như sẵn sàng, kể cả khi ứng dụng bên trong đang trả lỗi cho mọi khách. Khi đó nó sẽ rất chăm chỉ thay hết bản tốt bằng bản hỏng.
+Khách không cần biết bản nào đang sống. Họ gọi vào một địa chỉ đứng yên phía trước, gọi là Service, và nó chỉ dẫn tới những bản sẵn sàng.
 
-## Cái giá, và khi nào không nên dùng
+## Tự phục hồi không có nghĩa là tức thì
 
-Kubernetes nhiều bộ phận, và mỗi bộ phận là một thứ có thể hỏng. Để chạy một trang web nhỏ, bạn phải học Deployment, Service, Ingress, Secret, giới hạn tài nguyên, và cách đọc lỗi của từng thứ. Bản thân cụm cũng cần nâng cấp đều đặn.
+Khi một máy im lặng, cụm không biết nó chết hay chỉ đứt mạng. [Theo mặc định](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), nó chờ năm phút rồi mới dựng bản thay thế ở chỗ khác. Trong lúc đó các bản còn lại phải gánh hết khách.
 
-[Tài liệu chính thức](https://kubernetes.io/docs/concepts/overview/) nói rõ những gì nó không làm: không dựng ứng dụng từ mã nguồn, không kèm sẵn database hay hàng đợi, không ép bạn dùng công cụ ghi log nào. Nó là nền để dựng hệ thống lên, chưa phải hệ thống hoàn chỉnh.
+```scene kubernetes-self-healing 4
+# Sáng ra, máy hỏng được bật lại.
+```
 
-Vậy nên đừng dùng khi bạn có một máy và vài container. [Compose](/articles/compose) làm việc đó với một file ngắn. Cũng đừng dùng chỉ vì sợ máy chết, nếu ứng dụng của bạn lưu file trên ổ đĩa của chính nó: chạy ba bản sẽ cho ba bộ file khác nhau. Hãy sửa ứng dụng trước.
+Có một cái bẫy nữa: bản nào được coi là "sẵn sàng" do bạn định nghĩa. Nếu không khai báo cách kiểm tra, bản vừa bật là được đón khách, kể cả khi nó trả lỗi cho mọi người.
 
-Nó bắt đầu đáng công khi bạn có nhiều máy, nhiều dịch vụ, nhiều người cùng triển khai, và cái giá của bốn mươi phút lúc hai giờ sáng đã trở nên quá đắt.
+```guess
+? Bạn đổi sang phiên bản mới nhưng gõ nhầm số, nên không tải được. Trang web có chết không?
+- Có, bản cũ đã bị thay
++ Không, bản cũ vẫn phục vụ
+= Cụm chỉ bớt bản cũ khi bản mới đã sẵn sàng. Lần cập nhật kẹt lại và chờ bạn xử lý.
+```
+
+## Khi nào không nên dùng
+
+Mỗi bộ phận của Kubernetes là thêm một thứ phải học và có thể hỏng. Nó cũng [không kèm sẵn](https://kubernetes.io/docs/concepts/overview/) database, và không dựng ứng dụng từ mã nguồn cho bạn.
+
+Có một máy và vài container thì [Compose](/articles/compose) là đủ. Ứng dụng lưu file trên ổ đĩa của chính nó thì hãy sửa trước, vì ba bản sẽ cho ba bộ file khác nhau. Kubernetes bắt đầu đáng công khi bạn có nhiều máy và nhiều người cùng triển khai.
+
+## Đọc thêm: Borg và phần bên trong
+
+Theo [nhóm Kubernetes](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/), Google đã chạy công việc trong container hơn một thập kỷ bằng một hệ thống nội bộ tên Borg. [Commit đầu tiên](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) của Kubernetes ra ngày 6 tháng 6 năm 2014. Trong nhóm đầu có Joe Beda, Brendan Burns và Craig McLuckie.
+
+Một máy trong cụm gọi là node. Đơn vị nhỏ nhất được xếp lên node là Pod, thường chứa một container. Bản khai báo "ba bản của web" gọi là Deployment.
+
+Bên trong có nhiều chương trình nhỏ: một cái đếm Pod, một cái chọn node, và kubelet trên mỗi node lo chạy container. Khi triển khai hỏng, hãy đọc phần Events của `kubectl describe pod`, rồi dùng `kubectl rollout undo` để quay lại.
 
 ## Đến lượt bạn làm hỏng
 
-Ở bài [Kubernetes tự phục hồi](/workspace/kubernetes-self-healing), hãy tắt một node trong lúc đang có khách, rồi bật lại và xem các Pod có quay về chỗ cũ không. Sau đó triển khai một phiên bản không tồn tại. Trước khi quay lui, thử tìm nguyên nhân chỉ bằng `kubectl get pods` và `kubectl describe pod`.
+Mở [lab về máy chủ chết lúc 2 giờ sáng](/workspace/kubernetes-self-healing) và triển khai một phiên bản không tồn tại. Thử tìm nguyên nhân trước khi quay lui.

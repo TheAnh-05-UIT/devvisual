@@ -10,7 +10,7 @@ export const monitoringStory: Story<MonitoringState> = {
   hue: "peach",
   size: { wide: [1092, 332], tall: [390, 480] },
   Picture: MonitoringPicture,
-  cover: { scene: 1, frame: -1, crop: [270, 0, 640, 332] },
+  cover: { scene: 1, frame: -1, crop: [272, -20, 610, 381] },
   real: {
     "load 95": "",
     "exporter stop": "",

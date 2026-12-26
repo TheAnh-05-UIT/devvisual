@@ -212,7 +212,7 @@ function cicdScene(moment: Moment<CicdState>): Scene {
 export default defineTool({
   id: "cicd",
   title: "CI/CD",
-  order: 7,
+  order: 2.5,
   labs: [
     defineLab<CicdState>({
       id: "cicd-pipeline",

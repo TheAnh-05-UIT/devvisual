@@ -8,7 +8,7 @@ export const cicdStory: Story<CicdState> = {
   hue: "peach",
   size: { wide: [1092, 344], tall: [390, 436] },
   Picture: CicdPicture,
-  cover: { scene: 1, frame: -1, crop: [200, 4, 540, 338] },
+  cover: { scene: 1, frame: -1, crop: [208, -14, 604, 378] },
   real: {
     "approve production": "Review deployments › Approve and deploy",
     "bug add test": "",

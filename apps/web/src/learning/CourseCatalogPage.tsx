@@ -1,8 +1,11 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import "../story/cards.css";
 import { LearningShell } from "../ui/LearningShell";
 import { findCourse, publishedLessons } from "./course-outlines";
 import { courseLabel, plannedTopics, practiceTopics } from "./course-catalog";
+
+const LabCover = lazy(() => import("../story/LabCover"));
 
 export function CourseCatalogPage() {
   const { hash } = useLocation();
@@ -31,7 +34,10 @@ export function CourseCatalogPage() {
         <h1 ref={heading} tabIndex={-1}>
           Khóa học
         </h1>
-        <p>Chọn một chủ đề, xem mục tiêu học và thử bài mô phỏng đang có.</p>
+        <p>
+          Mỗi khóa đi từ một câu hỏi tới bài đọc và bài tự làm. Chưa biết chọn
+          gì thì bắt đầu với Mạng máy tính.
+        </p>
       </header>
       <section className="learning-section" aria-labelledby="practice-heading">
         <h2 id="practice-heading">Có thể thực hành</h2>
@@ -45,6 +51,11 @@ export function CourseCatalogPage() {
                   tabIndex={-1}
                   aria-labelledby={`course-${slug}`}
                 >
+                  <Suspense
+                    fallback={<span className="pic-cover" data-empty="" />}
+                  >
+                    <LabCover lab={labPath.slice("/workspace/".length)} />
+                  </Suspense>
                   <p className="course-status">
                     {publishedLessons(findCourse(slug)!).length
                       ? "Có lộ trình đầy đủ"
@@ -52,12 +63,14 @@ export function CourseCatalogPage() {
                   </p>
                   <h3 id={`course-${slug}`}>{title}</h3>
                   <p>{outcome}</p>
-                  <Link className="learning-link" to={`/courses/${slug}`}>
-                    Xem lộ trình {courseLabel[slug]}
-                  </Link>
-                  <a className="learning-link" href={labPath}>
-                    {labAction}
-                  </a>
+                  <p className="course-links">
+                    <Link className="learning-link" to={`/courses/${slug}`}>
+                      Xem lộ trình {courseLabel[slug]}
+                    </Link>
+                    <a className="learning-link" href={labPath}>
+                      {labAction}
+                    </a>
+                  </p>
                 </article>
               </li>
             ),

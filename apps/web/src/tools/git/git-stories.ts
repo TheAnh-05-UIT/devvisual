@@ -20,7 +20,7 @@ export const stagingStory: Story<GitRepository> = {
   hue: "lime",
   size: { wide: [1092, 332], tall: [390, 432] },
   Picture: StagingPicture,
-  cover: { scene: 1, frame: -1, crop: [400, 10, 520, 325] },
+  cover: { scene: 1, frame: -1, crop: [16, -50, 690, 431] },
   real: Object.fromEntries(
     ["8h", "9h", "10h", "11h"].map((hour) => [page(hour), ""]),
   ),
@@ -108,7 +108,7 @@ export const branchesStory: Story<GitRepository> = {
   size: { wide: [1092, 332], tall: [390, 456] },
   Picture: BranchesPicture,
   fits: fitsBranches,
-  cover: { scene: 1, frame: -1, crop: [440, 0, 530, 332] },
+  cover: { scene: 1, frame: -1, crop: [580, 8, 512, 320] },
   real: Object.fromEntries(
     ["7h", "8h", "9h"]
       .map(short)

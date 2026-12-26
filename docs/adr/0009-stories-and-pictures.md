@@ -17,6 +17,9 @@ Every lab showed the same white cards with arrows, more than ten example command
 - `fits` tells the frame when a state is too large for the picture, for example a file tree with many entries. The frame then draws the scene with cards.
 - Compose practice always uses the cards. A learner can paste a file with up to 16 services, and the cards lay out any such graph. Its story uses the picture with three fixed services.
 - Where a story needed behaviour that a simulator lacked, the simulator gained it, with tests and sources: a refused TCP port (`network-request`), a note in the writable layer of a container (`docker-resources`), a service that exits when its dependency is not ready (`docker-compose`) and the KILL signal (`linux-processes`).
+- Articles reuse the stories. A `scene` block names a lab and the numbers of its scenes, a `guess` block asks before it tells, and a heading "Đọc thêm: " folds away details. This replaces the `demo` block of ADR 0008. An article has 450 to 650 words, and unit tests check its length, the length of its paragraphs and the distance between two pictures.
+- `story.cover` names the telling moment of a lab and a part of the wide picture. The home page and the lists of labs, articles and courses draw it from the simulator, next to the question of the lab. The name of the tool comes second.
+- The two warm-up labs have no story. The list of labs links to them from its short introduction instead of showing them as questions.
 - Each family of topics has one ground colour. Yellow is data and red is failure, everywhere.
 
 ## Alternatives
@@ -27,4 +30,4 @@ Every lab showed the same white cards with arrows, more than ten example command
 
 ## Consequences
 
-A lab now needs a picture next to its scene, so a new tool costs more work. `stories.test.tsx` draws every step in both shapes, checks the size of the text and the outcome of each story, and fails for a story without a check.
+A lab now needs a picture next to its scene, so a new tool costs more work. `stories.test.tsx` draws every step in both shapes, checks the size of the text and the outcome of each story, and fails for a story without a check. Changing the order of the scenes of a lab means updating the articles that number them.

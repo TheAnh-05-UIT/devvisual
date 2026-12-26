@@ -1,70 +1,73 @@
-Người mới vào nhóm hỏi cách chạy dự án trên máy mình. Bạn gửi một đoạn chat: tạo hai network, tạo volume, chạy database, chờ một chút, chạy API với sáu biến môi trường, rồi chạy web. "Chờ một chút là bao lâu?" "Tới khi hết lỗi."
+Người mới hỏi cách chạy dự án. Bạn gửi một đoạn chat: tạo mạng, chạy database, chờ một chút, rồi chạy API. Họ hỏi một chút là bao lâu, và bạn chỉ biết đáp "tới khi hết lỗi".
 
-Buổi chiều người đó vẫn chưa chạy được, vì bạn quên nói tới một biến môi trường mà máy bạn đã đặt sẵn từ năm ngoái.
-
-## Từ lịch sử lệnh đến một file
-
-[Docker](/articles/docker) cho phép đóng gói từng phần. Nhưng một ứng dụng thật thường là vài phần nối với nhau, và cách nối chỉ nằm trong đầu người gõ lệnh hoặc trong lịch sử của terminal.
-
-Bước cải tiến đầu tiên của mọi nhóm là một file `start.sh`. Nó khá hơn lời nhắn, cho tới lần chạy thứ hai: network đã tồn tại nên lệnh báo lỗi, container trùng tên nên lệnh báo lỗi. Bạn thêm các câu kiểm tra, rồi viết `stop.sh`, rồi sửa một biến và không biết phải tạo lại những container nào.
-
-Script mô tả các bước. Thứ bạn muốn mô tả lại là kết quả: có ba service này, nối như thế này.
-
-Một công ty nhỏ ở London tên Orchard viết công cụ theo hướng đó và đặt tên là Fig. Tháng 7 năm 2014, [Docker mua lại Orchard](https://www.businesswire.com/news/home/20140723005443/en/Docker-Acquires-Orchard-to-Extend-Platform-Leadership). Tháng 2 năm 2015, bản 1.1.0 [đổi tên Fig thành Docker Compose](https://github.com/docker/compose/releases/tag/1.1.0), và `fig.yml` thành `docker-compose.yml`. Bản viết lại bằng Go ra mắt sau đó biến nó thành lệnh `docker compose` ngày nay, theo [lịch sử trong tài liệu của Docker](https://docs.docker.com/compose/intro/history/).
-
-## Mô tả thay vì ra lệnh
-
-File `compose.yaml` liệt kê các service. Mỗi service ghi image, cổng, biến môi trường, network và volume của nó. Bạn chạy một lệnh, `docker compose up -d`, và Compose so điều bạn viết với những gì đang có trên máy. Thiếu thì tạo. Khác thì tạo lại. Đúng rồi thì để yên.
-
-Nhờ vậy bạn chạy lệnh đó mười lần cũng không sao, và đó chính là chỗ script chịu thua.
-
-```demo docker-compose
-# Một lệnh dựng cả nhóm, theo đúng thứ tự phụ thuộc.
-$ docker compose up -d
-$ docker compose ps -a
+```scene docker-compose 1
+# Bật cả ba phần cùng lúc, không ai chờ ai.
 ```
 
-Trong sơ đồ, mỗi mảng màu là một network. Web và API chung một network. API và database chung một network khác. Web và database không chung network nào nên không gọi nhau được, và đó là chủ ý: nếu ai chiếm được web, họ chưa chạm được vào dữ liệu.
+Câu "chờ một chút" là một vấn đề thật. Database đã bật, nhưng chưa sẵn sàng trả lời.
 
-Tên service cũng là tên để gọi. Trong API, địa chỉ của database là `db`, không phải `localhost`. Đây là lỗi hay gặp nhất khi chuyển một ứng dụng vào Compose: trong container, `localhost` là chính container đó.
+## Từ đoạn chat đến một file
 
-## "Đã bật" khác "đã sẵn sàng"
+Bước cải tiến đầu tiên thường là một file `start.sh`, và nó chạy tốt đúng một lần. Lần thứ hai, mạng và container đã có sẵn nên lệnh nào cũng báo lỗi. Compose đi hướng khác: bạn không viết các bước, bạn viết kết quả mình muốn vào một file.
 
-Câu "chờ một chút" trong lời nhắn ở đầu bài là một vấn đề thật. PostgreSQL mất vài giây từ lúc container chạy tới lúc nhận kết nối. API khởi động trong lúc ấy sẽ lỗi rồi thoát.
-
-Compose có `depends_on` để xếp thứ tự, nhưng [mặc định nó chỉ chờ container chạy](https://docs.docker.com/compose/how-tos/startup-order/), không chờ dịch vụ bên trong sẵn sàng. Muốn chờ thật, bạn viết healthcheck cho database, ví dụ chạy `pg_isready`, và ghi điều kiện `service_healthy` ở API.
-
-Điều kiện đó cũng tạo ra một kiểu hỏng mới. Healthcheck không đạt thì API không bao giờ được bật, và lỗi hiện ra ở chỗ API trong khi nguyên nhân nằm ở database.
-
-```demo docker-compose
-# db không khỏe thì api không được bật. Tìm nguyên nhân ở đâu?
-$ health fail db
-! docker compose up -d
-$ docker compose ps -a
-$ health pass db
-$ docker compose up -d
+```guess
+? Bạn chạy docker compose up -d hai lần liền. Lần hai làm gì?
+- Báo lỗi vì đã có sẵn
+- Tạo thêm một bộ nữa
++ Không làm gì, vì mọi thứ đã đúng
+= Compose so file với những gì đang có. Thiếu thì tạo, khác thì tạo lại, đúng rồi thì để yên.
 ```
 
-Khi gặp `dependency failed to start`, hãy đọc tên container nằm trong câu đó, rồi xem log của chính nó. Log của API trống trơn vì API chưa từng chạy.
+## Đã bật chưa chắc đã sẵn sàng
 
-Thứ tự khởi động cũng chỉ đúng lúc khởi động. Hai giờ sáng database khởi động lại một mình, và `depends_on` không giúp gì. Ứng dụng vẫn phải biết tự kết nối lại.
+Compose có `depends_on` để xếp thứ tự. Nhưng [mặc định nó chỉ chờ container chạy](https://docs.docker.com/compose/how-tos/startup-order/), không chờ chương trình bên trong.
 
-## Dừng, xóa, và dữ liệu
+Muốn chờ thật, bạn dạy Docker cách hỏi thăm database, gọi là healthcheck. Rồi ghi ở API điều kiện `service_healthy`.
 
-`docker compose stop` dừng container và giữ chúng lại. `docker compose down` xóa container và network. Volume thì được giữ, nên dữ liệu còn nguyên ở lần chạy sau.
+```scene docker-compose 2
+# Sửa một dòng: api chờ đèn xanh của db.
+```
 
-Thêm `-v` vào `down` là xóa luôn volume đã đặt tên. Trên máy cá nhân, đó là cách làm sạch nhanh. Gõ nhầm trên máy có dữ liệu thật thì chỉ còn bản sao lưu cứu được bạn. Lệnh này không hỏi lại.
+Cách này có mặt trái. Nếu database không bao giờ khỏe thì API không bao giờ bật.
+
+```scene docker-compose 3
+# Một ngày xấu: đèn của db không chịu xanh.
+```
+
+Khi gặp `dependency failed to start`, hãy đọc tên container trong câu đó và xem log của chính nó. Log của API trống trơn, vì API chưa từng chạy.
+
+```guess
+? Trong container của API, gọi database bằng địa chỉ nào?
+- localhost
++ db, tức tên của service
+= Trong container, localhost là chính container đó. Compose cho các phần gọi nhau bằng tên.
+```
+
+Thứ tự này cũng chỉ đúng lúc khởi động. Nửa đêm database tự khởi động lại thì `depends_on` không giúp gì. Ứng dụng vẫn phải biết tự nối lại.
 
 ## Chỗ Compose dừng lại
 
-Compose làm việc với một máy. Máy đó chết thì cả nhóm chết, và không ai chuyển chúng sang máy khác. Nó tạo container theo lệnh của bạn rồi ra về, không đứng canh. Bạn có thể đặt `restart: unless-stopped` để Docker tự bật lại container vừa thoát, nhưng một container treo mà không thoát thì vẫn nằm đó.
+Compose lo cho một máy. Máy đó chết thì cả nhóm chết, và không ai chuyển chúng sang máy khác. Lúc cập nhật cũng có một khoảng trống nhỏ khi khách nhận lỗi.
 
-Cập nhật phiên bản cũng có một khoảng trống: container cũ dừng, container mới bật, và khách ghé đúng lúc ấy nhận lỗi.
+```guess
+? Lệnh docker compose down có xóa dữ liệu trong volume không?
+- Có
++ Không, trừ khi thêm -v
+= down xóa container và mạng, còn volume được giữ. Thêm -v là xóa luôn volume, và lệnh không hỏi lại.
+```
 
-Với một công cụ nội bộ hay một trang ít khách, những điều đó chấp nhận được. [Tài liệu chính thức](https://docs.docker.com/compose/how-tos/production/) cũng nói cách dễ nhất để dùng Compose khi chạy thật là đặt mọi thứ trên một máy chủ. Khi bạn cần nhiều máy, cần cập nhật không gián đoạn và cần có người canh, bạn đã bước sang câu chuyện của [Kubernetes](/articles/kubernetes). Đừng bước sang trước khi cần.
+Với công cụ nội bộ hay trang ít khách, một máy là đủ, và [tài liệu của Docker](https://docs.docker.com/compose/how-tos/production/) cũng khuyên bắt đầu như vậy. Cần nhiều máy và cần người canh thì đó là chuyện của [Kubernetes](/articles/kubernetes).
 
-Ngược lại, nếu dự án chỉ có một container và không cần volume hay network riêng, một lệnh `docker run` ghi trong README là đủ.
+Ngược lại, dự án chỉ có một container thì một lệnh `docker run` trong README là đủ. Đừng thêm file khi chưa cần.
+
+## Đọc thêm: từ Fig tới Compose
+
+Một công ty nhỏ ở London tên Orchard viết công cụ này và đặt tên là Fig. Tháng 7 năm 2014, [Docker mua lại Orchard](https://www.businesswire.com/news/home/20140723005443/en/Docker-Acquires-Orchard-to-Extend-Platform-Leadership). Tháng 2 năm 2015, bản 1.1.0 [đổi tên Fig thành Docker Compose](https://github.com/docker/compose/releases/tag/1.1.0).
+
+Bản viết lại bằng Go sau đó biến nó thành lệnh `docker compose` ngày nay, theo [lịch sử trong tài liệu](https://docs.docker.com/compose/intro/history/).
+
+Compose cũng cho chia các phần vào nhiều mạng. Web chung mạng với API, API chung mạng với database. Ai chiếm được web thì vẫn chưa chạm được vào dữ liệu.
 
 ## Đến lượt bạn làm hỏng
 
-Ở bài [Docker Compose](/workspace/docker-compose), hãy bật cả nhóm rồi tắt `db`, và xem lời gọi từ web còn đi được tới đâu. Sau đó cho healthcheck của `db` hỏng và chạy lại từ đầu. Bài cũng nhận file `compose.yaml` của chính bạn. File được đọc ngay trong trình duyệt và không gửi đi đâu, nên bạn có thể tìm thử xem dự án của mình có service nào đang đứng ở network không cần thiết.
+Mở [lab về API chết lúc khởi động](/workspace/docker-compose) rồi dán file `compose.yaml` của chính bạn. File được đọc ngay trong trình duyệt và không gửi đi đâu. Thử tắt database và xem ai hỏng theo.

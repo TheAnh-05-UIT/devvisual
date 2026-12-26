@@ -80,7 +80,9 @@ test("offers Linux reading and preserves standalone file practice", async ({
     page.getByRole("link", { name: "Đọc bài đầu tiên" }),
   ).toHaveAttribute("href", "/courses/linux/lessons/linux-path-basics");
   await expect(
-    page.getByRole("link", { name: "Tệp và thư mục", exact: true }),
+    page
+      .getByRole("region", { name: "Mô phỏng độc lập" })
+      .getByRole("link", { name: "Tệp và thư mục" }),
   ).toHaveAttribute("href", "/workspace/linux-files");
   await page
     .getByRole("region", { name: "Mô phỏng độc lập" })
@@ -133,9 +135,10 @@ for (const [topic, labs] of Object.entries(practiceRoutes)) {
     await expect(outline).toBeVisible();
     await expect(outline.getByRole("link")).toHaveCount(labs.length);
     for (const [name, id] of labs) {
-      await expect(
-        outline.getByRole("link", { name, exact: true }),
-      ).toHaveAttribute("href", `/workspace/${id}`);
+      await expect(outline.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        `/workspace/${id}`,
+      );
     }
     for (const [, id] of labs) {
       await page.goto(`/workspace/${id}?mode=practice`);

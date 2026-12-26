@@ -5,6 +5,7 @@ test("runs a command and replays its ordered state changes", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Phòng thực hành" }).click();
+  await page.getByText("Cách dùng một bài").click();
   await page.getByRole("link", { name: "Lệnh và trạng thái" }).click();
   const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
   const terminal = page.getByRole("region", { name: "Phiên lệnh" });
@@ -133,8 +134,9 @@ test("supports deep links, keyboard focus, and reduced motion at mobile widths",
   await page.getByRole("link", { name: "Các bài" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  const lessons = page.getByRole("navigation", { name: "Danh sách bài học" });
-  const second = lessons.getByRole("link", { name: "Sự kiện và phát lại" });
+  await page.getByText("Cách dùng một bài").focus();
+  await page.keyboard.press("Enter");
+  const second = page.getByRole("link", { name: "Sự kiện và phát lại" });
   await second.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/workspace\/event-playback$/);
@@ -188,10 +190,12 @@ test("keeps lesson results across navigation and returns to the list of labs", a
   await command.press("Enter");
   await expect(state.getByText("4", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Các bài" }).click();
-  await lessons.getByRole("link", { name: "Sự kiện và phát lại" }).click();
+  await page.getByText("Cách dùng một bài").click();
+  await page.getByRole("link", { name: "Sự kiện và phát lại" }).click();
   await expect(state.getByText("10", { exact: true })).toBeVisible();
   await page.goBack();
-  await lessons.getByRole("link", { name: "Lệnh và trạng thái" }).click();
+  await page.getByText("Cách dùng một bài").click();
+  await page.getByRole("link", { name: "Lệnh và trạng thái" }).click();
   await expect(state.getByText("4", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Các bài" }).click();
   await expect(page).toHaveURL(/\/workspace$/);

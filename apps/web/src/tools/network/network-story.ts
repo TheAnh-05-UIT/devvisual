@@ -13,7 +13,7 @@ export const networkStory: Story<NetworkState> = {
   hue: "mint",
   size: { wide: [1092, 332], tall: [390, 450] },
   Picture: NetworkPicture,
-  cover: { scene: 2, frame: -1, crop: [236, 6, 520, 325] },
+  cover: { scene: 2, frame: -1, crop: [236, 4, 464, 290] },
   real: {
     [GOOD]: "curl http://learn.test/",
     [NAME]: "curl http://missing.test/",
