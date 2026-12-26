@@ -13,6 +13,7 @@ import {
   isUp,
   type ComposeState,
 } from "./compose-state";
+import { composeStory } from "./compose-story";
 import { ComposeSetup } from "./ComposeSetup";
 import { ComposeStateView } from "./ComposeStateView";
 import { parseCompose } from "./parse-compose";
@@ -29,6 +30,9 @@ const EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
   "compose.service.healthy": "Healthcheck đạt",
   "compose.service.unhealthy": "Healthcheck không đạt",
   "compose.service.completed": "Chạy xong",
+  "compose.service.crashed": "Ứng dụng thoát vì lỗi",
+  "compose.retry.changed": "Đổi cách ứng dụng thử lại",
+  "compose.condition.changed": "Đổi điều kiện chờ",
   "compose.service.blocked": "Không khởi động được",
   "compose.service.stopped": "Dừng",
   "compose.service.removed": "Xóa container",
@@ -59,6 +63,7 @@ export default defineTool({
       topic: "Docker Compose · Service, network và thứ tự khởi động",
       description:
         "Dán docker-compose.yml của bạn hoặc chọn một mẫu, rồi xem các service khởi động và phụ thuộc nhau ra sao.",
+      story: composeStory,
       examples: [
         "docker compose up -d",
         "probe host 8080",
@@ -114,7 +119,8 @@ export default defineTool({
           "Healthcheck mặc định là đạt. Bạn đổi kết quả bằng health fail và health pass, bài không chạy lệnh trong test.",
           "Service mà service khác chờ bằng service_completed_successfully được coi là tác vụ chạy một lần và luôn thoát với mã 0.",
           "Bài chỉ biết container có chạy và có chung network hay không. Bài không biết ứng dụng nghe ở cổng nào.",
-          "probe, health và change là thao tác của bài học. change cho kết quả như khi bạn sửa file rồi chạy lại docker compose up -d, nhưng không sửa file trong khung soạn thảo.",
+          "Bình thường mọi ứng dụng được coi là tự thử lại. retry off SERVICE đổi ứng dụng thành loại thoát ngay khi service nó cần chưa đạt healthcheck.",
+          "probe, health, retry và change là thao tác của bài học. change cho kết quả như khi bạn sửa file rồi chạy lại docker compose up -d, nhưng không sửa file trong khung soạn thảo.",
           "docker compose ps thật in thêm image, lệnh và thời gian. Tên container thật có thêm tên dự án ở đầu.",
           "Không đọc .env, include, extends và file override.",
         ],

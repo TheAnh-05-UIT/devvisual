@@ -213,3 +213,41 @@ it("points the diagram at the service that a step is about", () => {
   expect(scene.focus).toBe("service:db");
   expect(scene.nodes.map(({ id }) => id)).toContain(scene.focus);
 });
+
+describe("an application that does not retry", () => {
+  const fragile = after(main, "retry off api");
+
+  it("exits when it only waits for the container of its database", () => {
+    const loose = after(fragile, "change wait api db started");
+    const result = run(loose, "docker compose up -d");
+    expect(trace(result).slice(6)).toEqual([
+      "service.started db",
+      "service.started api",
+      "service.crashed api",
+      "service.started web",
+      "service.healthy db",
+    ]);
+    expect(run(result.nextState, "docker compose ps -a").stdout).toMatch(
+      /api-1\s+api\s+Exited \(1\)/u,
+    );
+    expect(result.events.reduce(applyComposeEvent, loose)).toEqual(
+      result.nextState,
+    );
+  });
+
+  it("runs when it waits for the healthcheck", () => {
+    expect(after(fragile, "docker compose up -d").containers.api).toBe(
+      "running",
+    );
+  });
+
+  it("starts at once without a crash when it retries", () => {
+    const loose = after(main, "change wait api db started");
+    expect(trace(run(loose, "docker compose up -d")).slice(6)).toEqual([
+      "service.started db",
+      "service.started api",
+      "service.started web",
+      "service.healthy db",
+    ]);
+  });
+});

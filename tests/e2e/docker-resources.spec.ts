@@ -7,6 +7,7 @@ async function openResources(page: Page) {
   await page.getByRole("link", { name: "Các bài" }).click();
   await page.getByRole("link", { name: "Mạng, cổng và volume" }).click();
   await expect(page).toHaveURL(/\/workspace\/docker-resources$/u);
+  await page.getByRole("button", { name: "Tự thực hành" }).click();
   const input = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
   return async (line: string) => {
     await input.fill(line);

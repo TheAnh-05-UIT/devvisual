@@ -208,3 +208,32 @@ html[data-input="keyboard"] .pic-spot:focus-visible {
     grid-template-rows: minmax(0, 1fr);
   }
 }
+
+/* The part of the world that something believes in. */
+.pic-reach {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  transition:
+    x 0.7s,
+    y 0.7s,
+    width 0.7s,
+    height 0.7s;
+}
+.pic-reach[data-wrong] {
+  stroke: var(--error);
+}
+.pic text .pic-changed {
+  fill: var(--error);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pic-reach {
+    transition: none;
+  }
+}
+
+/* An empty place on the coloured ground needs a darker line. */
+.pic-slot-strong {
+  stroke: var(--pipe);
+  stroke-width: 3;
+}

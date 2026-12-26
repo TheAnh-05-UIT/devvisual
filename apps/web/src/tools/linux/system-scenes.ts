@@ -192,7 +192,7 @@ export function processScene(moment: Moment<LinuxSystem>): Scene {
               : "Tiến trình của root. learner không có quyền gửi tín hiệu tới đây.",
         actions: gone
           ? []
-          : ["STOP", "CONT", "TERM"].map((signal) => ({
+          : ["STOP", "CONT", "TERM", "KILL"].map((signal) => ({
               label: `Gửi ${signal}`,
               command: `kill -${signal} ${entry.pid}`,
             })),
@@ -213,10 +213,16 @@ export function processScene(moment: Moment<LinuxSystem>): Scene {
         "TERM",
         "Tiến trình đang dừng nên TERM phải đợi. Nó chỉ được xử lý sau khi có CONT.",
       ],
-      "linux.process.exited": [
-        "TERM",
-        "Tiến trình nhận TERM và kết thúc theo hành động mặc định.",
-      ],
+      "linux.process.exited":
+        event?.payload.signal === "KILL"
+          ? [
+              "KILL",
+              "Kernel kết thúc tiến trình ngay, kể cả khi nó đang dừng. Tiến trình không bắt hay bỏ qua được KILL.",
+            ]
+          : [
+              "TERM",
+              "Tiến trình nhận TERM và kết thúc theo hành động mặc định.",
+            ],
     };
   const signal = event && SIGNALS[event.type];
   const flows: SceneFlow[] = [];

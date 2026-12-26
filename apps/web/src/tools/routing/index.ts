@@ -11,6 +11,7 @@ import {
   SERVER,
   type RoutingState,
 } from "./routing-state";
+import { routingStory } from "./routing-story";
 
 const LABELS: Readonly<Record<string, string>> = {
   "routing.ping.started": "Chuẩn bị gửi",
@@ -42,6 +43,7 @@ export default defineTool({
       topic: "Mạng máy tính · Định tuyến, ARP, NAT và tường lửa",
       description:
         "Ping một máy cùng mạng và một máy trên Internet, rồi làm hỏng từng chỗ.",
+      story: routingStory,
       examples: [
         `ping ${PRINTER}`,
         "ping 192.168.1.99",

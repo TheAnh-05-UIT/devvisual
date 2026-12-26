@@ -21,7 +21,7 @@ const STATUS: Record<Container["status"], readonly [string, Tone]> = {
   running: ["Đang chạy", "ok"],
   exited: ["Đã dừng", "off"],
 };
-const nodeId = (container: Pick<Container, "id">) =>
+export const nodeId = (container: Pick<Container, "id">) =>
   `container:${container.id}`;
 
 function lifecycleActions({ name, status }: Container) {
@@ -56,6 +56,8 @@ function lifecycleNarration({ event }: Moment<DockerState>) {
       return "Volume notes nằm ngoài mọi container, nên vòng đời của nó tách biệt.";
     case "docker.volume.removed":
       return "Volume notes và dữ liệu bên trong đã bị xóa.";
+    case "docker.container.written":
+      return `${name} ghi vào lớp ghi của chính nó, vì không gắn volume nào. Xóa container thì ghi chú mất theo.`;
     case "docker.volume.written":
       return `${name} ghi vào /data. Dữ liệu nằm trong volume notes, không nằm trong lớp ghi của container.`;
     default:
@@ -225,6 +227,9 @@ export function dockerResourcesScene(moment: Moment<DockerState>): Scene {
               ? `127.0.0.1:${container.resources.hostPort} → 80`
               : "Không có",
           ],
+          ...(container.ownNote === undefined
+            ? []
+            : [["Ghi chú trong container", container.ownNote] as const]),
         ],
         actions: [
           ...(other

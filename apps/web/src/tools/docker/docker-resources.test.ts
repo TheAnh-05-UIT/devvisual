@@ -237,3 +237,23 @@ describe("Docker resource lesson", () => {
     expect(result.nextState).toBe(initialDockerState);
   });
 });
+
+it("keeps a note in the container only as long as the container lives", () => {
+  const written = run('note write app "Mua sữa"', run(launch("app")).nextState);
+  expect(written.nextState.notesVolume).toBeNull();
+  const again = run(
+    "docker start app",
+    run("docker stop app", written.nextState).nextState,
+  ).nextState;
+  expect(run("note read app", again).stdout).toBe("Mua sữa\n");
+  const removed = run(
+    "docker rm app",
+    run("docker stop app", again).nextState,
+  ).nextState;
+  expect(
+    run("note read app", run(launch("app"), removed).nextState),
+  ).toMatchObject({
+    status: "failed",
+    error: { code: "docker.volume_unmounted" },
+  });
+});
