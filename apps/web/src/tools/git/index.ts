@@ -139,8 +139,13 @@ export default defineTool({
       examples: [
         "git branch topic",
         "git switch topic",
+        'edit README.md "Bản topic"',
+        "git add README.md",
+        'git commit -m "Sửa trên topic"',
+        "git switch main",
+        'edit README.md "Bản main"',
         "git merge topic",
-        "git status --short",
+        "git status",
       ],
       execute: execute("branching"),
       summarize: (state) =>

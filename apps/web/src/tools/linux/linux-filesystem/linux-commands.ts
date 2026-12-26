@@ -295,7 +295,53 @@ function remove(
   ]);
 }
 
-const registry = createCommandRegistry<FilesystemState>([
+const REASONS: Readonly<Record<string, string>> = {
+  not_found: "No such file or directory",
+  not_directory: "Not a directory",
+  is_directory: "Is a directory",
+  already_exists: "File exists",
+  not_empty: "Directory not empty",
+};
+
+/** The line the GNU tools and bash print for the same mistake. */
+function realError(
+  state: FilesystemState,
+  name: string,
+  args: readonly string[],
+  code: string,
+) {
+  const reason = REASONS[code];
+  const operands = args.filter((arg) => !arg.startsWith("-"));
+  const [first = "", second = ""] = operands;
+  if (!reason) return null;
+  if (name === "cat") return `cat: ${first}: ${reason}`;
+  if (name === "cd") return `bash: cd: ${first}: ${reason}`;
+  if (name === "cp" || name === "mv") {
+    if (code === "is_directory")
+      return `cp: -r not specified; omitting directory '${first}'`;
+    try {
+      requireEntry(state.entries, resolvePath(state, first));
+    } catch {
+      return `${name}: cannot stat '${first}': ${reason}`;
+    }
+    return name === "cp"
+      ? `cp: cannot create regular file '${second}': ${reason}`
+      : `mv: cannot move '${first}' to '${second}': ${reason}`;
+  }
+  const verb = {
+    ls: "cannot access",
+    mkdir: "cannot create directory",
+    rmdir: "failed to remove",
+    rm: "cannot remove",
+    touch: "cannot touch",
+  }[name];
+  return verb ? `${name}: ${verb} '${first}': ${reason}` : null;
+}
+
+const commands: readonly {
+  name: string;
+  handler: CommandHandler<FilesystemState>;
+}[] = [
   {
     name: "pwd",
     handler: command(0, 0, "Nhập pwd để xem thư mục hiện tại.", (state) =>
@@ -421,7 +467,26 @@ const registry = createCommandRegistry<FilesystemState>([
       (state, [operand]) => remove(state, operand!, "directory"),
     ),
   },
-]);
+];
+
+const registry = createCommandRegistry<FilesystemState>(
+  commands.map(({ name, handler }) => ({
+    name,
+    handler: (input) => {
+      const result = handler(input);
+      if (result.status !== "failed") return result;
+      const real = realError(
+        input.state,
+        name,
+        input.args,
+        result.code.replace("filesystem.", ""),
+      );
+      return real
+        ? { ...result, message: `${real}. ${result.message}` }
+        : result;
+    },
+  })),
+);
 
 export function runFilesystemCommand(
   state: FilesystemState,

@@ -17,7 +17,7 @@ function run(commandLine: string, state = initialDockerState, turn = 1) {
 
 describe("Docker lesson lifecycle", () => {
   it("acquires and lists the pinned image without creating a container", () => {
-    expect(run("docker image ls").stdout).toBe("REPOSITORY TAG\n");
+    expect(run("docker image ls").stdout).toBe("REPOSITORY  TAG\n");
     const pulled = run(`docker pull ${image}`);
     expect(pulled.events.map(({ type }) => type)).toEqual([
       "docker.image.pulled",
@@ -25,7 +25,7 @@ describe("Docker lesson lifecycle", () => {
     expect(pulled.nextState.images).toEqual([image]);
     expect(pulled.nextState.containers).toEqual([]);
     expect(run("docker image ls", pulled.nextState).stdout).toBe(
-      "REPOSITORY TAG\nbusybox 1.37.0\n",
+      "REPOSITORY  TAG\nbusybox     1.37.0\n",
     );
     const repeated = run(`docker pull ${image}`, pulled.nextState);
     expect(repeated.events).toEqual([]);
@@ -61,8 +61,8 @@ describe("Docker lesson lifecycle", () => {
       "docker.container.stopped",
     ]);
     expect(run("docker ps", stopped.nextState).stdout).not.toContain("demo");
-    expect(run("docker ps -a", stopped.nextState).stdout).toContain(
-      "demo Exited",
+    expect(run("docker ps -a", stopped.nextState).stdout).toMatch(
+      /Exited \(137\)\s+demo/u,
     );
     const restarted = run("docker start demo", stopped.nextState);
     expect(restarted.events.map(({ type }) => type)).toEqual([

@@ -256,6 +256,7 @@ function fail(
   code: string,
   message: string,
   event?: DomainEvent,
+  stdout = "",
 ): HandlerOutcome<GitRepository> {
   return {
     status: "failed",
@@ -263,7 +264,7 @@ function fail(
     message,
     nextState: event ? applyGitEvent(state, event) : state,
     events: event ? [event] : [],
-    output: { stdout: "", stderr: "" },
+    output: { stdout, stderr: "" },
   };
 }
 
@@ -314,8 +315,93 @@ function shortStatus(state: GitRepository) {
   return [...tracked, ...untracked].join("");
 }
 
+/** The long form of git status, without the parts about remotes. */
+function longStatus(state: GitRepository) {
+  const { files } = headCommit(state);
+  const conflicts = state.merge?.conflicts ?? [];
+  const settled = GIT_LESSON_PATHS.filter(
+    (path) => !conflicts.some((entry) => entry.path === path),
+  );
+  const entry = (label: string, path: string) =>
+    `\t${`${label}:`.padEnd(12)}${path}`;
+  const staged = settled
+    .filter(
+      (path) =>
+        state.index[path] !== undefined && state.index[path] !== files[path],
+    )
+    .map((path) =>
+      entry(files[path] === undefined ? "new file" : "modified", path),
+    );
+  const changed = settled
+    .filter(
+      (path) =>
+        state.index[path] !== undefined &&
+        state.index[path] !== state.workingTree[path],
+    )
+    .map((path) => entry("modified", path));
+  const untracked = settled
+    .filter(
+      (path) =>
+        state.index[path] === undefined &&
+        state.workingTree[path] !== undefined,
+    )
+    .map((path) => `\t${path}`);
+  const sections = [
+    `On branch ${state.currentBranch}`,
+    ...(state.merge
+      ? [
+          conflicts.length
+            ? 'You have unmerged paths.\n  (fix conflicts and run "git commit")'
+            : "All conflicts fixed but you are still merging.",
+        ]
+      : []),
+    ...(staged.length ? ["Changes to be committed:", ...staged, ""] : []),
+    ...(conflicts.length
+      ? [
+          "Unmerged paths:",
+          ...conflicts.map(({ path }) => entry("both modified", path)),
+          "",
+        ]
+      : []),
+    ...(changed.length
+      ? ["Changes not staged for commit:", ...changed, ""]
+      : []),
+    ...(untracked.length ? ["Untracked files:", ...untracked, ""] : []),
+  ];
+  if (!staged.length && !state.merge)
+    sections.push(
+      changed.length
+        ? 'no changes added to commit (use "git add" and/or "git commit -a")'
+        : untracked.length
+          ? 'nothing added to commit but untracked files present (use "git add" to track)'
+          : "nothing to commit, working tree clean",
+    );
+  return `${sections.join("\n").trimEnd()}\n`;
+}
+
+/** The summary git prints after a commit. Every lesson file has one line. */
+function diffStat(before: FileSnapshot, after: FileSnapshot) {
+  const paths = GIT_LESSON_PATHS.filter((path) => before[path] !== after[path]);
+  const removed = paths.filter((path) => before[path] !== undefined).length;
+  const lines = (count: number, noun: string, sign: string) =>
+    `, ${count} ${noun}${count === 1 ? "" : "s"}(${sign})`;
+  return ` ${paths.length} file${paths.length === 1 ? "" : "s"} changed${lines(paths.length, "insertion", "+")}${removed ? lines(removed, "deletion", "-") : ""}\n`;
+}
+
 function stageFile(state: GitRepository, args: readonly string[]) {
   const [path] = args;
+  if (
+    args.length === 1 &&
+    path &&
+    !path.startsWith("-") &&
+    path !== "." &&
+    !isLessonPath(path)
+  )
+    return fail(
+      state,
+      "invalid_arguments",
+      `fatal: pathspec '${path}' did not match any files. Bài có README.md và notes.txt.`,
+    );
   if (args.length !== 1 || !isLessonPath(path))
     return fail(
       state,
@@ -327,7 +413,7 @@ function stageFile(state: GitRepository, args: readonly string[]) {
     return fail(
       state,
       "missing_file",
-      "Tệp này chưa có trong thư mục làm việc.",
+      `fatal: pathspec '${path}' did not match any files. Tệp này chưa có trong thư mục làm việc.`,
     );
   if (
     state.merge?.conflicts.some((entry) => entry.path === path) &&
@@ -373,7 +459,7 @@ function commitIndex(state: GitRepository, args: readonly string[]) {
     return fail(
       state,
       "unresolved_conflicts",
-      "Hãy xử lý và đưa các tệp xung đột vào index trước khi commit.",
+      "error: Committing is not possible because you have unmerged files. Hãy xử lý và đưa các tệp xung đột vào index trước khi commit.",
     );
   if (
     !state.merge &&
@@ -383,13 +469,16 @@ function commitIndex(state: GitRepository, args: readonly string[]) {
       state,
       "nothing_staged",
       "Index chưa có thay đổi để commit. Dùng git add trước.",
+      undefined,
+      longStatus(state),
     );
   if (state.commits.length >= HISTORY_LIMIT) return historyLimit(state);
   const id = nextCommitId(state);
-  return succeed(state, `${id} ${message}\n`, {
-    type: "git.commit.created",
-    payload: { id, message },
-  });
+  return succeed(
+    state,
+    `[${state.currentBranch} ${id}] ${message}\n${state.merge ? "" : diffStat(files, state.index)}`,
+    { type: "git.commit.created", payload: { id, message } },
+  );
 }
 
 function manageBranch(state: GitRepository, args: readonly string[]) {
@@ -414,7 +503,11 @@ function manageBranch(state: GitRepository, args: readonly string[]) {
       "Dùng git branch để liệt kê hoặc git branch topic để tạo nhánh trong bài.",
     );
   if (state.branches.topic)
-    return fail(state, "branch_exists", "Nhánh topic đã tồn tại.");
+    return fail(
+      state,
+      "branch_exists",
+      "fatal: a branch named 'topic' already exists. Nhánh topic đã tồn tại.",
+    );
   return succeed(state, "", {
     type: "git.branch.created",
     payload: { branch: "topic", id: headCommit(state).id },
@@ -434,7 +527,12 @@ function changeBranch(
       `Dùng git ${command} với nhánh main hoặc topic.`,
     );
   const target = state.branches[branch];
-  if (!target) return fail(state, "missing_branch", "Nhánh này chưa tồn tại.");
+  if (!target)
+    return fail(
+      state,
+      "missing_branch",
+      `${command === "switch" ? `fatal: invalid reference: ${branch}` : `merge: ${branch} - not something we can merge`}. Nhánh này chưa tồn tại.`,
+    );
   if (state.merge)
     return fail(
       state,
@@ -442,7 +540,7 @@ function changeBranch(
       "Hãy hoàn tất lượt hợp nhất hiện tại trước.",
     );
   if (command === "switch" && branch === state.currentBranch)
-    return succeed(state);
+    return succeed(state, `Already on '${branch}'\n`);
   if (shortStatus(state))
     return fail(
       state,
@@ -450,19 +548,23 @@ function changeBranch(
       "Bài học yêu cầu index và thư mục làm việc sạch trước khi chuyển hoặc hợp nhất nhánh.",
     );
   if (command === "switch")
-    return succeed(state, `Đã chuyển sang ${branch}.\n`, {
+    return succeed(state, `Switched to branch '${branch}'\n`, {
       type: "git.branch.switched",
       payload: { branch, id: target },
     });
 
   const head = headCommit(state);
   const base = gitMergeBase(state, head.id, target);
-  if (base.id === target) return succeed(state, "Đã cập nhật.\n");
+  if (base.id === target) return succeed(state, "Already up to date.\n");
   if (base.id === head.id)
-    return succeed(state, `Fast-forward tới ${target}.\n`, {
-      type: "git.merge.fastforwarded",
-      payload: { branch, id: target },
-    });
+    return succeed(
+      state,
+      `Updating ${head.id}..${target}\nFast-forward\n${diffStat(head.files, commitById(state, target).files)}`,
+      {
+        type: "git.merge.fastforwarded",
+        payload: { branch, id: target },
+      },
+    );
   if (state.commits.length >= HISTORY_LIMIT) return historyLimit(state);
 
   const { conflicts } = mergeFiles(
@@ -478,11 +580,18 @@ function changeBranch(
       "merge_conflict",
       "Có xung đột. Dùng git status --short, edit và git add để xử lý từng tệp, rồi commit.",
       { type: "git.merge.conflicted", payload },
+      [
+        ...conflicts.map(
+          ({ path }) =>
+            `Auto-merging ${path}\nCONFLICT (content): Merge conflict in ${path}\n`,
+        ),
+        "Automatic merge failed; fix conflicts and then commit the result.\n",
+      ].join(""),
     );
   }
   const id = nextCommitId(state);
   const message = `Merge branch '${branch}'`;
-  return succeed(state, `${id} ${message}\n`, {
+  return succeed(state, "Merge made by the 'ort' strategy.\n", {
     type: "git.merge.committed",
     payload: { ...payload, id, message },
   });
@@ -496,6 +605,8 @@ const git: CommandHandler<GitRepository> = ({
   if (command === "commit") return commitIndex(state, args);
   if (command === "status" && args.length === 1 && args[0] === "--short")
     return succeed(state, shortStatus(state));
+  if (command === "status" && !args.length)
+    return succeed(state, longStatus(state));
   if (command === "log" && args.length === 1 && args[0] === "--oneline") {
     const reachable = ancestors(state, headCommit(state).id);
     return succeed(
@@ -510,7 +621,7 @@ const git: CommandHandler<GitRepository> = ({
   return fail(
     state,
     "unsupported_command",
-    "Thử git status --short, git add, git commit -m hoặc git log --oneline. Các lệnh nhánh có trong bài Nhánh và hợp nhất.",
+    "Thử git status, git status --short, git add, git commit -m hoặc git log --oneline. Các lệnh nhánh có trong bài Nhánh và hợp nhất.",
   );
 };
 

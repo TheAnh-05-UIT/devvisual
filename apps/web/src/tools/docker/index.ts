@@ -74,6 +74,8 @@ export default defineTool({
         `docker run -d --name demo ${DOCKER_LESSON_IMAGE} sleep 600`,
         "docker ps -a",
         "docker stop demo",
+        `docker run -d --name demo ${DOCKER_LESSON_IMAGE} sleep 600`,
+        "docker rm demo",
       ],
       execute: execute("lifecycle"),
       summarize: ({ images, containers }) =>
@@ -95,7 +97,8 @@ export default defineTool({
           "Một image có thể làm mẫu cho nhiều container. Dừng giữ lại container để bạn khởi động lại, nên tên của nó vẫn bị chiếm. docker ps chỉ liệt kê container đang chạy, thêm -a để thấy tất cả.",
         limits: [
           "Bài mô phỏng một image, không tải dữ liệu và không tính thời gian chạy sleep.",
-          "Bài không mô phỏng docker stop phải đợi tiến trình thoát.",
+          "docker ps thật có thêm lệnh và thời gian tạo.",
+          "docker stop thật gửi TERM, chờ tối đa 10 giây rồi gửi KILL. sleep chạy làm tiến trình số 1 nên không phản ứng với TERM, vì vậy trạng thái cuối là Exited (137). Bài bỏ qua mười giây chờ.",
         ],
         sources: [
           {
@@ -130,7 +133,10 @@ export default defineTool({
       examples: [
         "docker network create lab",
         `docker run -d --name web --network lab -p 127.0.0.1:8080:80 ${DOCKER_LESSON_IMAGE} httpd -f -p 80`,
+        `docker run -d --name client ${DOCKER_LESSON_IMAGE} httpd -f -p 80`,
+        "probe container client web",
         "docker network connect lab client",
+        "probe host 8080",
         "docker volume create notes",
       ],
       execute: execute("resources"),
@@ -142,7 +148,7 @@ export default defineTool({
         problem:
           "Trình duyệt mở được web qua localhost:8080, nhưng container khác gọi web theo tên thì không được.",
         observe:
-          "Thanh ngang là mạng. Hai container chỉ gọi nhau được khi cùng cắm vào thanh lab. Đường từ Máy của bạn là một lối riêng.",
+          "Mỗi mảng màu là một mạng. Hai container chỉ gọi nhau được khi cùng nối vào mạng lab. Đường từ Máy của bạn là một lối riêng.",
         steps: [
           `Tạo mạng lab và chạy lệnh mẫu tạo web. Tạo client trên bridge mặc định bằng docker run -d --name client ${DOCKER_LESSON_IMAGE} httpd -f -p 80.`,
           "Thử probe container client web trước và sau docker network connect lab client. Khi cả hai container cùng ở mạng lab, client tìm được web theo tên.",
@@ -154,7 +160,7 @@ export default defineTool({
           "Cổng công bố và tra tên trên mạng lab là hai đường riêng. Dữ liệu notes thuộc volume và giữ lại trong phiên dù container bị xóa.",
         limits: [
           "probe và note là thao tác của bài học, thay cho curl và việc ghi tệp.",
-          "Bài yêu cầu tạo volume trước. Docker thật tự tạo named volume khi chạy container.",
+          "Khi cổng đã bị chiếm, Docker thật để lại một container ở trạng thái Created. Bài không tạo container đó.",
           "Có một mạng tự tạo tên lab và một volume tên notes.",
         ],
         sources: [

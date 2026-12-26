@@ -1,3 +1,4 @@
+import { columns } from "../../visualization/tool-kit";
 import type { CommandHandler } from "@devvisual/simulation-core";
 import {
   activePortOwner,
@@ -66,11 +67,15 @@ export function networkCommand(state: DockerState, args: readonly string[]) {
   if (verb === "ls" && args.length === 1)
     return succeeded(
       state,
-      "NAME DRIVER\nbridge bridge\n" + (state.labNetwork ? "lab bridge\n" : ""),
+      `${columns([["NAME", "DRIVER", "SCOPE"], ["bridge", "bridge", "local"], ...(state.labNetwork ? [["lab", "bridge", "local"]] : [])])}\n`,
     );
   if (verb === "create" && network === "lab" && args.length === 2) {
     if (state.labNetwork)
-      return failed(state, "network_exists", "Mạng lab đã tồn tại.");
+      return failed(
+        state,
+        "network_exists",
+        "Error response from daemon: network with name lab already exists. Mạng lab đã tồn tại.",
+      );
     return succeeded(state, "lab\n", [
       { type: "docker.network.created", payload: { network } },
     ]);
@@ -82,13 +87,17 @@ export function networkCommand(state: DockerState, args: readonly string[]) {
       "Dùng docker network ls, create lab hoặc connect lab TÊN.",
     );
   if (!state.labNetwork)
-    return failed(state, "missing_network", "Hãy tạo mạng lab trước.");
+    return failed(
+      state,
+      "missing_network",
+      "Error response from daemon: network lab not found. Hãy tạo mạng lab trước.",
+    );
   const container = state.containers.find((entry) => entry.name === name);
   if (!container)
     return failed(
       state,
       "unknown_container",
-      "Chưa có container mang tên này.",
+      `Error response from daemon: No such container: ${name}. Chưa có container mang tên này.`,
     );
   if (container.status !== "running" || !container.resources)
     return failed(
@@ -111,7 +120,7 @@ export function volumeCommand(state: DockerState, args: readonly string[]) {
   if (verb === "ls" && args.length === 1)
     return succeeded(
       state,
-      "DRIVER VOLUME NAME\n" + (state.notesVolume ? "local notes\n" : ""),
+      `${columns([["DRIVER", "VOLUME NAME"], ...(state.notesVolume ? [["local", "notes"]] : [])])}\n`,
     );
   if (
     volume !== "notes" ||
@@ -133,12 +142,16 @@ export function volumeCommand(state: DockerState, args: readonly string[]) {
     );
   }
   if (!state.notesVolume)
-    return failed(state, "missing_volume", "Chưa có volume notes.");
+    return failed(
+      state,
+      "missing_volume",
+      "Error response from daemon: get notes: no such volume. Chưa có volume notes.",
+    );
   if (state.containers.some((entry) => entry.resources?.mountsNotes))
     return failed(
       state,
       "volume_in_use",
-      "Một container vẫn tham chiếu volume notes.",
+      "Error response from daemon: remove notes: volume is in use. Một container vẫn tham chiếu volume notes.",
     );
   return succeeded(state, "notes\n", [
     { type: "docker.volume.removed", payload: { volume } },
@@ -210,7 +223,7 @@ export const note: CommandHandler<DockerState> = ({
     return failed(
       state,
       "unknown_container",
-      "Chưa có container mang tên này.",
+      `Error response from daemon: No such container: ${name}. Chưa có container mang tên này.`,
     );
   if (container.status !== "running")
     return failed(

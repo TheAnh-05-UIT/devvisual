@@ -66,8 +66,6 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
   const staged = GIT_LESSON_PATHS.filter(
     (path) => state.index[path] !== head.files[path],
   );
-  const branching = state.commits.some(({ id }) => !onMain.has(id));
-  const workRow = branching ? 2 : 1;
   const nodes: SceneNode[] = state.commits.map(
     ({ id, message, parents, files }, index) => {
       const refs = (["main", "topic"] as const).filter(
@@ -80,7 +78,7 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
         status: message,
         tone: id === head.id ? "ok" : "neutral",
         lane: index,
-        row: onMain.has(id) ? 0 : 1,
+        row: onMain.has(id) ? 1 : 2,
         tags: refs.map((branch) =>
           branch === state.currentBranch ? `HEAD → ${branch}` : branch,
         ),
@@ -99,7 +97,6 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
       };
     },
   );
-  const workLane = Math.max(0, state.commits.length - 2);
   nodes.push(
     {
       id: "worktree",
@@ -111,8 +108,8 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
           ? `${dirty.length} tệp chưa add`
           : "Giống index",
       tone: conflicts.length ? "error" : dirty.length ? "warn" : "neutral",
-      lane: workLane,
-      row: workRow,
+      lane: 0,
+      row: 0,
       explanation:
         "Thư mục làm việc là những tệp bạn đang mở. Git chưa ghi nhận gì cho đến khi bạn chạy git add.",
       facts: GIT_LESSON_PATHS.map(
@@ -129,13 +126,26 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
           ? `${staged.length} tệp chờ commit`
           : "Giống HEAD",
       tone: conflicts.length ? "error" : staged.length ? "active" : "neutral",
-      lane: workLane + 1,
-      row: workRow,
+      lane: 1,
+      row: 0,
       explanation:
         "Index là bản nháp của commit kế tiếp. git commit chỉ lấy nội dung ở đây, không lấy từ thư mục làm việc.",
       facts: GIT_LESSON_PATHS.map(
         (path) => [path, show(state.index[path])] as const,
       ),
+    },
+    {
+      id: "head",
+      icon: "commit",
+      title: "Commit",
+      status: `HEAD → ${state.currentBranch} → ${head.id}`,
+      tone: "ok",
+      lane: 2,
+      row: 0,
+      explanation: `Bản đã lưu mà bạn đang đứng, tức ${head.id}. git commit tạo commit mới từ index rồi dời ${state.currentBranch} tới đó.`,
+      facts: GIT_LESSON_PATHS.filter(
+        (path) => head.files[path] !== undefined,
+      ).map((path) => [path, show(head.files[path])] as const),
     },
   );
   const edges: SceneEdge[] = state.commits.flatMap(({ id, parents }) =>
@@ -152,17 +162,19 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
       id: "add",
       from: "worktree",
       to: "index",
-      label: "add",
-      dashed: true,
+      label: "git add",
+      arrow: true,
+      dashed: !dirty.length,
       tone: dirty.length ? "warn" : "off",
       description: "git add đưa nội dung từ thư mục làm việc vào index.",
     },
     {
       id: "commit",
       from: "index",
-      to: commitNode(head.id),
-      label: "commit",
-      dashed: true,
+      to: "head",
+      label: "git commit",
+      arrow: true,
+      dashed: !staged.length,
       tone: staged.length ? "active" : "off",
       description: `git commit tạo commit mới nối vào ${head.id}, nơi HEAD đang đứng.`,
     },
@@ -181,14 +193,10 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
     event?.type === "git.commit.created" ||
     event?.type === "git.merge.committed"
   )
-    travel(
-      ["index", commitNode(head.id)],
-      head.id,
-      `Index được chụp lại thành ${head.id}.`,
-    );
+    travel(["index", "head"], head.id, `Index được chụp lại thành ${head.id}.`);
   if (event?.type === "git.branch.switched")
     travel(
-      [commitNode(head.id), "index", "worktree"],
+      ["head", "index", "worktree"],
       state.currentBranch,
       `Ảnh chụp của ${head.id} được nạp vào index và thư mục làm việc.`,
     );
@@ -208,6 +216,20 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
 
   return {
     layout: "lanes",
+    keepRows: true,
+    cardWidth: 186,
+    groups: [
+      {
+        id: "places",
+        title: "Ba nơi của một tệp",
+        nodes: ["worktree", "index", "head"],
+      },
+      {
+        id: "history",
+        title: "Lịch sử, mỗi commit trỏ về cha",
+        nodes: state.commits.map(({ id }) => commitNode(id)),
+      },
+    ],
     nodes,
     edges,
     flows,
@@ -215,7 +237,7 @@ export function gitScene(moment: Moment<GitRepository>): Scene {
       narrate(moment) ??
       narrateRun(
         moment,
-        "Mỗi thẻ c01, c02 là một commit, mũi tên trỏ về cha. Sửa tệp rồi chạy git add và git commit để thấy nội dung đi qua ba nơi.",
+        "Hàng trên là đường đi của một tệp, hàng dưới là lịch sử commit. Sửa tệp rồi chạy git add và git commit để thấy nội dung đi từ trái sang phải.",
       ),
   };
 }

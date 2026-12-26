@@ -146,6 +146,7 @@ export function dockerLifecycleScene(moment: Moment<DockerState>): Scene {
     });
   return {
     layout: "lanes",
+    cardWidth: 164,
     lanes: ["Trên internet", "Image trên máy", "Container trên máy"],
     nodes,
     edges: [
@@ -383,6 +384,7 @@ export function dockerResourcesScene(moment: Moment<DockerState>): Scene {
   }
   return {
     layout: "bus",
+    cardWidth: 164,
     nodes,
     edges,
     flows,

@@ -6,6 +6,7 @@ import {
   type ExecutionContext,
 } from "@devvisual/simulation-core";
 
+import { columns } from "../../visualization/tool-kit";
 import {
   activePortOwner,
   CONTAINER_NAME,
@@ -77,7 +78,11 @@ function launchContainer(
       `Bài này chỉ hỗ trợ image ${DOCKER_LESSON_IMAGE}.`,
     );
   if (state.containers.some((container) => container.name === name))
-    return failed(state, "name_in_use", "Một container đã dùng tên này.");
+    return failed(
+      state,
+      "name_in_use",
+      `docker: Error response from daemon: Conflict. The container name "/${name}" is already in use by container "${state.containers.find((entry) => entry.name === name)!.id}". Một container đã dùng tên này.`,
+    );
   if (state.containers.length >= CONTAINER_LIMIT)
     return failed(
       state,
@@ -91,14 +96,20 @@ function launchContainer(
       `Đã tạo ${CREATION_LIMIT} container. Hãy đặt lại phiên để tiếp tục.`,
     );
   if (settings?.network === "lab" && !state.labNetwork)
-    return failed(state, "missing_network", "Hãy tạo mạng lab trước.");
-  if (settings?.mountsNotes && !state.notesVolume)
-    return failed(state, "missing_volume", "Hãy tạo volume notes trước.");
+    return failed(
+      state,
+      "missing_network",
+      "docker: Error response from daemon: network lab not found. Hãy tạo mạng lab trước.",
+    );
   if (settings?.hostPort && activePortOwner(state, settings.hostPort))
     return portInUse(state, settings.hostPort);
   const id = `c${String(state.creations + 1).padStart(2, "0")}`;
   return succeeded(state, `${id}\n`, [
     ...pullEvents(state),
+    // Docker creates a named volume that does not exist yet.
+    ...(settings?.mountsNotes && !state.notesVolume
+      ? [{ type: "docker.volume.created", payload: { volume: "notes" } }]
+      : []),
     {
       type: "docker.container.created",
       payload: { id, name, image, ...settings },
@@ -111,7 +122,7 @@ function portInUse(state: DockerState, port: number) {
   return failed(
     state,
     "port_in_use",
-    `Cổng loopback ${port} đã được container khác sử dụng.`,
+    `Error response from daemon: Bind for 127.0.0.1:${port} failed: port is already allocated. Cổng loopback ${port} đã được container khác sử dụng.`,
   );
 }
 
@@ -132,7 +143,7 @@ function changeContainer(
     return failed(
       state,
       "unknown_container",
-      "Chưa có container mang tên này.",
+      `Error response from daemon: No such container: ${name}. Chưa có container mang tên này.`,
     );
   const payload = { id: container.id, name };
   if (command === "rm") {
@@ -140,7 +151,7 @@ function changeContainer(
       return failed(
         state,
         "container_running",
-        "Hãy dừng container trước khi xóa.",
+        `Error response from daemon: cannot remove container "${name}": container is running. Hãy dừng container trước khi xóa.`,
       );
     return succeeded(state, `${name}\n`, [
       { type: "docker.container.removed", payload },
@@ -167,15 +178,28 @@ function listContainers(state: DockerState, args: readonly string[]) {
       "invalid_arguments",
       "Dùng docker ps hoặc docker ps -a.",
     );
-  const statusLabels = { created: "Created", running: "Up", exited: "Exited" };
+  // The lesson programs run as PID 1 and ignore TERM, so stop ends in KILL.
+  const statusLabels = {
+    created: "Created",
+    running: "Up",
+    exited: "Exited (137)",
+  };
   const listing = state.containers
     .filter((container) => args.length === 1 || container.status === "running")
     .reverse()
-    .map(
-      ({ id, image, name, status }) =>
-        `${id} ${image} ${name} ${statusLabels[status]}\n`,
-    );
-  return succeeded(state, "ID IMAGE NAME STATUS\n" + listing.join(""));
+    .map(({ id, image, name, status, resources }) => [
+      id,
+      image,
+      statusLabels[status],
+      status === "running" && resources?.hostPort
+        ? `127.0.0.1:${resources.hostPort}->80/tcp`
+        : "",
+      name,
+    ]);
+  return succeeded(
+    state,
+    `${columns([["CONTAINER ID", "IMAGE", "STATUS", "PORTS", "NAMES"], ...listing])}\n`,
+  );
 }
 
 function imageCommand(state: DockerState, args: readonly string[]) {
@@ -183,10 +207,7 @@ function imageCommand(state: DockerState, args: readonly string[]) {
   if (command === "ls" && args.length === 1)
     return succeeded(
       state,
-      "REPOSITORY TAG\n" +
-        state.images
-          .map((reference) => reference.replace(":", " ") + "\n")
-          .join(""),
+      `${columns([["REPOSITORY", "TAG"], ...state.images.map((reference) => reference.split(":"))])}\n`,
     );
   if (command !== "rm" || args.length !== 2)
     return failed(
@@ -201,14 +222,18 @@ function imageCommand(state: DockerState, args: readonly string[]) {
       `Bài này chỉ hỗ trợ image ${DOCKER_LESSON_IMAGE}.`,
     );
   if (!state.images.includes(image))
-    return failed(state, "missing_image", "Image chưa có trong phiên này.");
+    return failed(
+      state,
+      "missing_image",
+      `Error response from daemon: No such image: ${image}. Image chưa có trong phiên này.`,
+    );
   if (state.containers.some((entry) => entry.image === image))
     return failed(
       state,
       "image_in_use",
-      "Container vẫn tham chiếu image này. Hãy xóa container trước.",
+      `Error response from daemon: conflict: unable to delete ${image} (must be forced). Container vẫn tham chiếu image này. Hãy xóa container trước.`,
     );
-  return succeeded(state, `${image}\n`, [
+  return succeeded(state, `Untagged: ${image}\n`, [
     { type: "docker.image.removed", payload: { image } },
   ]);
 }
@@ -225,7 +250,11 @@ const docker: CommandHandler<DockerState> = ({
           "unsupported_image",
           `Dùng docker pull ${DOCKER_LESSON_IMAGE}.`,
         );
-      return succeeded(state, `${DOCKER_LESSON_IMAGE}\n`, pullEvents(state));
+      return succeeded(
+        state,
+        `Status: ${state.images.length ? "Image is up to date" : "Downloaded newer image"} for ${DOCKER_LESSON_IMAGE}\ndocker.io/library/${DOCKER_LESSON_IMAGE}\n`,
+        pullEvents(state),
+      );
     case "run":
       return runContainer(state, args);
     case "start":

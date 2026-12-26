@@ -105,7 +105,15 @@ export default defineTool({
       title: "Đường dẫn và vị trí",
       description:
         "Đọc cây thư mục ảo và định vị bằng đường dẫn tuyệt đối hoặc tương đối.",
-      examples: ["pwd", "ls -A", "cd projects"],
+      examples: [
+        "pwd",
+        "ls -A",
+        "cat hint",
+        "cat .hint",
+        "cd projects",
+        "cat README.txt",
+        "cat ../README.txt",
+      ],
       lesson: {
         problem:
           "Cùng lệnh cat config.txt chạy được ở thư mục này nhưng báo không tìm thấy ở thư mục khác.",
@@ -149,6 +157,9 @@ export default defineTool({
         "mkdir -p work/day",
         "cp README.txt work/day/note.txt",
         "cat work/day/note.txt",
+        "rmdir work/day",
+        "rm work/day/note.txt",
+        "rmdir work/day",
       ],
       lesson: {
         problem:
@@ -192,7 +203,14 @@ export default defineTool({
       id: "linux-permissions",
       title: "Quyền tệp",
       description: "Thử đọc tệp và đổi quyền với tư cách người dùng learner.",
-      examples: ["cat private.txt", "chmod 044 private.txt", "cat shared.txt"],
+      examples: [
+        "cat private.txt",
+        "chmod 044 private.txt",
+        "cat private.txt",
+        "chmod 600 private.txt",
+        "cat shared.txt",
+        "chmod 600 shared.txt",
+      ],
       summarize: ({ files }) => `${Object.keys(files).length} tệp`,
       scene: permissionScene,
       StateView: PermissionStateView,
@@ -242,7 +260,13 @@ export default defineTool({
       title: "Tiến trình và tín hiệu",
       description:
         "Theo dõi một tiến trình khi nhận tín hiệu dừng, tiếp tục hoặc kết thúc.",
-      examples: ["ps -e", "kill -STOP 101", "kill -TERM 101", "kill -CONT 101"],
+      examples: [
+        "ps -e",
+        "kill -STOP 101",
+        "kill -TERM 101",
+        "kill -CONT 101",
+        "kill -TERM 1",
+      ],
       summarize: ({ processes }) => `${processes.length} tiến trình`,
       scene: processScene,
       StateView: ProcessStateView,
@@ -260,6 +284,7 @@ export default defineTool({
           "STOP tạm dừng tiến trình, CONT tiếp tục, còn TERM yêu cầu kết thúc. Tiến trình đang dừng không xử lý được TERM cho tới khi được tiếp tục.",
         limits: [
           "Bài bỏ qua bộ xử lý tín hiệu. Chương trình thật có thể bắt TERM để dọn dẹp trước khi thoát.",
+          "ps -e thật in thêm cột TTY và TIME, còn trạng thái S, R, T phải xem bằng ps -e -o pid,s,cmd.",
           "Bài bỏ qua quy tắc riêng của PID 1. Tiến trình kết thúc biến mất ngay, không có trạng thái zombie.",
         ],
         sources: [
