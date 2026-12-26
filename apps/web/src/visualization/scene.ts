@@ -27,6 +27,8 @@ export type SceneNode = Readonly<{
   icon: SceneIcon;
   title: string;
   status: string;
+  /** On a phone the status breaks into lines instead of being cut. */
+  wrapStatus?: boolean;
   tone: Tone;
   explanation: string;
   /** Column in a wide diagram, row in a narrow one. */

@@ -16,7 +16,7 @@ At the same time the labs of routing, Kubernetes and Terraform need cards that b
 - In a demo, `$` starts a command and `!` a command that must fail. A unit test runs every demo and compares, so a change in a simulator cannot silently break a story.
 - `article-catalog.ts` holds titles and lab ids. The workspace asks it for the article of the current lab, so the shared frame still names no tool.
 - A course may consist of articles and labs only. The catalog then says so instead of claiming a full course.
-- The scene contract gains `groups` (frames around nodes), `cardWidth` and `keepRows`. The frame zooms out to 93.5% at most, never above 100% by itself, and scrolls beyond that.
+- The scene contract gains `groups` (frames around nodes), `cardWidth` and `keepRows`. The frame zooms out to 93.5% at most, never above 100% by itself, and scrolls beyond that. Only the button "Vừa khung" goes further: it shrinks a scene until all of it shows, and a second press returns to readable text.
 
 ## Alternatives
 

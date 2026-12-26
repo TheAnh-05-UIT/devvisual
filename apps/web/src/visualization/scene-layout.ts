@@ -15,7 +15,7 @@ export type SceneLayout = Readonly<{
 }>;
 type CoreLayout = Omit<SceneLayout, "groups">;
 
-const NARROW_WIDTH = 560;
+export const NARROW_WIDTH = 560;
 const CARD = { w: 136, maxW: 280, h: 50, tagRow: 18, rowGap: 12 };
 const TREE = { w: 150, h: 42 };
 const REGION_PAD = 14;
@@ -81,6 +81,28 @@ export function tagFits({ title, tags }: SceneNode, width: number) {
 function cardHeight(node: SceneNode, width = Infinity) {
   const below = (node.tags?.length ?? 0) - (tagFits(node, width) ? 1 : 0);
   return CARD.h + (below > 0 ? CARD.tagRow : 0);
+}
+
+/** Extra height of a status that may use several lines. */
+function wrapRoom({ status, wrapStatus }: SceneNode, width: number) {
+  if (!wrapStatus) return 0;
+  // Padding, border and the dot of a healthy card.
+  const room = width - 40;
+  let lines = 1;
+  let used = 0;
+  for (const word of status.split(" ")) {
+    const size = textWidth(word, 13);
+    const space = used ? textWidth(" ", 13) : 0;
+    if (used + space + size <= room) {
+      used += space + size;
+      continue;
+    }
+    if (used) lines += 1;
+    // A word longer than the card breaks anywhere.
+    lines += Math.max(0, Math.ceil(size / room) - 1);
+    used = size % room;
+  }
+  return (lines - 1) * CARD.tagRow;
 }
 
 /**
@@ -238,12 +260,14 @@ function layoutLanes(
   const minimum =
     cardsWidth + rooms.reduce((sum, room) => sum + room, 0) + PAD * 2;
   const narrow = minimum > available && phone;
+  const heightOf = (node: SceneNode, width: number) =>
+    cardHeight(node, width) + (phone ? wrapRoom(node, width) : 0);
   const boxes = new Map<string, Box>();
   const laneLabels: (Point & { text: string })[] = [];
   const cardH = Math.max(
     CARD.h,
     ...scene.nodes.map((node) =>
-      cardHeight(node, widths[position.get(node.lane ?? 0)!]),
+      heightOf(node, widths[position.get(node.lane ?? 0)!]!),
     ),
   );
   const rowGap = compact ? 7 : CARD.rowGap;
@@ -314,7 +338,7 @@ function layoutLanes(
         (inner - (columns - 1) * 12) / columns,
       );
       const used = columns * w + (columns - 1) * 12;
-      const lineHeight = Math.max(...nodes.map((node) => cardHeight(node, w)));
+      const lineHeight = Math.max(...nodes.map((node) => heightOf(node, w)));
       nodes.forEach((node, index) => {
         const column = fixed ? (node.row ?? 0) : index % perRow;
         const line = fixed ? 0 : Math.floor(index / perRow);
@@ -322,7 +346,7 @@ function layoutLanes(
           x: PAD + (inner - used) / 2 + column * (w + 12),
           y: y + line * (lineHeight + lineGap),
           w,
-          h: cardHeight(node, w),
+          h: heightOf(node, w),
         });
       });
       const count = fixed ? 1 : Math.ceil(nodes.length / perRow);
@@ -359,7 +383,7 @@ function layoutLanes(
     if (text) laneLabels.push({ text, x, y: PAD + 12 });
     const stacked = nodes.length * rowHeight - rowGap;
     nodes.forEach((node, index) => {
-      const h = cardHeight(node, w);
+      const h = heightOf(node, w);
       const slot =
         node.row === undefined
           ? (contentHeight - stacked) / 2 + index * rowHeight
@@ -882,6 +906,30 @@ export function fitScene(
   const helps =
     packed.width * MIN_SCALE <= width && roomy.width * MIN_SCALE > width;
   return { layout: helps ? packed : roomy, scale: MIN_SCALE };
+}
+
+/** Shrinks the scene, below readable size if need be, until all of it shows. */
+export function fitWhole(
+  scene: Scene,
+  width: number,
+  height: number,
+): Readonly<{ layout: SceneLayout; scale: number }> {
+  const phone = width < NARROW_WIDTH;
+  let scale = 1;
+  for (;;) {
+    for (const compact of [false, true]) {
+      const layout = layoutScene(
+        scene,
+        Math.floor(width / scale),
+        phone,
+        compact,
+      );
+      const fits = Math.min(width / layout.width, height / layout.height);
+      if (fits >= scale) return { layout, scale };
+      if (scale < 0.2) return { layout, scale: fits };
+    }
+    scale *= 0.96;
+  }
 }
 
 /** Follows drawn edges between nodes. A missing edge stops halfway. */

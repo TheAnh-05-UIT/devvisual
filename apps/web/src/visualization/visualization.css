@@ -269,6 +269,11 @@ html[data-input="keyboard"] .scene-node:focus-visible {
   line-height: 18px;
 }
 
+.scene-node[data-wrap] .scene-node-status > span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .scene-node[data-shape="bus"] {
   display: flex;
   align-items: center;

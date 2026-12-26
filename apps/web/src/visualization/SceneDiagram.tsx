@@ -32,8 +32,10 @@ import {
 import type { Scene, SceneIcon } from "./scene";
 import {
   fitScene,
+  fitWhole,
   MAX_SCALE,
   MIN_SCALE,
+  NARROW_WIDTH,
   pathData,
   routeFlow,
   tagFits,
@@ -135,13 +137,24 @@ export function SceneDiagram({
   onSelect: (id: string | null) => void;
 }) {
   const [viewport, { width, height }] = useSize();
-  const { layout, scale: fitted } = useMemo(
+  /**
+   * Null is the readable size, which may scroll. "whole" shows everything,
+   * however small that is.
+   */
+  const [zoom, setZoom] = useState<number | "whole" | null>(null);
+  const readable = useMemo(
     () => fitScene(scene, width, height),
     [scene, width, height],
   );
-  /** Null follows the size of the diagram. */
-  const [zoom, setZoom] = useState<number | null>(null);
-  const scale = zoom ?? fitted;
+  const readableFits =
+    readable.layout.width * readable.scale <= width &&
+    readable.layout.height * readable.scale <= height;
+  const whole = useMemo(
+    () => (zoom === "whole" ? fitWhole(scene, width, height) : null),
+    [zoom, scene, width, height],
+  );
+  const { layout } = whole ?? readable;
+  const scale = whole?.scale ?? (zoom as number | null) ?? readable.scale;
   const flows = useMemo(
     () =>
       scene.flows.map((flow) => ({
@@ -388,6 +401,9 @@ export function SceneDiagram({
                   data-tone={node.tone}
                   data-shape={node.shape ?? "card"}
                   data-net={tints.get(node.id)}
+                  data-wrap={
+                    (node.wrapStatus && width < NARROW_WIDTH) || undefined
+                  }
                   data-compact={scene.layout === "tree" || undefined}
                   data-related={related.has(node.id) || undefined}
                   aria-pressed={selected === node.id}
@@ -473,8 +489,15 @@ export function SceneDiagram({
         </button>
         <button
           type="button"
-          aria-pressed={zoom === null}
-          onClick={() => setZoom(null)}
+          aria-pressed={zoom === "whole" || (zoom === null && readableFits)}
+          title={
+            zoom === "whole" && !readableFits
+              ? "Về cỡ chữ dễ đọc"
+              : "Hiện toàn bộ sơ đồ"
+          }
+          onClick={() =>
+            setZoom(zoom === "whole" || readableFits ? null : "whole")
+          }
         >
           <Maximize size={16} aria-hidden="true" /> Vừa khung
         </button>
