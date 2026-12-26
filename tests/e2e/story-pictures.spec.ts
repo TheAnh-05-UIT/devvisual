@@ -74,6 +74,8 @@ for (const lab of LABS)
       const scenes = story.locator(".story-scenes button");
       await expect(scenes.first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
+      // Installing the clock lets it run on. Stopped, it shows every step.
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
       const look = async () => {
         // Bold letters load on first use, and colours fade for a moment.
         await expect.poll(() => coveredText(page)).toEqual([]);
