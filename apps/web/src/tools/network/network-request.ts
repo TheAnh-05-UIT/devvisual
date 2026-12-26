@@ -43,9 +43,13 @@ export const initialNetworkState: NetworkState = Object.freeze({
   path: null,
 });
 
-export const NETWORK_REQUEST_EXAMPLES = [...DESTINATIONS.keys()].map(
-  (url) => `request ${url}`,
-);
+/** A good request, a wrong name, a wrong path, and the good one again. */
+export const NETWORK_REQUEST_EXAMPLES = [
+  "request http://learn.test/",
+  "request http://missing.test/",
+  "request http://learn.test/missing",
+  "request http://learn.test/",
+];
 
 export const HTTP_RESPONSES = {
   200: "200 OK",
