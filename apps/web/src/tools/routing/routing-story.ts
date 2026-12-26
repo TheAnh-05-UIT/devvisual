@@ -13,7 +13,7 @@ export const routingStory: Story<RoutingState> = {
   hue: "mint",
   size: { wide: [1092, 332], tall: [390, 456] },
   Picture: RoutingPicture,
-  cover: { scene: 1, frame: 1, crop: [0, 0, 500, 312] },
+  cover: { scene: 1, frame: 1, crop: [8, 20, 456, 285] },
   scenes: [
     {
       name: "Bình thường",

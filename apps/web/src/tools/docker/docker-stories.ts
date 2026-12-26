@@ -13,7 +13,7 @@ export const dockerLifecycleStory: Story<DockerState> = {
   hue: "aqua",
   size: { wide: [1092, 312], tall: [390, 440] },
   Picture: LifecyclePicture,
-  cover: { scene: 2, frame: 1, crop: [240, 20, 460, 288] },
+  cover: { scene: 2, frame: 1, crop: [262, -10, 520, 325] },
   scenes: [
     {
       name: "Đúc hộp",
@@ -129,7 +129,7 @@ export const dockerResourcesStory: Story<DockerState> = {
   hue: "aqua",
   size: { wide: [1092, 332], tall: [390, 452] },
   Picture: ResourcesPicture,
-  cover: { scene: 2, frame: -1, crop: [240, 14, 500, 313] },
+  cover: { scene: 2, frame: -1, crop: [212, -30, 740, 462] },
   real: {
     [MOUNTED]: "docker run -d --name app --mount src=notes,dst=/data …",
     [WRITE]: `docker exec app sh -c 'echo "${TEXT}" > ghi-chu.txt'`,

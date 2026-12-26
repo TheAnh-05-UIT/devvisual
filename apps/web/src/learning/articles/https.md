@@ -1,73 +1,65 @@
-Sáng Chủ nhật, trang bán hàng mở ra một màn hình cảnh báo đỏ: kết nối không riêng tư. Không ai đụng vào máy chủ cả tuần. Ứng dụng chạy tốt, database chạy tốt. Chứng chỉ hết hạn lúc nửa đêm.
+Sáng Chủ nhật, trang bán hàng hiện cảnh báo đỏ: kết nối không riêng tư. Người trực nói chứng chỉ đã gia hạn từ tháng trước, có log làm chứng. Cả hai đều đúng.
 
-Người trực nói chứng chỉ đã được gia hạn tự động từ tháng trước, có log làm chứng. Cả hai điều đều đúng. Hãy xem vì sao.
-
-## Bưu thiếp đi qua tay người lạ
-
-HTTP gốc giống một tấm bưu thiếp. Router, wifi quán cà phê, nhà mạng, ai cầm nó cũng đọc được. Mật khẩu của bạn nằm ngay trên đó.
-
-Người ta từng tự mã hóa trong từng ứng dụng, nhưng gặp ngay câu hỏi khó hơn chuyện mã hóa: làm sao biết đầu bên kia đúng là cửa hàng, chứ không phải người ngồi giữa đang giả làm cửa hàng? Mã hóa hoàn hảo với một kẻ mạo danh thì cũng vô ích.
-
-Năm 1996, Alan Freier, Philip Karlton ở Netscape và Paul Kocher viết đặc tả SSL 3.0, nay lưu lại trong [RFC 6101](https://www.rfc-editor.org/rfc/rfc6101.html). SSL sau đó thành TLS, và bản 1.3 ra tháng 8 năm 2018 trong [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html), do Eric Rescorla biên soạn. HTTPS là HTTP chạy bên trong đường ống đó.
-
-TLS hứa ba điều. Bên kia đúng là người họ nhận. Người ở giữa không đọc được. Và nếu ai sửa một bit, hai bên sẽ biết.
-
-## Ai làm chứng cho ai
-
-Điều thứ nhất cần một người làm chứng. Trình duyệt mang sẵn danh sách những tổ chức nó tin, gọi là CA. Cửa hàng chứng minh với CA rằng mình đang quản lý tên miền, và nhận một chứng chỉ có chữ ký của CA. Khi bạn kết nối, máy chủ đưa chứng chỉ ra. Trình duyệt kiểm tra chữ ký, tên miền và ngày hết hạn. Sai một thứ là dừng, trước khi gửi đi bất cứ dữ liệu nào.
-
-Chứng chỉ từng tốn tiền và phải làm tay, nên nhiều trang nhỏ bỏ qua. Let's Encrypt, do tổ chức phi lợi nhuận ISRG vận hành, [mở cho mọi người dùng thử](https://letsencrypt.org/2015/12/03/entering-public-beta.html) ngày 3 tháng 12 năm 2015: miễn phí và làm bằng máy. Chứng chỉ của họ mặc định sống [90 ngày](https://letsencrypt.org/docs/faq/), ngắn để giảm thiệt hại khi khóa bị lộ và để buộc mọi người tự động hóa.
-
-Đó là nguồn gốc sự cố sáng Chủ nhật. Công cụ gia hạn đã ghi file mới xuống đĩa đúng hạn. Nhưng nginx đọc chứng chỉ vào bộ nhớ lúc khởi động và tiếp tục dùng bản cũ, cho tới khi có ai bảo nó nạp lại.
-
-```demo https-load-balancer
-# File mới đã nằm trên đĩa, nginx vẫn đưa ra bản cũ cho tới khi nạp lại.
-$ cert expire
-! curl https://shop.test/
-$ certbot renew
-! curl https://shop.test/
-$ nginx -s reload
-$ curl https://shop.test/
+```scene https-load-balancer 2 3
+# Thẻ hết hạn, bạn xin thẻ mới, và khách vẫn thấy lỗi.
 ```
 
-Cách phòng là gắn lệnh nạp lại vào bước gia hạn, và đặt cảnh báo dựa trên chứng chỉ mà người dùng thật sự nhận được. Đừng canh ngày trên file.
+Thẻ mới nằm trên đĩa. Tấm mà khách nhìn thấy lại là tấm nginx đang cầm trong tay.
+
+## Bưu thiếp qua tay người lạ
+
+HTTP gốc giống một tấm bưu thiếp: wifi quán cà phê, nhà mạng, ai cầm nó cũng đọc được mật khẩu của bạn. Mã hóa che được chữ, nhưng vẫn thiếu một điều: bên kia có đúng là cửa hàng không? Giữ bí mật thật kỹ với một kẻ mạo danh cũng vô ích.
+
+```scene https-load-balancer 1
+# Trước khi gửi gì, trình duyệt xem thẻ.
+```
+
+Vì vậy cần người làm chứng. Trình duyệt mang sẵn danh sách tổ chức nó tin, và cửa hàng nhận một tấm thẻ có chữ ký của họ. Trình duyệt kiểm tra chữ ký, tên miền và ngày hết hạn, sai một thứ là dừng.
+
+```guess
+? Trang có ổ khóa trên trình duyệt. Trang đó có đáng tin không?
+- Có, đã được chứng nhận
++ Chưa chắc
+= Ổ khóa chỉ nói bạn đang nói chuyện riêng với đúng tên miền đó. Trang lừa đảo cũng xin được thẻ cho tên miền của nó.
+```
+
+## Gia hạn là hai việc
+
+Thẻ của Let's Encrypt mặc định sống [90 ngày](https://letsencrypt.org/docs/faq/), ngắn để giảm thiệt hại khi lộ khóa. Vì vậy ai cũng gia hạn bằng máy.
+
+Nhưng nginx chỉ đọc thẻ lúc khởi động hoặc khi được bảo nạp lại. Hãy gắn lệnh nạp lại vào bước gia hạn, và canh tấm thẻ mà khách thật sự nhận được. Đừng canh ngày trên file.
+
+```scene https-load-balancer 4
+# Bảo nginx cầm tấm thẻ mới lên.
+```
 
 ## Người gác cửa
 
-Trong sơ đồ, nginx đứng giữa khách và các máy web. Vì sao cần nó?
+nginx đứng trước các máy web để lo phần mã hóa và chia khách cho từng máy. Một máy phía sau chết, nó chuyển yêu cầu sang máy khác.
 
-Đầu những năm 2000, cách phổ biến là mỗi kết nối chiếm riêng một tiến trình của máy chủ. Theo [bài viết về kiến trúc nginx](https://aosabook.org/en/v2/nginx.html), một kết nối kiểu đó có thể ngốn hơn 1 MB bộ nhớ, kể cả khi khách chỉ đang chậm rãi tải trang qua đường truyền kém. Mười nghìn khách cùng lúc là một bài toán nổi tiếng, gọi là C10K.
+Mặc định, [nginx](https://nginx.org/en/docs/http/ngx_http_upstream_module.html) gạt máy hỏng ra 10 giây rồi thử lại bằng yêu cầu của một khách thật. Khách thường không nhận ra gì.
 
-Igor Sysoev viết những dòng đầu của nginx năm 2002 và phát hành năm 2004. Nginx dùng vài tiến trình, mỗi tiến trình trông nhiều kết nối và chỉ làm việc khi có dữ liệu đến. Nhờ rẻ như vậy, nó hợp để đứng ở cửa: giữ kết nối với mọi khách, lo phần TLS, rồi chia yêu cầu cho các máy phía sau.
-
-Khi đứng ở cửa, nó làm được thêm một việc nữa. Một máy phía sau chết, nó chuyển yêu cầu sang máy khác. Khách không biết gì.
-
-```demo https-load-balancer
-# web2 tắt. Yêu cầu chạm phải nó được chuyển ngay sang máy còn sống.
-$ docker stop web2
-$ curl https://shop.test/
-$ curl https://shop.test/
-$ docker logs nginx
-$ docker stop web1
-$ curl https://shop.test/
+```guess
+? Khách nhận "502 Bad Gateway". Có nên khởi động lại nginx không?
+- Nên, nginx đang hỏng
++ Không, nginx còn sống, phía sau mới hỏng
+= Chính nginx trả câu 502. Hãy đọc log của nó để biết nó đã gọi máy nào và bị trả lời ra sao.
 ```
 
-Mặc định, [nginx](https://nginx.org/en/docs/http/ngx_http_upstream_module.html) gạt máy hỏng ra 10 giây sau một lần lỗi, rồi thử lại bằng yêu cầu của một khách thật. Bản mã nguồn mở không tự đi hỏi thăm sức khỏe các máy phía sau.
+## Cái giá, và khi nào không nên tự dựng
 
-Khi không còn máy nào, khách nhận 502 Bad Gateway. Câu này có nghĩa rất cụ thể: người gác cửa còn sống, phía sau thì không. Đừng khởi động lại nginx. Hãy đọc log của nó để xem nó đã gọi ai và bị trả lời thế nào.
+Mọi thứ đi qua một cửa thì cửa đó hỏng là hỏng tất cả. Hệ thống quan trọng cần ít nhất hai cửa.
 
-## Cái giá của cánh cửa chung
+Với một trang tĩnh hay ứng dụng nhỏ trên nền tảng đã có HTTPS, hãy dùng luôn của họ. Dựng thêm nginx phía trước chỉ cho bạn thêm một tấm thẻ để quên.
 
-Mọi thứ đi qua một cửa thì cửa đó hỏng là hỏng tất cả. Hệ thống quan trọng cần ít nhất hai bộ cân bằng tải và một cách chuyển giữa chúng.
+## Đọc thêm: SSL, Let's Encrypt và nginx
 
-TLS kết thúc ở nginx cũng nghĩa là đoạn từ nginx tới ứng dụng có thể không mã hóa. Trong cùng một máy thì ổn. Qua mạng của người khác thì cần mã hóa tiếp.
+Năm 1996, Alan Freier, Philip Karlton ở Netscape và Paul Kocher viết đặc tả SSL 3.0, nay lưu trong [RFC 6101](https://www.rfc-editor.org/rfc/rfc6101.html). SSL sau thành TLS, và bản 1.3 ra tháng 8 năm 2018 trong [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html). Let's Encrypt [mở cho mọi người dùng thử](https://letsencrypt.org/2015/12/03/entering-public-beta.html) ngày 3 tháng 12 năm 2015.
 
-Cơ chế thử lại cũng có mặt nguy hiểm. Với việc xem trang, gửi lại vô hại. Với việc trừ tiền, gửi lại có thể trừ hai lần. Vì thế nginx mặc định không thử lại một yêu cầu POST đã gửi đi.
+Igor Sysoev viết những dòng đầu của nginx năm 2002 và phát hành năm 2004. Theo [bài về kiến trúc nginx](https://aosabook.org/en/v2/nginx.html), kiểu máy chủ cũ có thể tốn hơn 1 MB bộ nhớ cho mỗi kết nối. Nginx cho mỗi tiến trình trông nhiều kết nối.
 
-Và HTTPS không nói gì về độ tử tế của trang web. Ổ khóa chỉ cho biết bạn đang nói chuyện riêng với đúng tên miền đó. Trang lừa đảo cũng xin được chứng chỉ cho tên miền của nó.
-
-Bao giờ thì không cần tự dựng? Với một trang tĩnh hay một ứng dụng nhỏ trên nền tảng có sẵn HTTPS và cân bằng tải, dùng luôn của họ. Dựng thêm nginx ở trước chỉ khiến bạn có thêm một chứng chỉ để quên.
+Gửi lại một yêu cầu xem trang thì vô hại, gửi lại một yêu cầu trừ tiền thì có thể trừ hai lần. Vì thế nginx mặc định không thử lại yêu cầu POST đã gửi đi.
 
 ## Đến lượt bạn làm hỏng
 
-Ở bài [HTTPS và cân bằng tải](/workspace/https-load-balancer), hãy làm chứng chỉ hết hạn, gia hạn mà không nạp lại, và nhận cùng một lỗi lần nữa. Rồi tắt lần lượt từng máy web. Khi nhận 502, đọc `docker logs nginx` trước khi sửa. Sau khi bật lại web2, đếm xem bao lâu nó mới được giao việc.
+Mở [lab về chứng chỉ đã gia hạn](/workspace/https-load-balancer) và tắt lần lượt từng máy web. Khi nhận 502, đọc `docker logs nginx` trước khi sửa.

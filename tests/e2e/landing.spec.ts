@@ -40,46 +40,37 @@ test("opens the catalog while preserving the standalone Docker lab", async ({
   expect(externalRequests).toEqual([]);
 });
 
-test("runs the Compose demo and shows what breaks without db", async ({
+test("runs the story of the first question right on the page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const demo = page.getByRole("region", { name: "Sơ đồ Compose chạy thử" });
-  const node = (name: RegExp) => demo.getByRole("button", { name });
-  await expect(node(/^web, Đang chạy/)).toBeVisible();
-  const stop = demo.getByRole("button", { name: "Tắt db" });
-  await stop.click();
-  await expect(node(/^db, Đã dừng/)).toBeVisible();
-  await expect(node(/^api, Thiếu db/)).toBeVisible();
-  const story = demo.locator(".demo-story");
-  await expect(story).toContainText("db đã dừng");
-  const start = demo.getByRole("button", { name: "Bật lại db" });
-  for (const element of [node(/^web, /), start, story]) {
-    await expect(element).toBeVisible();
-    const box = await element.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
-  }
-  await page.reload();
-  await expect(stop).toBeVisible();
+  const story = page.locator(".story");
+  const go = story.getByRole("button", { name: "Thử ngay" });
+  for (const element of [story.locator(".pic-stage"), go])
+    await expect(element).toBeInViewport({ ratio: 0.99 });
+  await expect(story.locator(".story-go")).toHaveCount(1);
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Chuyển đến nội dung chính" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("link", { name: "Khám phá khóa học" }),
-  ).toBeFocused();
-  await stop.focus();
+  await expect(go).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(node(/^db, Đã dừng/)).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(node(/^db, Chạy, khỏe mạnh/)).toBeVisible();
-  await page.getByRole("link", { name: "Docker & Container" }).click();
+  await expect(story.getByText("Đơn số 3 đi tới máy chính.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Xóa container, dữ liệu" }).click();
+  await expect(page).toHaveURL(/\/workspace\/docker-resources$/u);
+  await expect(page.locator(".story-go")).toBeVisible();
+});
+
+test("moves the focus to a course and to a card named in the address", async ({
+  page,
+}) => {
+  await page.goto("/courses");
+  await page.getByRole("link", { name: "Xem lộ trình Docker" }).click();
   await expect(page).toHaveURL(/\/courses\/docker$/u);
   await expect(
     page.getByRole("heading", { name: "Docker & Container", level: 1 }),

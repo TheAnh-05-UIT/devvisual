@@ -1,65 +1,77 @@
-Bạn nhận tài khoản trên một máy chủ. Không có màn hình nền, không có biểu tượng ổ C, chỉ có một dòng chữ kết thúc bằng dấu đô la. Bạn gõ `cat config.txt` và nhận về `No such file or directory`. Đồng nghiệp gõ đúng lệnh đó ở máy của họ thì chạy được. Hai người không hiểu nhau, vì một người đang đứng ở chỗ khác.
+Bạn vào một máy chủ, gõ `cat README.txt` và nhận về "No such file or directory". Đồng nghiệp gõ đúng lệnh đó thì chạy.
 
-Chuyện "đứng ở chỗ nào" nghe lạ với người quen bấm chuột. Muốn hiểu vì sao Linux lại bắt bạn nghĩ như vậy, phải quay về một nhóm người vừa bị lấy mất chiếc máy họ thích.
-
-## Một nhóm mất chỗ làm việc
-
-Cuối những năm 1960, Bell Labs tham gia dự án Multics, một hệ điều hành cho nhiều người dùng chung một máy lớn. Dự án chậm và đắt. Phòng thí nghiệm dần rút khỏi đó trong giai đoạn 1968 đến 1969, và nhóm của Ken Thompson, Dennis Ritchie, Doug McIlroy và Joe Ossanna là những người cuối cùng còn dùng nó.
-
-Họ tiếc. Trong bài [The Evolution of the Unix Time-sharing System](https://www.nokia.com/bell-labs/about/dennis-m-ritchie/hist.html), Ritchie kể rằng thứ họ muốn giữ là cách làm việc gần nhau trên cùng một máy, chứ không riêng gì chỗ để gõ chương trình. Trước đó, cách phổ biến là đục lỗ chương trình lên bìa, nộp cho phòng máy rồi chờ kết quả.
-
-Cách thứ nhất họ thử là xin tiền. Suốt năm 1969, nhóm vận động mua một máy cỡ vừa để tự viết hệ điều hành. Không ai duyệt, một phần vì ban quản lý sợ lặp lại Multics.
-
-Cách thứ hai là dùng đồ bỏ. Thompson viết một trò chơi tên Space Travel, và mỗi ván trên máy lớn tốn khoảng 75 đô la tiền máy. Thompson tìm được một chiếc PDP-7 ít ai dùng, chuyển trò chơi sang đó, rồi nhân tiện hiện thực luôn hệ thống tệp mà cả nhóm đã vẽ trên bảng. Cái tên Unix đến năm 1970, do Brian Kernighan gợi ý, chơi chữ từ Multics.
-
-## Tất cả là một cái cây
-
-Bản đầu tiên trên PDP-7 chưa có đường dẫn. Mỗi tên tệp chỉ được hiểu theo thư mục hiện tại, muốn sang chỗ khác thì phải đi từng bước. Thứ ta dùng ngày nay là kết quả của việc sửa điều bất tiện đó: mọi thứ nằm trong một cái cây duy nhất, bắt đầu từ gốc `/`.
-
-Từ đó có hai cách gọi tên. Đường dẫn tuyệt đối như `/home/learner/README.txt` bắt đầu từ gốc, nên đúng ở mọi nơi. Đường dẫn tương đối như `README.txt` bắt đầu từ thư mục bạn đang đứng, nên cùng một tên có thể trỏ tới hai tệp khác nhau.
-
-```demo linux-paths
-# Cùng tên README.txt: đứng trong projects thì không thấy, thêm ../ thì thấy.
-$ cat README.txt
-$ cd projects
-! cat README.txt
-$ cat ../README.txt
-$ cd ..
+```scene linux-paths 1 2
+# Cùng một lệnh, gõ từ hai chỗ đứng.
 ```
 
-Lỗi của bạn và đồng nghiệp ở đầu bài là như thế. Tệp không mất. Người gõ lệnh đứng sai chỗ. Khi gặp `No such file or directory`, việc đầu tiên là chạy `pwd` để xem mình đang ở đâu.
+File không mất. Bạn chỉ đang đứng ở chỗ khác, nên hãy gõ `pwd` để xem mình ở đâu.
+
+## Một cái cây cho mọi thứ
+
+Trên Linux, mọi thư mục nằm trong một cái cây bắt đầu từ `/`. Bạn luôn đứng ở một chỗ nào đó trong cây.
+
+```scene linux-paths 3
+# Hai cách chỉ đúng file mà không đổi chỗ đứng.
+```
+
+Tên bắt đầu bằng `/` tính từ gốc, nên đứng đâu cũng đúng. Tên không có `/` ở đầu tính từ chỗ bạn đứng.
+
+Dòng lệnh làm đúng điều bạn gõ và không hỏi lại. Có lệnh biết từ chối, có lệnh thì không.
+
+```scene linux-files 2 4
+# Bỏ một ngăn còn đồ, rồi lỡ tay xóa một file.
+```
 
 ## Nhiều người, một máy
 
-Một máy cho nhiều người thì phải trả lời câu hỏi ai được làm gì. Unix chọn cách đơn giản: mỗi tệp có một chủ sở hữu và một nhóm, và có ba bộ quyền dành cho chủ, cho nhóm và cho người còn lại. Mỗi bộ gồm đọc, ghi và thực thi, viết gọn thành một chữ số từ 0 đến 7. Vì vậy bạn thấy những con số như 644 hay 600.
+Unix sinh ra khi nhiều người dùng chung một máy, nên file nào cũng có chủ. Quyền chia làm ba phần: cho chủ, cho nhóm, và cho người còn lại.
 
-Điểm dễ nhầm là hệ thống chỉ xét đúng một bộ quyền. Nếu bạn là chủ tệp, chỉ chữ số đầu được dùng, dù hai chữ số sau có rộng rãi hơn. Tài liệu [path_resolution](https://man7.org/linux/man-pages/man7/path_resolution.7.html) mô tả đúng thứ tự đó.
-
-```demo linux-permissions
-# Quyền 044 cho mọi người đọc, trừ chính chủ sở hữu.
-$ cat private.txt
-$ chmod 044 private.txt
-! cat private.txt
-$ chmod 600 private.txt
-$ cat private.txt
+```scene linux-permissions 2
+# Chủ file bị khóa khỏi file của chính mình.
 ```
 
-Chương trình đang chạy cũng có chủ. Mỗi chương trình là một tiến trình mang một số gọi là PID, và bạn nói chuyện với nó bằng tín hiệu. Tên lệnh `kill` gây hiểu lầm: nó chỉ gửi tín hiệu. TERM là lời đề nghị kết thúc, và một tiến trình đang bị tạm dừng sẽ chưa đọc được lời đó cho tới khi chạy tiếp.
+Máy chỉ xét đúng một phần rồi dừng, như [tài liệu Linux](https://man7.org/linux/man-pages/man7/path_resolution.7.html) mô tả. Bạn là chủ thì chỉ phần của chủ được tính.
 
-Còn một ý nữa làm nên tính cách của Unix. Năm 1972, theo đề nghị kiên trì của McIlroy, hệ thống có thêm ống dẫn: dấu `|` nối đầu ra của chương trình này vào đầu vào của chương trình kia. Từ đó người ta viết nhiều công cụ nhỏ, mỗi cái làm một việc, rồi ghép lại.
+```guess
+? File có quyền 640. Người ngoài nhóm đọc được không?
+- Được, 4 là quyền đọc
++ Không, số cuối là 0
+= Ba số lần lượt cho chủ, nhóm và người còn lại. Người ngoài nhận số 0, tức không có quyền gì.
+```
 
-## Từ Unix đến Linux
+## Nói chuyện với một chương trình
 
-Unix là phần mềm của một công ty. Ngày 25 tháng 8 năm 1991, Linus Torvalds viết lên nhóm tin comp.os.minix rằng mình đang làm một hệ điều hành miễn phí, "just a hobby, won't be big and professional like gnu", cho máy 386. [Bức thư đó](https://www.cs.cmu.edu/~awb/linux.history.html) vẫn còn đọc được.
+Chương trình đang chạy gọi là tiến trình. Bạn nói chuyện với nó bằng tín hiệu, và lệnh gửi tín hiệu có cái tên dễ nhầm: `kill`.
 
-Linux không chép mã của Unix. Trang [kernel.org](https://www.kernel.org/category/about.html) mô tả nó là một bản sao của Unix được viết lại từ đầu, bởi Torvalds cùng những người góp sức qua mạng. Nhưng các ý tưởng thì giữ nguyên: một cái cây, ba bộ quyền, tiến trình và tín hiệu. Học chúng một lần, bạn dùng được trên máy chủ, trong container và trên nhiều thiết bị khác.
+TERM là lời đề nghị tự tắt. Nếu chương trình đang bị tạm dừng, lời đó nằm chờ trong hộp thư.
 
-## Cái giá phải trả
+```scene linux-processes 2 3
+# Gửi TERM cho một chương trình đang đứng hình.
+```
 
-Sự đơn giản này có mặt trái. Lệnh `rm` không có thùng rác. Ba bộ quyền không diễn tả nổi câu "chỉ hai người này được sửa", nên về sau phải thêm danh sách quyền ACL. Dòng lệnh thì không gợi ý gì, bạn phải biết trước tên lệnh, và một dấu cách đặt sai có thể xóa nhầm chỗ.
+Còn KILL thì tắt ngay, không cần nó đọc. Chương trình không kịp lưu việc đang dở, nên hãy để dành cho lúc không còn cách nào khác.
 
-Cũng có lúc bạn không nên tự quản một máy Linux. Nếu chỉ cần đưa vài trang tĩnh lên mạng, một dịch vụ lưu trữ sẵn đỡ cho bạn việc vá lỗi, sao lưu và canh ổ đĩa đầy. Một máy chủ do bạn dựng là một máy chủ bạn phải chăm.
+```guess
+? Bạn gõ rm nhầm file trên máy chủ. Lấy lại từ thùng rác được không?
+- Được
++ Không, rm không có thùng rác
+= File mất ngay. Chỉ còn bản sao lưu cứu được bạn, nên hãy có nó từ trước.
+```
+
+## Khi nào không nên tự quản
+
+Dòng lệnh không gợi ý gì, và một dấu cách đặt sai có thể xóa nhầm chỗ. Ba phần quyền cũng không diễn tả nổi câu "chỉ hai người này được sửa".
+
+Nếu chỉ cần đưa vài trang tĩnh lên mạng, hãy dùng dịch vụ lưu trữ sẵn. Một máy chủ do bạn dựng là một máy chủ bạn phải vá lỗi, sao lưu và canh ổ đĩa.
+
+## Đọc thêm: từ một nhóm mất máy đến Linux
+
+Cuối những năm 1960, Bell Labs rút khỏi dự án Multics. Trong bài [The Evolution of the Unix Time-sharing System](https://www.nokia.com/bell-labs/about/dennis-m-ritchie/hist.html), Dennis Ritchie kể rằng nhóm muốn giữ cách làm việc gần nhau trên cùng một máy. Ken Thompson tìm được một chiếc PDP-7 ít ai dùng và dựng hệ thống mới trên đó.
+
+Bản đầu chưa có đường dẫn: muốn sang thư mục khác phải đi từng bước. Cái tên Unix có từ năm 1970, do Brian Kernighan gợi ý.
+
+Ngày 25 tháng 8 năm 1991, Linus Torvalds [viết lên nhóm tin](https://www.cs.cmu.edu/~awb/linux.history.html) rằng mình đang làm một hệ điều hành miễn phí, "just a hobby". Linux được [viết lại từ đầu](https://www.kernel.org/category/about.html), nhưng giữ các ý tưởng của Unix.
 
 ## Đến lượt bạn làm hỏng
 
-Có bốn bài để thử theo thứ tự. Ở bài [Đường dẫn và vị trí](/workspace/linux-paths), hãy đọc một tệp từ sai thư mục. Ở bài [Tệp và thư mục](/workspace/linux-files), thử xóa một thư mục còn đồ bên trong và xem `rmdir` từ chối ra sao. Ở bài [Quyền tệp](/workspace/linux-permissions), tự khóa mình khỏi tệp của chính mình. Cuối cùng, ở bài [Tiến trình và tín hiệu](/workspace/linux-processes), tạm dừng một tiến trình rồi gửi TERM, và tìm cách khiến nó chịu kết thúc.
+Có bốn lab theo thứ tự: [chỗ đứng và đường dẫn](/workspace/linux-paths), [thư mục không xóa được](/workspace/linux-files), [chủ file bị khóa](/workspace/linux-permissions) và [chương trình không chịu tắt](/workspace/linux-processes). Ở lab thứ ba, hãy tự khóa mình rồi tìm cách mở lại.

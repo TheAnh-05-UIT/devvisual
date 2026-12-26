@@ -13,7 +13,7 @@ export const tcpStory: Story<TcpState> = {
   hue: "mint",
   size: { wide: [1092, 332], tall: [390, 438] },
   Picture: TcpPicture,
-  cover: { scene: 1, frame: -1, crop: [576, 20, 504, 315] },
+  cover: { scene: 1, frame: -1, crop: [662, 30, 430, 269] },
   real: {
     "send 2": "nc 192.0.2.10 80 < anh.jpg",
     "send 3": "nc 192.0.2.10 80 < anh.jpg",

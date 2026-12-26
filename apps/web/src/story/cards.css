@@ -1,0 +1,94 @@
+/* A picture and a question. The whole card opens the link inside it. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 28px 24px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards > li {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.cards .pic-cover {
+  border-radius: 14px;
+}
+
+.pic-cover[data-empty] {
+  background: var(--slab);
+}
+
+.cards a {
+  display: block;
+  padding-top: 12px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.cards a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  content: "";
+}
+
+.cards small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.cards > li:hover a {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+html[data-input="keyboard"] .cards a:focus-visible {
+  outline: none;
+}
+
+html[data-input="keyboard"] .cards a:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.cards p {
+  margin-top: 4px;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+/* On a phone the picture sits beside the question, so more of them fit. */
+@media (max-width: 560px) {
+  .cards {
+    gap: 16px;
+  }
+
+  .cards > li {
+    display: grid;
+    grid-template-columns: 8.25rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+  }
+
+  .cards .pic-cover {
+    grid-row: 1 / span 2;
+  }
+
+  .cards a {
+    padding-top: 0;
+    font-size: 1.0625rem;
+  }
+}
