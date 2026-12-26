@@ -60,7 +60,7 @@ html[data-input="keyboard"] :focus-visible {
   min-height: 100vh;
   background: var(--ground);
   color: var(--ink);
-  font-size: var(--text-md);
+  font-size: 1.0625rem;
   line-height: 1.6;
 }
 
@@ -172,7 +172,7 @@ html[data-input="keyboard"] :focus-visible {
   text-underline-offset: 4px;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .site-name span {
     display: none;
   }

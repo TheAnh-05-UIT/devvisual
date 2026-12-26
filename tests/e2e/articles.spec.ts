@@ -89,6 +89,6 @@ test("offers the list when an article does not exist", async ({ page }) => {
 
 test("links a lab back to its story", async ({ page }) => {
   await page.goto("/workspace/tcp-retransmission");
-  await page.locator(".lab-article a").click();
+  await page.locator(".story-article a").click();
   await expect(page).toHaveURL("/articles/tcp");
 });

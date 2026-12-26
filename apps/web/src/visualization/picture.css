@@ -1,0 +1,210 @@
+/*
+ * The picture language. Yellow is data. Red is broken. The ground of a stage
+ * tells the family of topics. A dead machine loses its light.
+ */
+.learning-app {
+  --box: #ffffff;
+  --off: #bcc6d3;
+  --good: #157a43;
+  --lamp: #23a55a;
+  --slip: #ffca3a;
+  --slip-ink: #15171c;
+  --slip-line: #8a6200;
+  --crate: #7cc4e8;
+  --crate-line: #1d5f86;
+  --crate-2: #b9a2f2;
+  --crate-3: #8fd3a8;
+}
+
+.learning-app[data-theme="dark"] {
+  --box: #222731;
+  --off: #4a5464;
+  --good: #7fdca4;
+  --lamp: #4fd68a;
+  --crate: #2f7ea6;
+  --crate-line: #a5dcf5;
+  --crate-2: #6f57b5;
+  --crate-3: #2f7d50;
+}
+
+[data-hue="sky"] {
+  --stage: #cfe5ff;
+  --pipe: #5486bf;
+}
+[data-hue="mint"] {
+  --stage: #c4efdb;
+  --pipe: #3f9474;
+}
+[data-hue="aqua"] {
+  --stage: #bdebf3;
+  --pipe: #37899a;
+}
+[data-hue="lilac"] {
+  --stage: #e2d9ff;
+  --pipe: #7f6bc2;
+}
+[data-hue="lime"] {
+  --stage: #dcefb0;
+  --pipe: #6f8f2b;
+}
+[data-hue="peach"] {
+  --stage: #ffdfc8;
+  --pipe: #b9774a;
+}
+
+.learning-app[data-theme="dark"] {
+  & [data-hue="sky"] {
+    --stage: #17304f;
+    --pipe: #6d9bd3;
+  }
+  & [data-hue="mint"] {
+    --stage: #123d30;
+    --pipe: #5fb796;
+  }
+  & [data-hue="aqua"] {
+    --stage: #113b45;
+    --pipe: #5cb3c4;
+  }
+  & [data-hue="lilac"] {
+    --stage: #2f2753;
+    --pipe: #a08fe0;
+  }
+  & [data-hue="lime"] {
+    --stage: #2c3a14;
+    --pipe: #9bbb55;
+  }
+  & [data-hue="peach"] {
+    --stage: #4a2d1b;
+    --pipe: #d99a6c;
+  }
+}
+
+.pic-stage {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  background: var(--stage);
+}
+
+.pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+  font-family: var(--sans);
+}
+
+.pic text {
+  fill: var(--ink);
+}
+.pic text[data-tone="soft"] {
+  fill: var(--ink-soft);
+}
+.pic text[data-tone="bad"] {
+  fill: var(--error);
+}
+.pic text[data-tone="good"] {
+  fill: var(--good);
+}
+.pic text[data-tone="paper"] {
+  fill: var(--ground);
+}
+.pic text[data-tone="slip"] {
+  fill: var(--slip-ink);
+}
+.pic text.pic-mono {
+  font-family: var(--mono);
+}
+
+.pic-machine > rect,
+.pic-machine > circle,
+.pic-mover {
+  transition:
+    fill 0.45s,
+    opacity 0.45s;
+}
+
+.pic-machine[data-dead] text:not([data-tone="bad"]) {
+  fill: var(--ink-soft);
+}
+
+.pic-shade {
+  fill: #000;
+  opacity: 0.13;
+}
+
+.pic-pipe {
+  fill: none;
+  stroke: var(--pipe);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pic-pipe[data-state="slow"] {
+  stroke: var(--error);
+  stroke-width: 6;
+  stroke-dasharray: 14 13;
+}
+.pic-pipe[data-state="cut"] {
+  stroke: var(--ink-soft);
+  stroke-width: 5;
+  stroke-dasharray: 2 13;
+  opacity: 0.6;
+}
+.pic-pipe[data-state="idle"] {
+  stroke-width: 5;
+  opacity: 0.55;
+}
+
+.pic-slot {
+  fill: none;
+  stroke: var(--off);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.pic-slot[data-missing] {
+  stroke: var(--error);
+  stroke-width: 4;
+}
+
+.pic-spot {
+  cursor: pointer;
+}
+.pic-spot:hover {
+  filter: brightness(0.97);
+}
+.pic-spot[aria-pressed="true"] {
+  filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 0 5px var(--ink));
+}
+html[data-input="keyboard"] .pic-spot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.pic-cover {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  background: var(--stage);
+}
+
+/* In the practice mode the picture takes the room the frame gives it. */
+.scene-frame > .pic-stage {
+  height: 100%;
+  min-height: 0;
+}
+
+.scene-frame > .pic-stage > .pic {
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-width: 899px) {
+  .lab .scene-frame:has(> .pic-stage) {
+    height: auto;
+    max-height: 72svh;
+    aspect-ratio: 390 / 440;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}

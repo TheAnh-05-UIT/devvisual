@@ -88,6 +88,8 @@ export function LabSession({
     >
       <SceneStage
         scene={scene}
+        story={lab.story}
+        moment={frame}
         stepKey={`${resetCount}-${frame.id}`}
         caption={frame.caption}
         detail={frame.detail}

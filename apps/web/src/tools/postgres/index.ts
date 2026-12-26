@@ -16,6 +16,7 @@ import {
   TTL,
   type PostgresState,
 } from "./postgres-state";
+import { postgresStory } from "./postgres-story";
 
 const LABELS: Readonly<Record<string, string>> = {
   "postgres.order.written": "Ghi vào primary",
@@ -266,6 +267,7 @@ export default defineTool({
       summarize: (state) =>
         `Primary ${primaryOf(state)?.name ?? "không có"}, mất ${state.lost.length} đơn`,
       scene: postgresScene,
+      story: postgresStory,
       StateView: ({ state }) =>
         createElement(StateTable, {
           caption: `Sao chép ${state.synchronous ? "đồng bộ" : "bất đồng bộ"}`,

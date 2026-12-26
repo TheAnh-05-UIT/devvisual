@@ -74,7 +74,7 @@ test("adds results at the end and follows them unless the learner reads back", a
 }) => {
   await page.setViewportSize({ width: 1250, height: 590 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/workspace/terraform-plan");
+  await page.goto("/workspace/terraform-plan?mode=practice");
   const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
   const transcript = page.getByRole("list", { name: "Kết quả lệnh" });
   const items = transcript.getByRole("listitem");

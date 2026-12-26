@@ -10,6 +10,7 @@ import {
   runKubernetes,
   type KubernetesState,
 } from "./kubernetes-state";
+import { kubernetesStory } from "./kubernetes-story";
 
 const LABELS: Readonly<Record<string, string>> = {
   "k8s.deployment.applied": "Khai báo Deployment",
@@ -72,6 +73,7 @@ export default defineTool({
       summarize: (state) =>
         `${readyPods(state).length} trên ${state.applied ? state.replicas : 0} Pod sẵn sàng`,
       scene: kubernetesScene,
+      story: kubernetesStory,
       StateView: ({ state }) =>
         createElement(StateTable, {
           caption: `Pod trong cụm (${state.pods.length})`,

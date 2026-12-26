@@ -210,7 +210,7 @@ for (const [id, count, output] of [
   test(`${id} plays its story through the example buttons`, async ({
     page,
   }) => {
-    await page.goto(`/workspace/${id}`);
+    await page.goto(`/workspace/${id}?mode=practice`);
     const examples = page.locator(".lab-examples button");
     await expect(examples).toHaveCount(count);
     const results = page
@@ -229,7 +229,7 @@ for (const [id, count, output] of [
 for (const [id, scenarios] of Object.entries(LABS))
   for (const [name, commands, card, output] of scenarios)
     test(`${id} ${name}`, async ({ page }) => {
-      await page.goto(`/workspace/${id}`);
+      await page.goto(`/workspace/${id}?mode=practice`);
       const input = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
       const results = page.getByRole("list", { name: "Kết quả lệnh" });
       for (const [index, line] of commands.entries()) {
