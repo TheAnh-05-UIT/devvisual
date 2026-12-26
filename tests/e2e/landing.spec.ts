@@ -21,39 +21,50 @@ test("opens the catalog while preserving the standalone Docker lab", async ({
   await expect(docker.getByText("Có lộ trình đầy đủ")).toBeVisible();
   const future = page.getByRole("region", { name: "Dự kiến" });
   await expect(future.getByRole("link")).toHaveCount(0);
-  await expect(future.getByText("Kubernetes")).toBeVisible();
+  await expect(future.getByText("Cloud Computing")).toBeVisible();
+  await expect(future.getByText("Kubernetes")).toHaveCount(0);
+  await expect(
+    page.getByRole("article", { name: "Kubernetes" }).getByRole("link"),
+  ).toHaveCount(2);
 
   await docker.getByRole("link", { name: "Thực hành Docker" }).click();
   await expect(page).toHaveURL(/\/workspace\/docker-lifecycle$/u);
   await expect(
     page.getByRole("link", { name: "DevVisual, trang chủ" }),
   ).toHaveCSS("gap", "10px");
-  await page.getByRole("link", { name: "Về lộ trình" }).click();
-  await expect(page).toHaveURL(/\/#lo-trinh$/u);
+  await page.getByRole("link", { name: "Các bài" }).click();
+  await expect(page).toHaveURL(/\/workspace$/u);
   await expect(
-    page.getByRole("heading", { name: "Chọn điều bạn muốn hiểu" }),
+    page.getByRole("heading", { name: "Phòng thực hành" }),
   ).toBeVisible();
   expect(externalRequests).toEqual([]);
 });
 
-test("shows the featured path on mobile with keyboard access", async ({
+test("runs the Compose demo and shows what breaks without db", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const topic = page.getByRole("heading", {
-    name: "Docker & Container",
-    level: 2,
-  });
-  const action = page.getByRole("link", { name: "Xem chủ đề Docker" });
-  for (const element of [topic, action]) {
+  const demo = page.getByRole("region", { name: "Sơ đồ Compose chạy thử" });
+  const node = (name: RegExp) => demo.getByRole("button", { name });
+  await expect(node(/^web, Đang chạy/)).toBeVisible();
+  const stop = demo.getByRole("button", { name: "Tắt db" });
+  await stop.click();
+  await expect(node(/^db, Đã dừng/)).toBeVisible();
+  await expect(node(/^api, Thiếu db/)).toBeVisible();
+  const story = demo.locator(".demo-story");
+  await expect(story).toContainText("db đã dừng");
+  const start = demo.getByRole("button", { name: "Bật lại db" });
+  for (const element of [node(/^web, /), start, story]) {
     await expect(element).toBeVisible();
     const box = await element.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(844);
   }
+  await page.reload();
+  await expect(stop).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Chuyển đến nội dung chính" }),
@@ -63,9 +74,12 @@ test("shows the featured path on mobile with keyboard access", async ({
   await expect(
     page.getByRole("link", { name: "Khám phá khóa học" }),
   ).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(action).toBeFocused();
+  await stop.focus();
   await page.keyboard.press("Enter");
+  await expect(node(/^db, Đã dừng/)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(node(/^db, Chạy, khỏe mạnh/)).toBeVisible();
+  await page.getByRole("link", { name: "Docker & Container" }).click();
   await expect(page).toHaveURL(/\/courses\/docker$/u);
   await expect(
     page.getByRole("heading", { name: "Docker & Container", level: 1 }),

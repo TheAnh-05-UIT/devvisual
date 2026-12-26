@@ -6,6 +6,7 @@ test("teaches virtual paths and file operations through the shared workspace", a
   await page.goto("/");
   await page.getByRole("link", { name: "Thực hành Linux" }).click();
   await expect(page).toHaveURL(/\/workspace\/linux-paths$/);
+  await page.getByRole("link", { name: "Các bài" }).click();
   await page.getByRole("link", { name: "Tệp và thư mục" }).click();
   await expect(page).toHaveURL(/\/workspace\/linux-files$/);
   const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });

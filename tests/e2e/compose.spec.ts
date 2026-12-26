@@ -124,13 +124,24 @@ test("explains a dead link and keeps working without the API", async ({
 
   await page.route("**/api/**", (route) => route.abort());
   await page.goto("/workspace/docker-compose");
-  await page.getByRole("button", { name: "Chia sẻ", exact: true }).click();
-  await page.getByRole("button", { name: "Gửi và tạo link" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Các phần khác của bài vẫn dùng bình thường",
-  );
+  await expect(page.getByText("không rời máy")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Chia sẻ", exact: true }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Chạy file này" }).click();
   await expect(
     diagram(page).getByRole("button", { name: /^web, Đang chạy/ }),
   ).toBeVisible({ timeout: 10_000 });
+});
+
+test("explains a failed upload when the API stops answering", async ({
+  page,
+}) => {
+  await page.goto("/workspace/docker-compose");
+  await page.getByRole("button", { name: "Chia sẻ", exact: true }).click();
+  await page.route("**/api/**", (route) => route.abort());
+  await page.getByRole("button", { name: "Gửi và tạo link" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Các phần khác của bài vẫn dùng bình thường",
+  );
 });

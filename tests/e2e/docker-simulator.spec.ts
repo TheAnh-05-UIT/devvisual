@@ -31,9 +31,9 @@ test("runs a virtual Docker container through its lifecycle and replays creation
   await run("docker stop demo");
   await expect(demo).toContainText("Đã dừng");
   await run("docker ps");
-  await expect(terminal).toHaveText("ID IMAGE NAME STATUS");
+  await expect(terminal).toHaveText("CONTAINER ID IMAGE STATUS PORTS NAMES");
   await run("docker ps -a");
-  await expect(terminal).toContainText("demo Exited");
+  await expect(terminal).toContainText(/Exited \(137\)\s+demo/u);
   await run("docker start demo");
   await expect(demo).toContainText("c01");
   await expect(demo).toContainText("Đang chạy");

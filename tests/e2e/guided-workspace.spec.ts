@@ -79,7 +79,7 @@ test("follows the Docker task, recovers, replays and resets within the desktop l
   await expect(
     terminal
       .getByRole("list", { name: "Kết quả lệnh" })
-      .getByText("busybox:1.37.0", { exact: true }),
+      .getByText("docker.io/library/busybox:1.37.0"),
   ).toHaveCSS("color", outputColor, { timeout: 2000 });
   await expect(task.getByText("Bước 2/2")).toBeVisible();
   await timeline.getByRole("button", { name: "Về đầu" }).focus();

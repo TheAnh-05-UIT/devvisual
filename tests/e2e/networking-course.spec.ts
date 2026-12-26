@@ -34,7 +34,10 @@ test("follows networking theory into a successful DNS to HTTP trace", async ({
     await expect(links.nth(index)).toHaveAttribute("href", lesson(slug));
   }
   await expect(
-    page.getByRole("region", { name: "Mô phỏng độc lập" }).getByRole("link"),
+    page
+      .getByRole("region", { name: "Mô phỏng độc lập" })
+      .getByRole("link")
+      .first(),
   ).toHaveAttribute("href", "/workspace/network-request");
   await page.getByRole("link", { name: "Đọc bài đầu tiên" }).click();
   await expect(page).toHaveURL(lesson(slugs[0]));
