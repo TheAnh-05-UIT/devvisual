@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // One healthy run and one common failure for every lab. Each row gives the
-// commands (newest output first), the card to look at afterwards and a line of the command output.
+// commands (newest output last), the card to look at afterwards and a line of the command output.
 type Scenario = readonly [
   name: string,
   commands: readonly string[],
@@ -203,6 +203,29 @@ const LABS: Readonly<Record<string, readonly [Scenario, Scenario]>> = {
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1250, height: 590 } });
 
+for (const [id, count, output] of [
+  ["postgres-failover", 13, "(3 rows)"],
+  ["git-branches", 15, "c04 Gộp topic"],
+] as const)
+  test(`${id} plays its story through the example buttons`, async ({
+    page,
+  }) => {
+    await page.goto(`/workspace/${id}`);
+    const examples = page.locator(".lab-examples button");
+    await expect(examples).toHaveCount(count);
+    const results = page
+      .getByRole("list", { name: "Kết quả lệnh" })
+      .getByRole("listitem");
+    for (let index = 0; index < count; index += 1) {
+      // The row moves along, so the next command never hides.
+      await expect(examples.nth(index)).toBeInViewport({ ratio: 0.5 });
+      await examples.nth(index).click();
+      await page.keyboard.press("Enter");
+      await expect(results).toHaveCount(index + 1);
+    }
+    await expect(results.last()).toContainText(output);
+  });
+
 for (const [id, scenarios] of Object.entries(LABS))
   for (const [name, commands, card, output] of scenarios)
     test(`${id} ${name}`, async ({ page }) => {
@@ -214,7 +237,7 @@ for (const [id, scenarios] of Object.entries(LABS))
         await input.press("Enter");
         await expect(results.getByRole("listitem")).toHaveCount(index + 1);
       }
-      await expect(results.getByRole("listitem").first()).toContainText(output);
+      await expect(results.getByRole("listitem").last()).toContainText(output);
       await expect(
         page
           .getByRole("region", { name: "Sơ đồ hệ thống" })

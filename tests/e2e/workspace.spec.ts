@@ -62,10 +62,57 @@ test("lets keyboard users focus and scroll the command transcript", async ({
   await expect(transcript).toHaveAttribute("tabindex", "0");
   await page.keyboard.press("Shift+Tab");
   await expect(transcript).toBeFocused();
+  const top = () => transcript.evaluate((list) => list.scrollTop);
+  await page.keyboard.press("Home");
+  await expect.poll(top).toBe(0);
   await page.keyboard.press("End");
+  await expect.poll(top).toBeGreaterThan(0);
+});
+
+test("adds results at the end and follows them unless the learner reads back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1250, height: 590 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/workspace/terraform-plan");
+  const command = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
+  const transcript = page.getByRole("list", { name: "Kết quả lệnh" });
+  const items = transcript.getByRole("listitem");
+  const run = async (line: string) => {
+    const count = await items.count();
+    await command.fill(line);
+    await command.press("Enter");
+    await expect(items).toHaveCount(count + 1);
+  };
+  const top = () => transcript.evaluate((list) => list.scrollTop);
+
+  await run("terraform state list");
+  await run("terraform plan");
+  await expect(items.first()).toContainText("terraform state list");
+  // A result longer than the window starts with its command.
+  await expect(items.last().locator("code")).toBeInViewport();
+  await run("terraform apply -auto-approve");
+  await expect(items.last().locator("code")).toBeInViewport();
+
+  await transcript.focus();
+  await page.keyboard.press("Home");
+  await expect.poll(top).toBe(0);
+  await run("terraform plan");
+  expect(await top()).toBe(0);
+  await expect(page.locator("#lab-command-status")).toContainText("No changes");
+
+  await transcript.focus();
+  await page.keyboard.press("End");
+  // The browser scrolls there in steps.
   await expect
-    .poll(() => transcript.evaluate((list) => list.scrollTop))
-    .toBeGreaterThan(0);
+    .poll(() =>
+      transcript.evaluate(
+        (list) => list.scrollHeight - list.clientHeight - list.scrollTop,
+      ),
+    )
+    .toBeLessThan(2);
+  await run("terraform state list");
+  await expect(items.last()).toBeInViewport({ ratio: 0.9 });
 });
 
 test("supports deep links, keyboard focus, and reduced motion at mobile widths", async ({
