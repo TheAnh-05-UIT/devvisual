@@ -138,18 +138,22 @@ export function PostgresPicture({
           />
         ) : null,
       )}
-      {state.lag && primary === "db1" && (
-        <Words
-          x={place.jam[0]}
-          y={place.jam[1]}
-          size={16}
-          weight={700}
-          anchor="middle"
-          tone="bad"
-        >
-          Mạng nghẽn
-        </Words>
-      )}
+      {state.lag &&
+        primary === "db1" &&
+        // On a phone the slips stand on both sides of these words.
+        (narrow ? ["Mạng", "nghẽn"] : ["Mạng nghẽn"]).map((text, index) => (
+          <Words
+            key={text}
+            x={place.jam[0]}
+            y={place.jam[1] + index * 19 - (narrow ? 10 : 0)}
+            size={16}
+            weight={700}
+            anchor="middle"
+            tone="bad"
+          >
+            {text}
+          </Words>
+        ))}
       <Spot id="app">
         <Phone
           x={px}
