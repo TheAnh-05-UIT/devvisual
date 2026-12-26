@@ -141,6 +141,102 @@ test.describe("at 1250 by 590", () => {
   });
 });
 
+test("keeps the Compose file, its button and its message apart", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1250, height: 590 });
+  await page.goto("/workspace/docker-compose");
+  const side = page.locator(".lab-side");
+  const file = page.getByRole("textbox", { name: /docker-compose/ });
+  const button = page.getByRole("button", { name: "Chạy file này" });
+  const message = page.locator("#compose-summary");
+  const original = await file.inputValue();
+  for (const [source, text] of [
+    [original, "Đọc được 3 service."],
+    [`${original}\n# note`, "Chạy lại để cập nhật sơ đồ."],
+    [`${original}\n  bad`, "1 lỗi cần sửa"],
+  ] as const) {
+    await file.fill(source);
+    await expect(message).toContainText(text);
+    await side.evaluate((panel) => panel.scrollTo(0, 0));
+    const [panel, code, run, note] = await Promise.all(
+      [side, file, button, message].map(async (part) => {
+        const box = (await part.boundingBox())!;
+        return { top: box.y, bottom: box.y + box.height };
+      }),
+    );
+    expect(code!.bottom - code!.top).toBeGreaterThan(140);
+    expect(code!.bottom).toBeLessThanOrEqual(run!.top);
+    expect(code!.bottom).toBeLessThanOrEqual(note!.top);
+    expect(run!.bottom).toBeLessThanOrEqual(panel!.bottom);
+    expect(note!.bottom).toBeLessThanOrEqual(panel!.bottom);
+  }
+});
+
+test.describe("at 390 by 844", () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  test("breaks a long commit message into lines", async ({ page }) => {
+    const long = "Sửa trên topic với một lời nhắn khá dài để thử xuống dòng";
+    await page.goto("/workspace/git-branches");
+    for (const line of [
+      'edit README.md "Bản mới"',
+      "git add README.md",
+      `git commit -m "${long}"`,
+    ]) {
+      await command(page).fill(line);
+      await command(page).press("Enter");
+    }
+    const card = diagram(page).getByRole("button", { name: /^c02, / });
+    const status = card.locator(".scene-node-status > span");
+    await expect(status).toHaveText(long);
+    const [cardBox, textBox] = [
+      (await card.boundingBox())!,
+      (await status.boundingBox())!,
+    ];
+    expect(textBox.height).toBeGreaterThan(30);
+    expect(textBox.y + textBox.height).toBeLessThanOrEqual(
+      cardBox.y + cardBox.height,
+    );
+    expect(
+      await status.evaluate((text) => text.scrollWidth - text.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+
+  test("shows the whole diagram on request and returns to readable text", async ({
+    page,
+  }) => {
+    await page.goto("/workspace/kubernetes-self-healing");
+    await command(page).fill("kubectl apply -f web.yaml");
+    await command(page).press("Enter");
+    const viewport = diagram(page).locator(".scene-viewport");
+    const canvas = diagram(page).locator(".scene-canvas");
+    const hidden = () =>
+      viewport.evaluate(
+        (map) =>
+          map.scrollHeight -
+          map.clientHeight +
+          (map.scrollWidth - map.clientWidth),
+      );
+    const smallest = async () => Math.min(...(await textSizes(canvas)));
+    const fit = page.getByRole("button", { name: "Vừa khung" });
+    await expect(canvas.locator(".scene-node")).not.toHaveCount(0);
+    await expect(fit).toHaveAttribute("aria-pressed", "false");
+    expect(await hidden()).toBeGreaterThan(0);
+    expect(await smallest()).toBeGreaterThanOrEqual(11.99);
+
+    await fit.click();
+    await expect(fit).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(hidden).toBe(0);
+    for (const node of await canvas.locator(".scene-node").all())
+      await expect(node).toBeInViewport({ ratio: 0.99 });
+
+    await fit.click();
+    await expect(fit).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(smallest).toBeGreaterThanOrEqual(11.99);
+  });
+});
+
 test("lists the labs by tool and opens one from there", async ({ page }) => {
   await page.goto("/workspace");
   const list = page.getByRole("navigation", { name: "Danh sách bài học" });
