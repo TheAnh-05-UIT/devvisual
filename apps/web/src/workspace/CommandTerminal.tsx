@@ -1,5 +1,5 @@
-import { CornerDownLeft, Terminal } from "lucide-react";
 import type { CommandExecutionResult } from "@devvisual/simulation-core";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
 export type CommandRun<State = unknown> = Readonly<{
@@ -36,6 +36,7 @@ export function CommandTerminal({
   examples: readonly string[];
   execute: (command: string) => CommandRun["result"];
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState("");
   const [feedback, setFeedback] = useState("");
   const [failure, setFailure] = useState<"input" | "execution" | null>(null);
@@ -86,49 +87,72 @@ export function CommandTerminal({
   }
 
   return (
-    <section
-      className="lab-panel lab-terminal"
-      aria-labelledby="terminal-title"
-    >
-      <header className="lab-panel-header">
-        <h2 id="terminal-title">
-          <Terminal size={18} aria-hidden="true" /> Phiên lệnh
-        </h2>
-        <span className="lab-terminal-mode">
-          <i aria-hidden="true" /> Mô phỏng
-        </span>
-      </header>
-      {runs.length ? (
-        <ol
-          className="lab-transcript"
-          role="list"
-          aria-label="Kết quả lệnh"
-          tabIndex={0}
-          reversed
-        >
-          {[...runs].reverse().map(({ number, command, result }) => (
-            <li key={number} value={number}>
-              <p className="lab-command-line">
-                <span aria-hidden="true">›</span>{" "}
-                <code>{command || "(lệnh trống)"}</code>
-              </p>
-              {result.stdout && <p className="lab-output">{result.stdout}</p>}
-              {result.stderr && (
-                <p className="lab-output lab-error">{result.stderr}</p>
-              )}
-              {result.status === "failed" && (
-                <p className="lab-error">Lỗi · {errorMessage(result.error)}</p>
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="lab-terminal-empty">
-          Nhập một lệnh hoặc chọn lệnh mẫu bên dưới.
-        </p>
-      )}
-      <form className="lab-command-form" onSubmit={submit}>
-        <label htmlFor="lab-command">Lệnh mô phỏng</label>
+    <section className="lab-terminal console" aria-labelledby="terminal-title">
+      <h2 className="visually-hidden" id="terminal-title">
+        Phiên lệnh
+      </h2>
+      <div
+        className="lab-output-area console"
+        data-expanded={expanded || undefined}
+      >
+        {runs.length > 0 && (
+          <button
+            type="button"
+            className="lab-output-expand"
+            aria-label={expanded ? "Thu gọn kết quả" : "Mở rộng kết quả"}
+            title={expanded ? "Thu gọn kết quả" : "Mở rộng kết quả"}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? (
+              <Minimize2 size={16} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={16} aria-hidden="true" />
+            )}
+          </button>
+        )}
+        {runs.length ? (
+          <ol
+            className="lab-transcript"
+            role="list"
+            aria-label="Kết quả lệnh"
+            tabIndex={0}
+            reversed
+          >
+            {[...runs].reverse().map(({ number, command, result }) => (
+              <li key={number} value={number}>
+                <p className="lab-command-line">
+                  <span aria-hidden="true">›</span>{" "}
+                  <code>{command || "(lệnh trống)"}</code>
+                </p>
+                {result.stdout && <p className="lab-output">{result.stdout}</p>}
+                {result.stderr && (
+                  <p className="lab-output lab-error">{result.stderr}</p>
+                )}
+                {result.status === "succeeded" &&
+                  !result.stdout &&
+                  !result.stderr && (
+                    <p className="lab-silent">
+                      Không in gì, tức là đã chạy xong.
+                    </p>
+                  )}
+                {result.status === "failed" && (
+                  <p className="lab-error">Lỗi: {errorMessage(result.error)}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="lab-terminal-empty">
+            Nhập một lệnh mô phỏng, hoặc chọn lệnh mẫu bên dưới. Kết quả hiện ở
+            đây.
+          </p>
+        )}
+      </div>
+      <form className="lab-command-form console" onSubmit={submit}>
+        <label className="visually-hidden" htmlFor="lab-command">
+          Lệnh mô phỏng
+        </label>
         <div className="lab-command-field">
           <span aria-hidden="true">›</span>
           <input
@@ -143,25 +167,21 @@ export function CommandTerminal({
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? "lab-command-status" : undefined}
             maxLength={8192}
-            placeholder={`Ví dụ: ${examples[0]}…`}
+            placeholder={`${examples[0]}…`}
           />
-          <button type="submit" className="lab-run">
-            <CornerDownLeft size={16} aria-hidden="true" /> Chạy
+          <button type="submit" className="console-primary">
+            Chạy
           </button>
         </div>
-        <p
-          id="lab-command-status"
-          role="status"
-          className={failure ? "lab-error" : "lab-screen-reader"}
-        >
+        <p id="lab-command-status" role="status" className="visually-hidden">
           {feedback}
         </p>
       </form>
-      <div className="lab-examples">
+      <div className="lab-examples console">
         <span>Lệnh mẫu</span>
-        {examples.map((example) => (
+        {examples.map((example, index) => (
           <button
-            key={example}
+            key={index}
             type="button"
             onClick={() => {
               edit(example);

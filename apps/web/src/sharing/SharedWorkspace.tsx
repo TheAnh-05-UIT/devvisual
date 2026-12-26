@@ -105,17 +105,12 @@ export function SharedWorkspace() {
   const { lab, session, expiresAt } = view;
   return (
     <LearningShell page="workspace">
-      <header className="lab-intro">
-        <div>
-          <p className="lab-topic">
-            Kịch bản được chia sẻ · hết hạn {formatDate(expiresAt)}
-          </p>
-          <h1>{lab.title}</h1>
-          <p>
-            Bạn đang xem bản sao. Mọi thay đổi chỉ nằm trong trình duyệt của
-            bạn.
-          </p>
-        </div>
+      <header className="lab-title">
+        <h1>{lab.title}</h1>
+        <p>
+          Bản sao được chia sẻ, hết hạn {formatDate(expiresAt)}. Mọi thay đổi
+          chỉ nằm trong trình duyệt của bạn.
+        </p>
       </header>
       <LabSession
         lab={lab}

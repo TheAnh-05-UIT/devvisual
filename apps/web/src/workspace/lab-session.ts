@@ -22,6 +22,8 @@ export type Frame = Readonly<{
   state: LabState;
   before: LabState;
   event?: SimulationEvent;
+  /** The command this frame belongs to. The first frame has none. */
+  command?: string;
   run?: Readonly<{ command: string; result: RecordedRun["result"] }>;
 }>;
 
@@ -107,6 +109,7 @@ export function createFrames(
         id: String(number),
         state: result.nextState,
         before,
+        command: source,
         run,
         caption: result.status === "failed" ? "Lệnh thất bại" : "Lệnh hoàn tất",
         detail: `Lệnh ${number} · Không có sự kiện thay đổi`,
@@ -120,6 +123,7 @@ export function createFrames(
         state: projected.state,
         before: state,
         event,
+        command: source,
         caption: projected.caption,
         detail: `Lệnh ${number} · Sự kiện ${event.sequence}`,
       });

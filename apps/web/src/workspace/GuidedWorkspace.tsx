@@ -28,10 +28,7 @@ function ActiveTask({ step }: { step: GuideTask }) {
           <Copy aria-hidden="true" size={16} /> Chép lệnh
         </button>
       </div>
-      <p
-        className={copyFeedback ? undefined : "lab-screen-reader"}
-        role="status"
-      >
+      <p className={copyFeedback ? undefined : "visually-hidden"} role="status">
         {copyFeedback}
       </p>
       <details className="guided-hint">

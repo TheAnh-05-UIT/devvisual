@@ -15,7 +15,8 @@ export type ShareResult<T> =
   | Readonly<{ ok: true; value: T }>
   | Readonly<{ ok: false; failure: ShareFailure }>;
 
-const ENDPOINT = `${(import.meta.env.VITE_API_ORIGIN ?? "").replace(/\/$/, "")}/api/v1/shared-scenarios`;
+const API = `${(import.meta.env.VITE_API_ORIGIN ?? "").replace(/\/$/, "")}/api/v1`;
+const ENDPOINT = `${API}/shared-scenarios`;
 const TIMEOUT_MS = 10_000;
 
 async function call<T>(
@@ -46,6 +47,19 @@ async function call<T>(
     return value ? { ok: true, value } : { ok: false, failure: "unavailable" };
   } catch {
     return { ok: false, failure: "unavailable" };
+  }
+}
+
+/** Asks whether the API and its database answer. */
+export async function sharingAvailable(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API}/health/ready`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return response.ok && isRecord(await response.json());
+  } catch {
+    return false;
   }
 }
 

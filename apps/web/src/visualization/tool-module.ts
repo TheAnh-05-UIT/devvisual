@@ -86,6 +86,8 @@ export type RegisteredLab = Lab<LabState>;
 
 export type ToolModule = Readonly<{
   id: string;
+  /** Heading of the tool in the list of labs. */
+  title: string;
   /** Position of the tool in the lesson list. */
   order: number;
   labs: readonly RegisteredLab[];

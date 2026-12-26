@@ -1,5 +1,5 @@
-import { Activity, RotateCcw } from "lucide-react";
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { PanelRightClose, PanelRightOpen, RotateCcw } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { SceneStage } from "../visualization/SceneStage";
 import type { RegisteredLab } from "../visualization/tool-module";
 import { CommandTerminal } from "./CommandTerminal";
@@ -15,14 +15,6 @@ import {
 import { PlaybackTimeline } from "./PlaybackTimeline";
 import { usePlayback } from "./use-playback";
 import "./workspace.css";
-
-const WIDE = "(min-width: 900px)";
-const watchWide = (listener: () => void) => {
-  const media = window.matchMedia?.(WIDE);
-  media?.addEventListener("change", listener);
-  return () => media?.removeEventListener("change", listener);
-};
-const isWide = () => window.matchMedia?.(WIDE).matches ?? false;
 
 export function LabSession({
   lab,
@@ -41,8 +33,8 @@ export function LabSession({
   examples?: readonly string[];
 }) {
   const [resetCount, setResetCount] = useState(0);
-  // Beside a tall side column, the lesson fills the space under the diagram.
-  const wide = useSyncExternalStore(watchWide, isWide);
+  const [sideOpen, setSideOpen] = useState(true);
+  const frameRef = useRef<HTMLDivElement>(null);
   const { runs } = session;
   const frames = useMemo(() => createFrames(lab, session), [lab, session]);
   const playback = usePlayback(frames.length);
@@ -63,6 +55,9 @@ export function LabSession({
     onChange(next);
     setResetCount((count) => count + 1);
     playback.follow(next.runs.reduce((total, run) => total + framesOf(run), 0));
+    // On a phone the file sits below the diagram that is about to move.
+    const top = frameRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) frameRef.current?.scrollIntoView();
   }
 
   function reset() {
@@ -75,73 +70,89 @@ export function LabSession({
   }
 
   const { Setup, StateView } = lab;
+  const state = (
+    <section className="lab-state" aria-labelledby="state-title">
+      <header>
+        <h2 id="state-title">Trạng thái</h2>
+        {!latest && <span>Đang xem lại</span>}
+      </header>
+      <StateView state={frame.state} />
+    </section>
+  );
+  const hasSide = Boolean(aside ?? Setup);
   return (
     <div
-      className="lab-workspace-grid"
-      data-aside={aside ? "guide" : Setup ? "setup" : undefined}
+      className="lab"
+      ref={frameRef}
+      data-side={hasSide ? (sideOpen ? "open" : "closed") : undefined}
     >
-      {(aside || Setup) && (
-        <div className="lab-aside">
-          {aside}
-          {Setup && (
-            <Setup
-              labId={lab.id}
-              source={session.source}
-              commands={replayableCommands(session)}
-              load={load}
-            />
-          )}
-        </div>
-      )}
-      <div className="lab-center">
-        <SceneStage
-          scene={scene}
-          stepKey={`${resetCount}-${frame.id}`}
-          caption={frame.caption}
-          detail={frame.detail}
-          latest={latest}
-          duration={playback.duration}
-          onRun={execute}
-        />
-        <PlaybackTimeline
-          frames={frames}
-          playback={playback}
-          announcement={
-            playback.sought
-              ? `Bước ${playback.cursor}. ${lab.summarize(frame.state)}. ${frame.caption}.`
-              : ""
-          }
-        />
-        {wide && lesson}
-      </div>
-      <div className="lab-side">
-        <CommandTerminal
-          key={resetCount}
-          runs={runs}
-          examples={examples}
-          execute={execute}
-        />
-        <section className="lab-panel lab-state" aria-labelledby="state-title">
-          <header className="lab-panel-header">
-            <h2 id="state-title">
-              <Activity size={18} aria-hidden="true" /> Trạng thái
-            </h2>
-            <span className="lab-state-mode">
-              {latest ? "Mới nhất" : "Đang xem lại"}
-            </span>
-          </header>
-          <StateView state={frame.state} />
-        </section>
+      <SceneStage
+        scene={scene}
+        stepKey={`${resetCount}-${frame.id}`}
+        caption={frame.caption}
+        detail={frame.detail}
+        duration={playback.duration}
+        onRun={execute}
+      />
+      <PlaybackTimeline
+        frames={frames}
+        playback={playback}
+        announcement={
+          playback.sought
+            ? `Bước ${playback.cursor}. ${lab.summarize(frame.state)}. ${frame.caption}.`
+            : ""
+        }
+      >
         <button
           type="button"
-          className="lab-reset"
+          aria-label="Đặt lại phiên"
+          title="Đặt lại phiên"
           aria-disabled={!runs.length}
           onClick={reset}
         >
-          <RotateCcw size={16} aria-hidden="true" /> Đặt lại phiên
+          <RotateCcw size={18} aria-hidden="true" />
         </button>
-      </div>
-      {!wide && lesson}
+      </PlaybackTimeline>
+      <CommandTerminal
+        key={resetCount}
+        runs={runs}
+        examples={examples}
+        execute={execute}
+      />
+      {hasSide && (
+        <button
+          type="button"
+          className="lab-side-toggle"
+          aria-expanded={sideOpen}
+          onClick={() => setSideOpen(!sideOpen)}
+        >
+          {sideOpen ? (
+            <PanelRightClose size={16} aria-hidden="true" />
+          ) : (
+            <PanelRightOpen size={16} aria-hidden="true" />
+          )}
+          {sideOpen ? "Ẩn khung bên" : "Mở khung bên"}
+        </button>
+      )}
+      {hasSide && (
+        <div className="lab-side" hidden={!sideOpen}>
+          {aside ? (
+            <div className="lab-guide">{aside}</div>
+          ) : (
+            Setup && (
+              <Setup
+                labId={lab.id}
+                source={session.source}
+                commands={replayableCommands(session)}
+                load={load}
+              />
+            )
+          )}
+          {aside && state}
+        </div>
+      )}
+      {!aside && state}
+      {lesson && <div className="lab-below">{lesson}</div>}
     </div>
   );
 }

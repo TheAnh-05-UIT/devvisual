@@ -50,6 +50,7 @@ const DOCS = "https://docs.docker.com";
 
 export default defineTool({
   id: "compose",
+  title: "Docker Compose",
   order: 5,
   labs: [
     defineLab<ComposeState>({

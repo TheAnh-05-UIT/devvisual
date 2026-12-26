@@ -1,4 +1,3 @@
-import { Waypoints } from "lucide-react";
 import { useState } from "react";
 import type { Scene } from "./scene";
 import { SceneDiagram } from "./SceneDiagram";
@@ -10,7 +9,6 @@ export function SceneStage({
   stepKey,
   caption,
   detail,
-  latest,
   duration,
   onRun,
 }: {
@@ -18,7 +16,6 @@ export function SceneStage({
   stepKey: string;
   caption: string;
   detail: string;
-  latest: boolean;
   duration: number;
   onRun: (command: string) => void;
 }) {
@@ -26,15 +23,10 @@ export function SceneStage({
   const node = scene.nodes.find(({ id }) => id === selected);
 
   return (
-    <section className="lab-panel scene-stage" aria-labelledby="scene-title">
-      <header className="lab-panel-header">
-        <h2 id="scene-title">
-          <Waypoints size={18} aria-hidden="true" /> Sơ đồ hệ thống
-        </h2>
-        <span className="lab-state-mode">
-          {latest ? "Bước mới nhất" : "Bước đã qua"}
-        </span>
-      </header>
+    <section className="scene-stage" aria-labelledby="scene-title">
+      <h2 className="visually-hidden" id="scene-title">
+        Sơ đồ hệ thống
+      </h2>
       <SceneDiagram
         scene={scene}
         stepKey={stepKey}
@@ -42,23 +34,13 @@ export function SceneStage({
         selected={node ? selected : null}
         onSelect={setSelected}
       />
-      <div className="scene-notes">
+      <div className="scene-notes console">
         {node ? (
           <div className="scene-detail">
             <h3>
               {node.title} <span data-tone={node.tone}>{node.status}</span>
             </h3>
             <p>{node.explanation}</p>
-            {node.facts && node.facts.length > 0 && (
-              <dl>
-                {node.facts.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
             {node.actions && node.actions.length > 0 && (
               <div className="scene-actions">
                 {node.actions.map(({ label, command }) => (
@@ -72,6 +54,16 @@ export function SceneStage({
                   </button>
                 ))}
               </div>
+            )}
+            {node.facts && node.facts.length > 0 && (
+              <dl>
+                {node.facts.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </div>
         ) : (

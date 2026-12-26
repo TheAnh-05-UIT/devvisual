@@ -73,6 +73,7 @@ const limits = [
 
 export default defineTool({
   id: "git",
+  title: "Git",
   order: 2,
   labs: [
     defineLab<GitRepository>({

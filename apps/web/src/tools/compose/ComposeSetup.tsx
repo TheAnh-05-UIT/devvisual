@@ -1,12 +1,7 @@
-import {
-  CircleAlert,
-  FileCode2,
-  Info,
-  Play,
-  TriangleAlert,
-} from "lucide-react";
+import { CircleAlert, Info, Play, TriangleAlert } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { SharePanel } from "../../sharing/SharePanel";
+import { useSharingAvailable } from "../../sharing/use-sharing-available";
 import type { SetupProps } from "../../visualization/tool-module";
 import type { ComposeDiagnostic } from "./compose-model";
 import { COMPOSE_SAMPLES } from "./compose-samples";
@@ -26,6 +21,7 @@ export function ComposeSetup({
     () => parseCompose(source),
     [source],
   );
+  const sharing = useSharingAvailable();
   const editor = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLPreElement>(null);
   const lines = source.split("\n").length;
@@ -80,16 +76,11 @@ export function ComposeSetup({
   );
 
   return (
-    <section
-      className="lab-panel compose-setup"
-      aria-labelledby="compose-setup-title"
-    >
-      <header className="lab-panel-header">
-        <h2 id="compose-setup-title">
-          <FileCode2 size={18} aria-hidden="true" /> File Compose
-        </h2>
+    <section className="compose-setup" aria-labelledby="compose-setup-title">
+      <header>
+        <h2 id="compose-setup-title">File Compose</h2>
         <label className="compose-sample">
-          Mẫu
+          <span className="visually-hidden">Mẫu</span>
           <select
             value={
               COMPOSE_SAMPLES.find((sample) => sample.source === source)?.id ??
@@ -161,17 +152,22 @@ export function ComposeSetup({
         </details>
       )}
       <p className="compose-privacy">
-        File được đọc ngay trong trình duyệt. Nó chỉ rời máy khi bạn bấm gửi
-        trong phần Chia sẻ.
+        {sharing
+          ? "File chỉ rời máy khi bạn bấm gửi trong phần Chia sẻ."
+          : "File được đọc ngay trong trình duyệt và không rời máy."}
       </p>
-      <SharePanel
-        lab={labId}
-        source={source}
-        commands={source === running ? commands : []}
-        disabledReason={
-          project ? undefined : "Hãy sửa hết lỗi trong file trước khi chia sẻ."
-        }
-      />
+      {sharing && (
+        <SharePanel
+          lab={labId}
+          source={source}
+          commands={source === running ? commands : []}
+          disabledReason={
+            project
+              ? undefined
+              : "Hãy sửa hết lỗi trong file trước khi chia sẻ."
+          }
+        />
+      )}
     </section>
   );
 }

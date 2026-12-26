@@ -23,7 +23,7 @@ function FilesystemBranch({
         aria-current={active ? "location" : undefined}
       >
         <Icon size={15} aria-hidden="true" />
-        <span className="lab-screen-reader">
+        <span className="visually-hidden">
           {isDirectory ? "Thư mục: " : "Tệp: "}
         </span>
         <code translate="no">{baseName(path) || "/"}</code>

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import { ApplicationShell } from "./ui/ApplicationShell";
+import { LearningShell } from "./ui/LearningShell";
 
 const loadCoursePages = async () => ({
   Component: (await import("./learning/CoursePages")).CoursePages,
@@ -67,11 +68,21 @@ export const router = createBrowserRouter([
   {
     path: "*",
     element: (
-      <main className="not-found" id="main-content">
-        <p className="eyebrow">404 · Không tìm thấy trang</p>
-        <h1>Trang này chưa tồn tại.</h1>
-        <a href="/">Về trang chủ</a>
-      </main>
+      <LearningShell page="home">
+        <div className="not-found">
+          <h1>Không tìm thấy trang</h1>
+          <p>Địa chỉ này không trỏ tới trang nào. Hãy chọn lại từ đây.</p>
+          <a className="learning-link" href="/workspace">
+            Phòng thực hành
+          </a>
+          <a className="learning-link" href="/courses">
+            Khóa học
+          </a>
+          <a className="learning-link" href="/">
+            Về trang chủ
+          </a>
+        </div>
+      </LearningShell>
     ),
   },
 ]);

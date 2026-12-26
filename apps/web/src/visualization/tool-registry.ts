@@ -19,6 +19,17 @@ export function collectLabs(
   return labs;
 }
 
-export const registeredLabs = collectLabs(
-  Object.values(modules).map((module) => module.default),
-);
+const tools = Object.values(modules).map((module) => module.default);
+
+export const registeredLabs = collectLabs(tools);
+
+/** Labs under the heading of their tool. Tools with one title share it. */
+export const labGroups: ReadonlyMap<string, readonly RegisteredLab[]> = [
+  ...tools,
+]
+  .sort((a, b) => a.order - b.order)
+  .reduce(
+    (all, { title, labs }) =>
+      all.set(title, [...(all.get(title) ?? []), ...labs]),
+    new Map<string, readonly RegisteredLab[]>(),
+  );

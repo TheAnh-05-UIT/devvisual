@@ -1,12 +1,29 @@
 .compose-setup :is([data-severity="error"]) {
-  --mark: var(--tone-error);
+  --mark: var(--error);
 }
 .compose-setup :is([data-severity="warning"]) {
-  --mark: var(--tone-warn);
+  --mark: var(--ink);
 }
 
-.compose-setup .lab-panel-header h2 {
+.compose-setup {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.compose-setup > header {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.compose-setup h2 {
   flex: none;
+  margin: 0;
+  font-size: var(--text-md);
 }
 
 .compose-sample {
@@ -14,35 +31,34 @@
   min-width: 0;
   align-items: center;
   gap: 6px;
-  color: var(--muted-text);
-  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
 }
 
 .compose-sample select {
   min-width: 0;
-  max-width: 190px;
-  min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
+  min-height: 40px;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--slab-strong);
+  color: var(--ink);
   font: inherit;
 }
 
 .compose-editor {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  height: clamp(240px, 46vh, 480px);
-  background: var(--canvas);
-  font: 0.875rem/1.55 var(--mono);
+  min-height: 190px;
+  flex: 1 1 300px;
+  font: var(--text-sm) / 1.55 var(--mono);
 }
 
 .compose-editor pre {
   margin: 0;
   padding: 10px 0;
   overflow: hidden;
-  border-right: 1px solid var(--lab-line);
-  color: var(--muted-text);
+  color: var(--ink-soft);
   font: inherit;
   text-align: right;
   user-select: none;
@@ -56,26 +72,27 @@
 
 .compose-editor pre span[data-severity] {
   background: var(--mark);
-  color: var(--surface);
+  color: var(--ground);
   font-weight: 700;
 }
 
 .compose-editor textarea {
   width: 100%;
   height: 100%;
+  min-height: 190px;
   margin: 0;
   padding: 10px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--ink);
   font: inherit;
   resize: none;
   tab-size: 2;
   white-space: pre;
 }
 
-.lab-workspace-grid .compose-editor textarea:focus-visible {
+html[data-input="keyboard"] .compose-editor textarea:focus-visible {
   outline-offset: -3px;
 }
 
@@ -84,8 +101,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 12px 14px;
-  border-top: 1px solid var(--lab-line);
+  padding: 10px 12px;
 }
 
 .compose-actions button {
@@ -94,39 +110,47 @@
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  font-weight: 650;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--slab-strong);
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .compose-actions button:not([aria-disabled="true"]) {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.compose-actions button:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--ink), var(--ground) 22%);
 }
 
 .compose-actions p {
   flex: 1 1 9rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
 .compose-problems {
-  padding: 0 14px 12px;
-  font-size: 0.875rem;
+  padding: 0 12px 12px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .compose-problems h3 {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .compose-problems summary {
   min-height: 44px;
   padding-block: 11px;
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
   cursor: pointer;
 }
@@ -147,7 +171,7 @@
 
 .compose-problems li > svg {
   margin-top: 3px;
-  color: var(--mark, var(--muted-text));
+  color: var(--mark, var(--ink-soft));
 }
 
 .compose-problems li button {
@@ -155,8 +179,10 @@
   margin: -2px -4px;
   border: 0;
   background: none;
-  color: var(--mark, var(--accent));
-  font-weight: 700;
+  color: var(--mark, var(--ink));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -167,6 +193,6 @@
 }
 
 .compose-privacy {
-  padding: 0 14px 14px;
-  font-size: 0.8125rem;
+  padding: 0 12px 14px;
+  font-size: var(--text-sm);
 }
