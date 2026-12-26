@@ -30,6 +30,9 @@ export type DnsState = Readonly<{
   authorityUp: boolean;
   /** Address the learner's computer received last. */
   answer: string | null;
+  /** What a customer heard from the resolver, and what the owner of the
+   * domain heard from ns1. They can differ. */
+  heard: Readonly<{ customer: string | null; owner: string | null }>;
 }>;
 
 export const initialDns: DnsState = Object.freeze({
@@ -38,6 +41,7 @@ export const initialDns: DnsState = Object.freeze({
   cache: [],
   authorityUp: true,
   answer: null,
+  heard: { customer: null, owner: null },
 });
 
 export const cached = (state: DnsState, name: string, type?: string) =>
@@ -54,7 +58,13 @@ export function applyDnsEvent(
 ): DnsState {
   switch (type) {
     case "dns.query.sent":
-      return { ...state, answer: null };
+      return {
+        ...state,
+        answer: null,
+        heard: { ...state.heard, customer: null },
+      };
+    case "dns.authority.queried":
+      return { ...state, heard: { ...state.heard, owner: null } };
     case "dns.cache.stored": {
       const entry: CacheEntry = {
         name: String(payload.name),
@@ -75,7 +85,14 @@ export function applyDnsEvent(
       };
     }
     case "dns.answer.received":
-      return { ...state, answer: String(payload.text) };
+      return {
+        ...state,
+        answer: String(payload.text),
+        heard: {
+          ...state.heard,
+          [payload.direct ? "owner" : "customer"]: String(payload.text),
+        },
+      };
     case "dns.cache.flushed":
       return { ...state, cache: [] };
     case "dns.record.changed":
@@ -178,7 +195,10 @@ export const runDns = createRunner<DnsState>("dns", {
           `;; communications error to ${SERVERS.authority.name}#53: timed out`,
         );
       const record = state.records[host];
-      log.emit("dns.answer.received", { text: record?.ip ?? "NXDOMAIN" });
+      log.emit("dns.answer.received", {
+        text: record?.ip ?? "NXDOMAIN",
+        direct: true,
+      });
       return log.done(
         digReport({
           name: fqdn,

@@ -370,3 +370,6 @@ export const runSubnet = createRunner<SubnetState>("subnet", {
     );
   },
 });
+
+/** First address of the range that the company owns. */
+export const BASE = parseIp("10.0.0.0")!;

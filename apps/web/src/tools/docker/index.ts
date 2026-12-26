@@ -14,6 +14,7 @@ import {
 } from "./docker-lifecycle";
 import { advanceDockerGuide } from "./docker-guide-progress";
 import { dockerLifecycleScene, dockerResourcesScene } from "./docker-scenes";
+import { dockerLifecycleStory, dockerResourcesStory } from "./docker-stories";
 import { DockerLifecycleStateView } from "./DockerLifecycleStateView";
 import { DockerResourcesStateView } from "./DockerResourcesStateView";
 
@@ -28,6 +29,7 @@ const EVENT_LABELS: Readonly<Partial<Record<string, string>>> = {
   "docker.network.connected": "Nối vào mạng lab",
   "docker.volume.created": "Tạo volume",
   "docker.volume.removed": "Xóa volume",
+  "docker.container.written": "Ghi vào container",
   "docker.volume.written": "Ghi dữ liệu volume",
 };
 
@@ -69,6 +71,7 @@ export default defineTool({
       title: "Từ image đến container",
       description:
         "Quan sát image cục bộ và các trạng thái của container trong phiên mô phỏng.",
+      story: dockerLifecycleStory,
       examples: [
         `docker pull ${DOCKER_LESSON_IMAGE}`,
         `docker run -d --name demo ${DOCKER_LESSON_IMAGE} sleep 600`,
@@ -133,6 +136,7 @@ export default defineTool({
       title: "Mạng, cổng và volume",
       description:
         "Thử kết nối hai container, quan sát ánh xạ cổng và đọc dữ liệu sau khi thay container.",
+      story: dockerResourcesStory,
       examples: [
         "docker network create lab",
         `docker run -d --name web --network lab -p 127.0.0.1:8080:80 ${DOCKER_LESSON_IMAGE} httpd -f -p 80`,
@@ -176,6 +180,7 @@ export default defineTool({
         limits: [
           "probe và note là thao tác của bài học, thay cho curl và việc ghi tệp.",
           "Khi cổng đã bị chiếm, Docker thật để lại một container ở trạng thái Created. Bài không tạo container đó.",
+          "note ghi vào volume nếu container có gắn, nếu không thì ghi vào lớp ghi của chính container.",
           "Có một mạng tự tạo tên lab và một volume tên notes.",
         ],
         sources: [

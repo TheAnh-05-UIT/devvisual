@@ -8,6 +8,7 @@ test("runs a virtual Docker container through its lifecycle and replays creation
   await page.goto("/#lo-trinh", { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: "Thực hành Docker" }).click();
   await expect(page).toHaveURL(/\/workspace\/docker-lifecycle$/u);
+  await page.getByRole("button", { name: "Tự thực hành" }).click();
   const entry = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
   const images = page.getByRole("table", { name: "Image cục bộ" });
   const containers = page.getByRole("table", { name: "Container mô phỏng" });

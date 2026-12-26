@@ -20,3 +20,15 @@ export const pillWidth = (text: string, size = 15) =>
 
 export const line = (points: readonly Point[]) =>
   points.map(([x, y], index) => `${index ? "L" : "M"}${x} ${y}`).join("");
+
+/** Cuts a line that does not fit. The panels of the lab show all of it. */
+export function fitText(text: string, size: number, width: number) {
+  if (textWidth(text, size) * 1.08 <= width) return text;
+  const letters = [...text];
+  while (
+    letters.length &&
+    textWidth(`${letters.join("")}…`, size) * 1.08 > width
+  )
+    letters.pop();
+  return `${letters.join("").trimEnd()}…`;
+}

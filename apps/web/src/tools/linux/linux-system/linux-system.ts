@@ -302,12 +302,15 @@ const kill: CommandHandler<LinuxSystem> = ({ args, state }) => {
     args.length > 2 ||
     !operand ||
     !/^[1-9]\d{0,8}$/u.test(operand) ||
-    (signal !== "-TERM" && signal !== "-STOP" && signal !== "-CONT")
+    (signal !== "-TERM" &&
+      signal !== "-KILL" &&
+      signal !== "-STOP" &&
+      signal !== "-CONT")
   ) {
     return failed(
       state,
       "invalid_arguments",
-      "Dùng kill [-TERM|-STOP|-CONT] với một PID dương trong bài học.",
+      "Dùng kill [-TERM|-KILL|-STOP|-CONT] với một PID dương trong bài học.",
     );
   }
   const pid = Number(operand);
@@ -330,6 +333,11 @@ const kill: CommandHandler<LinuxSystem> = ({ args, state }) => {
   });
   if (signal === "-STOP")
     return succeeded(state, "", target.stopped ? [] : [event("stopped")]);
+  // The kernel ends the process itself, so KILL never waits in the queue.
+  if (signal === "-KILL")
+    return succeeded(state, "", [
+      { type: "linux.process.exited", payload: { pid, signal: "KILL" } },
+    ]);
   if (signal === "-TERM") {
     return succeeded(
       state,

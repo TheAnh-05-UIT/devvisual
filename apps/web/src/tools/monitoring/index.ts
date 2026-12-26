@@ -20,6 +20,7 @@ import {
   THRESHOLD,
   type MonitoringState,
 } from "./monitoring-state";
+import { monitoringStory } from "./monitoring-story";
 
 const LABELS: Readonly<Record<string, string>> = {
   "monitoring.load.changed": "Tải máy chủ đổi",
@@ -282,6 +283,7 @@ export default defineTool({
   labs: [
     defineLab<MonitoringState>({
       id: "prometheus-alerts",
+      story: monitoringStory,
       title: "Từ quá tải đến tin nhắn",
       topic: "Giám sát · Prometheus, quy tắc cảnh báo và Alertmanager",
       description:

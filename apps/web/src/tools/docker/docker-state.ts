@@ -15,6 +15,8 @@ type LessonContainer = Readonly<{
   name: string;
   image: typeof DOCKER_LESSON_IMAGE;
   status: ContainerStatus;
+  /** Note kept in the writable layer of the container itself. */
+  ownNote?: string;
   resources?: Readonly<{
     networks: readonly DockerNetwork[];
     hostPort: HostPort | null;
@@ -58,6 +60,15 @@ export function applyDockerEvent(
   if (type === "docker.volume.written" && typeof text === "string")
     return Object.freeze({ ...state, notesVolume: Object.freeze({ text }) });
   if (typeof id !== "string") return state;
+  if (type === "docker.container.written" && typeof text === "string")
+    return Object.freeze({
+      ...state,
+      containers: Object.freeze(
+        state.containers.map((entry) =>
+          entry.id === id ? Object.freeze({ ...entry, ownNote: text }) : entry,
+        ),
+      ),
+    });
   if (
     type === "docker.container.created" &&
     typeof name === "string" &&

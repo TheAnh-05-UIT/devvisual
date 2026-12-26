@@ -10,7 +10,13 @@ const DOCUMENTATION_ADDRESS = "192.0.2.10";
 const HTTP_PORT = 80;
 const DESTINATIONS = new Map<
   string,
-  Readonly<{ hostname: string; path: string; status: 200 | 404 | null }>
+  Readonly<{
+    hostname: string;
+    path: string;
+    status: 200 | 404 | null;
+    /** Nothing listens here, so the machine refuses the connection. */
+    closedPort?: number;
+  }>
 >([
   ["http://learn.test/", { hostname: "learn.test", path: "/", status: 200 }],
   [
@@ -21,13 +27,17 @@ const DESTINATIONS = new Map<
     "http://missing.test/",
     { hostname: "missing.test", path: "/", status: null },
   ],
+  [
+    "http://learn.test:8080/",
+    { hostname: "learn.test", path: "/", status: 200, closedPort: 8080 },
+  ],
 ]);
 
 export type NetworkState = Readonly<{
   hostname: string | null;
   dns: "idle" | "queried" | "resolved" | "nxdomain";
   address: string | null;
-  tcp: "idle" | "syn" | "syn-ack" | "established";
+  tcp: "idle" | "syn" | "syn-ack" | "established" | "refused";
   port: number | null;
   http: "idle" | "requested" | 200 | 404;
   path: string | null;
@@ -43,10 +53,11 @@ export const initialNetworkState: NetworkState = Object.freeze({
   path: null,
 });
 
-/** A good request, a wrong name, a wrong path, and the good one again. */
+/** A good request, a wrong name, a closed port, a wrong path, and the good one again. */
 export const NETWORK_REQUEST_EXAMPLES = [
   "request http://learn.test/",
   "request http://missing.test/",
+  "request http://learn.test:8080/",
   "request http://learn.test/missing",
   "request http://learn.test/",
 ];
@@ -78,6 +89,8 @@ export function applyNetworkEvent(
       return { ...state, tcp: "syn-ack" };
     case "network.tcp.ack":
       return { ...state, tcp: "established" };
+    case "network.tcp.refused":
+      return { ...state, tcp: "refused" };
     case "network.http.requested":
       return typeof path === "string"
         ? { ...state, path, http: "requested" }
@@ -103,14 +116,14 @@ const request: CommandHandler<NetworkState> = ({ args, state }) => {
           : "network.invalid_arguments",
       message:
         args.length === 1
-          ? "Bài này chỉ hỗ trợ ba địa chỉ trong các lệnh mẫu."
+          ? "Bài này chỉ hỗ trợ bốn địa chỉ trong các lệnh mẫu."
           : "Nhập request cùng một địa chỉ mẫu, ví dụ request http://learn.test/.",
       nextState: state,
       events: [],
       output: { stdout: "", stderr: "" },
     };
   }
-  const { hostname, path, status } = destination;
+  const { hostname, path, status, closedPort } = destination;
   const query = { type: "network.dns.queried", payload: { hostname } };
   if (status === null) {
     const events: readonly DomainEvent[] = [
@@ -128,12 +141,30 @@ const request: CommandHandler<NetworkState> = ({ args, state }) => {
     };
   }
 
+  const resolved = {
+    type: "network.dns.resolved",
+    payload: { address: DOCUMENTATION_ADDRESS },
+  };
+  if (closedPort) {
+    const events: readonly DomainEvent[] = [
+      query,
+      resolved,
+      { type: "network.tcp.syn", payload: { port: closedPort } },
+      { type: "network.tcp.refused", payload: {} },
+    ];
+    return {
+      status: "failed",
+      code: "network.connection_refused",
+      message: `Connection refused: Máy ${DOCUMENTATION_ADDRESS} có thật, nhưng không chương trình nào nghe ở cổng ${closedPort}.`,
+      nextState: events.reduce(applyNetworkEvent, state),
+      events,
+      output: { stdout: "", stderr: "" },
+    };
+  }
+
   const events: readonly DomainEvent[] = [
     query,
-    {
-      type: "network.dns.resolved",
-      payload: { address: DOCUMENTATION_ADDRESS },
-    },
+    resolved,
     { type: "network.tcp.syn", payload: { port: HTTP_PORT } },
     { type: "network.tcp.synack", payload: {} },
     { type: "network.tcp.ack", payload: {} },

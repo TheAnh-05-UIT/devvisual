@@ -231,23 +231,37 @@ export const note: CommandHandler<DockerState> = ({
       "container_stopped",
       "Hãy khởi động container trước khi truy cập dữ liệu.",
     );
-  if (!container.resources?.mountsNotes || !state.notesVolume)
+  const mounted = container.resources?.mountsNotes && state.notesVolume;
+  if (text === undefined && !mounted && container.ownNote === undefined)
     return failed(
       state,
       "volume_unmounted",
-      "Container chưa gắn volume notes.",
+      "Container chưa có ghi chú nào và chưa gắn volume notes.",
     );
   if (text === undefined)
     return succeeded(
       state,
-      `${state.notesVolume.text ?? "Chưa có ghi chú."}\n`,
+      `${(mounted ? mounted.text : container.ownNote) ?? "Chưa có ghi chú."}\n`,
     );
   if ([...text].length > NOTE_LIMIT)
     return failed(state, "text_limit", `Ghi chú tối đa ${NOTE_LIMIT} ký tự.`);
+  if (!mounted)
+    return succeeded(
+      state,
+      "",
+      container.ownNote === text
+        ? []
+        : [
+            {
+              type: "docker.container.written",
+              payload: { id: container.id, name, text },
+            },
+          ],
+    );
   return succeeded(
     state,
     "",
-    state.notesVolume.text === text
+    mounted.text === text
       ? []
       : [
           {
