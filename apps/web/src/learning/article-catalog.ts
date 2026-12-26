@@ -1,10 +1,11 @@
 // Titles only. The text of each article sits in articles/<slug>.md.
 export type ArticleEntry = Readonly<{
   slug: string;
+  /** A question that people meet at work. */
   title: string;
-  lead: string;
+  tool: string;
   /** Labs the reader can open afterwards, the main one first. */
-  labs: readonly string[];
+  labs: readonly [string, ...string[]];
 }>;
 
 export const articleGroups = [
@@ -13,8 +14,8 @@ export const articleGroups = [
     articles: [
       {
         slug: "linux",
-        title: "Linux: từ một nhóm mất máy đến cái cây thư mục",
-        lead: "Vì sao mọi máy chủ đều có dấu /, ba nhóm quyền và lệnh kill.",
+        title: "Vì sao máy chủ cứ hỏi bạn đang đứng ở đâu?",
+        tool: "Linux",
         labs: [
           "linux-paths",
           "linux-files",
@@ -24,8 +25,8 @@ export const articleGroups = [
       },
       {
         slug: "git",
-        title: "Git: khi bản sao thư mục không còn đủ",
-        lead: "Từ thư mục báo-cáo-cuối-2 đến công cụ quản lý mã nguồn Linux.",
+        title: "Làm sao nhiều người sửa chung mà không giẫm lên nhau?",
+        tool: "Git",
         labs: ["git-staging", "git-branches"],
       },
     ],
@@ -35,38 +36,38 @@ export const articleGroups = [
     articles: [
       {
         slug: "network-request",
-        title: "Điều gì xảy ra khi bạn mở một trang web",
-        lead: "Ba câu hỏi nối tiếp nhau: ở đâu, có nghe không, và cho tôi trang này.",
+        title: "Khi bạn mở một trang web, máy hỏi ai trước?",
+        tool: "Một yêu cầu web",
         labs: ["network-request"],
       },
       {
         slug: "dns",
-        title: "DNS: cuốn danh bạ không ai giữ nổi một mình",
-        lead: "Một file chép tay cho cả Internet, và cái giá của bộ nhớ đệm.",
+        title: "Vì sao đổi địa chỉ web xong vẫn phải chờ?",
+        tool: "DNS",
         labs: ["dns-resolution"],
       },
       {
         slug: "subnet",
-        title: "Subnet: vì sao địa chỉ có dấu gạch chéo",
-        lead: "Chia một mạng lớn ra, rồi chia luôn cả không gian địa chỉ.",
+        title: "Số /24 sau địa chỉ dùng để làm gì?",
+        tool: "Subnet",
         labs: ["subnet-planning"],
       },
       {
         slug: "routing",
-        title: "Định tuyến: gói tin hỏi đường từng chặng",
-        lead: "ARP, bảng định tuyến và NAT qua một gói ping.",
+        title: "Không ai biết cả con đường, sao gói tin vẫn tới?",
+        tool: "Định tuyến",
         labs: ["network-routing"],
       },
       {
         slug: "tcp",
-        title: "TCP: gửi chắc chắn qua một mạng hay làm mất đồ",
-        lead: "Đánh số, xác nhận, gửi lại, và ngày Internet chậm đi một nghìn lần.",
+        title: "Mạng hay làm rơi gói, sao file vẫn nguyên vẹn?",
+        tool: "TCP",
         labs: ["tcp-retransmission"],
       },
       {
         slug: "https",
-        title: "HTTPS và máy chủ đứng trước",
-        lead: "Ba điều TLS hứa, tấm chứng chỉ 90 ngày và nginx ở cửa vào.",
+        title: "Ổ khóa trên trình duyệt hứa điều gì?",
+        tool: "HTTPS và nginx",
         labs: ["https-load-balancer"],
       },
     ],
@@ -76,26 +77,26 @@ export const articleGroups = [
     articles: [
       {
         slug: "docker",
-        title: "Docker: chuyển cả môi trường, không chỉ mã nguồn",
-        lead: "Vì sao chạy được ở máy tôi chưa bao giờ là đủ.",
+        title: "Vì sao chạy ở máy tôi mà hỏng ở máy chủ?",
+        tool: "Docker",
         labs: ["docker-lifecycle", "docker-resources"],
       },
       {
         slug: "compose",
-        title: "Docker Compose: năm lệnh dài thành một file",
-        lead: "Cách mô tả cả một nhóm container, và chỗ nó không giúp được.",
+        title: "Làm sao bật cả ứng dụng bằng một lệnh?",
+        tool: "Docker Compose",
         labs: ["docker-compose"],
       },
       {
         slug: "kubernetes",
-        title: "Kubernetes: nói điều bạn muốn, để máy tự giữ",
-        lead: "Khi một máy không còn đủ và không ai muốn thức canh.",
+        title: "Ai trông máy chủ khi cả nhóm đi ngủ?",
+        tool: "Kubernetes",
         labs: ["kubernetes-self-healing"],
       },
       {
         slug: "cicd",
-        title: "CI/CD: gộp code mỗi ngày thay vì mỗi quý",
-        lead: "Từ những tháng tích hợp đau đớn đến một lần git push.",
+        title: "Vì sao gộp code mỗi ngày lại đỡ đau hơn?",
+        tool: "CI/CD",
         labs: ["cicd-pipeline"],
       },
     ],
@@ -105,20 +106,20 @@ export const articleGroups = [
     articles: [
       {
         slug: "postgresql",
-        title: "PostgreSQL: giữ dữ liệu khi máy chính chết",
-        lead: "Bản sao, bầu chọn, và lời hứa đằng sau chữ đã lưu.",
+        title: "Khi nào database được phép nói “đã lưu”?",
+        tool: "PostgreSQL",
         labs: ["postgres-failover"],
       },
       {
         slug: "terraform",
-        title: "Terraform: hạ tầng viết được thành file",
-        lead: "Vì sao một bản kế hoạch đáng giá hơn trăm lần bấm chuột.",
+        title: "Vì sao nên vẽ máy chủ ra trước khi dựng?",
+        tool: "Terraform",
         labs: ["terraform-plan"],
       },
       {
         slug: "prometheus",
-        title: "Prometheus: đi hỏi từng máy xem có khỏe không",
-        lead: "Hàng trăm dịch vụ, một chu kỳ đọc số đo, và người trực lúc 2 giờ sáng.",
+        title: "Làm sao biết web hỏng trước khi khách gọi?",
+        tool: "Prometheus",
         labs: ["prometheus-alerts"],
       },
     ],

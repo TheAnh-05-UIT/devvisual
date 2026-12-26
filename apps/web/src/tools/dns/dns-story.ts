@@ -13,7 +13,7 @@ export const dnsStory: Story<DnsState> = {
   hue: "mint",
   size: { wide: [1092, 332], tall: [390, 452] },
   Picture: DnsPicture,
-  cover: { scene: 1, frame: -1, crop: [310, 0, 560, 350] },
+  cover: { scene: 1, frame: -1, crop: [320, 0, 490, 306] },
   real: {
     [MOVE]: "www  300  IN  A  203.0.113.20",
     [SHORT]: "www  60  IN  A  203.0.113.10",

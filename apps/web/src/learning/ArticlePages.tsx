@@ -7,13 +7,16 @@ import {
   type ReactNode,
 } from "react";
 import { Link, useParams } from "react-router-dom";
+import "../story/cards.css";
 import { LearningShell } from "../ui/LearningShell";
+import { ArticleGuess } from "./ArticleGuess";
 import { articleGroups, articles, type ArticleEntry } from "./article-catalog";
 import { parseArticle, type ArticleBlock, type Inline } from "./article-text";
 import "./article.css";
 
-const loadDemo = () => import("./ArticleDemo");
-const ArticleDemo = lazy(loadDemo);
+const loadStory = () => import("./ArticleStory");
+const ArticleStory = lazy(loadStory);
+const LabCover = lazy(() => import("../story/LabCover"));
 const texts = import.meta.glob<string>("./articles/*.md", {
   query: "?raw",
   import: "default",
@@ -60,6 +63,38 @@ function Text({ content }: { content: readonly Inline[] }) {
   );
 }
 
+function Block({ block }: { block: ArticleBlock }) {
+  switch (block.kind) {
+    case "heading":
+      return <h2>{block.text}</h2>;
+    case "paragraph":
+      return (
+        <p>
+          <Text content={block.content} />
+        </p>
+      );
+    case "guess":
+      return <ArticleGuess guess={block} />;
+    case "scene":
+      return (
+        <Suspense fallback={<p className="article-loading">Đang mở hình…</p>}>
+          <ArticleStory scene={block} />
+        </Suspense>
+      );
+    case "more":
+      return (
+        <details className="article-more">
+          <summary>Đọc thêm: {block.title}</summary>
+          {block.content.map(({ content }, index) => (
+            <p key={index}>
+              <Text content={content} />
+            </p>
+          ))}
+        </details>
+      );
+  }
+}
+
 function Article({ entry }: { entry: ArticleEntry }) {
   const [blocks, setBlocks] = useState<readonly ArticleBlock[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -67,7 +102,7 @@ function Article({ entry }: { entry: ArticleEntry }) {
     let current = true;
     // The simulator is the larger download, so it starts next to the text.
     // A failure shows up when a diagram renders.
-    loadDemo().catch(() => undefined);
+    loadStory().catch(() => undefined);
     texts[`./articles/${entry.slug}.md`]!()
       .then((source) => current && setBlocks(parseArticle(source)))
       .catch(() => current && setFailed(true));
@@ -80,9 +115,11 @@ function Article({ entry }: { entry: ArticleEntry }) {
   return (
     <Frame title={entry.title}>
       <article className="article">
-        <Link to="/articles">Các bài viết</Link>
+        <p className="article-top">
+          <Link to="/articles">Các bài viết</Link>
+          <span>{entry.tool}</span>
+        </p>
         <PageHeading>{entry.title}</PageHeading>
-        <p className="article-lead">{entry.lead}</p>
         {!blocks && (
           <p role="status">
             {failed
@@ -90,22 +127,9 @@ function Article({ entry }: { entry: ArticleEntry }) {
               : "Đang mở bài viết…"}
           </p>
         )}
-        {blocks?.map((block, index) =>
-          block.kind === "heading" ? (
-            <h2 key={index}>{block.text}</h2>
-          ) : block.kind === "paragraph" ? (
-            <p key={index}>
-              <Text content={block.content} />
-            </p>
-          ) : (
-            <Suspense
-              key={index}
-              fallback={<p className="article-loading">Đang mở sơ đồ…</p>}
-            >
-              <ArticleDemo demo={block.demo} />
-            </Suspense>
-          ),
-        )}
+        {blocks?.map((block, index) => (
+          <Block key={index} block={block} />
+        ))}
         {blocks && (
           <nav className="article-next" aria-label="Làm gì tiếp">
             <Link
@@ -135,8 +159,16 @@ function ArticleList({ missing }: { missing: boolean }) {
         <p>
           {missing
             ? "Link này không trỏ tới bài nào. Hãy chọn một bài bên dưới."
-            : "Mỗi bài kể vì sao một công cụ ra đời, nó hoạt động thế nào và khi nào không nên dùng. Sơ đồ trong bài chạy được."}
+            : "Mỗi bài trả lời một câu hỏi trong vài phút, bằng hình chạy được."}
         </p>
+        {!missing && (
+          <p>
+            Mới bắt đầu? Hãy đọc{" "}
+            <Link to="/articles/network-request">chuyện mở một trang web</Link>,
+            rồi tới <Link to="/articles/linux">chỗ đứng trên máy chủ</Link> và{" "}
+            <Link to="/articles/docker">cái khuôn của Docker</Link>.
+          </p>
+        )}
       </header>
       {articleGroups.map((group) => (
         <section
@@ -145,11 +177,16 @@ function ArticleList({ missing }: { missing: boolean }) {
           aria-label={group.title}
         >
           <h2>{group.title}</h2>
-          <ul role="list">
-            {group.articles.map(({ slug, title, lead }) => (
+          <ul className="cards" role="list">
+            {group.articles.map(({ slug, title, tool, labs }) => (
               <li key={slug}>
+                <Suspense
+                  fallback={<span className="pic-cover" data-empty="" />}
+                >
+                  <LabCover lab={labs[0]} />
+                </Suspense>
                 <Link to={`/articles/${slug}`}>{title}</Link>
-                <p>{lead}</p>
+                <p>{tool}</p>
               </li>
             ))}
           </ul>

@@ -1,60 +1,63 @@
-Một khách hàng nhắn: "web chết rồi". Bạn mở thử thì vẫn chạy. Khách gửi ảnh màn hình, trên đó ghi không tìm thấy máy chủ. Một khách khác cũng nói web chết, nhưng ảnh của họ ghi 404. Hai người dùng cùng một câu để nói về hai chuyện không liên quan gì nhau.
+Khách nhắn: "web chết rồi". Ảnh của họ ghi không tìm thấy máy chủ. Khách khác cũng nói web chết, nhưng ảnh lại ghi 404.
 
-Để biết phải sửa ở đâu, bạn cần biết trình duyệt đã đi được tới đâu trước khi dừng.
+```scene network-request 2 4
+# Hai kiểu "web chết". Xem mỗi kiểu dừng ở cửa nào.
+```
 
-## Trước khi có trang web
-
-Ở CERN cuối những năm 1980, thông tin không thiếu. Nó nằm rải trên nhiều máy, nhiều loại phần mềm, và nhà khoa học ở các viện khác nhau phải tự tìm cách lấy của nhau. Biết tài liệu ở máy nào chưa đủ, bạn còn phải biết cách đăng nhập và biết chương trình trên máy đó.
-
-Tháng 3 năm 1989, Tim Berners-Lee viết bản đề xuất đầu tiên cho thứ sau này thành World Wide Web. Theo [lịch sử của CERN](https://home.cern/science/computing/the-birth-of-the-web/short-history-web/), Web được nghĩ ra để đáp ứng nhu cầu tự động chia sẻ thông tin giữa các nhà khoa học ở nhiều trường và viện. Cuối năm 1990, máy chủ và trình duyệt đầu tiên đã chạy. Tháng 8 năm 1991, phần mềm được giới thiệu trên các nhóm tin Internet.
-
-Ngày 30 tháng 4 năm 1993, CERN cho phép mọi người dùng mã nguồn miễn phí. Cuối năm đó có hơn 500 máy chủ web được biết tới.
-
-Điều khéo là Web không làm lại từ đầu. Tên miền đã có, cách truyền dữ liệu tin cậy cũng đã có. Berners-Lee thêm một lớp mỏng lên trên: một cách ghi địa chỉ, gọi là URL, và một cách hỏi xin tài liệu, gọi là HTTP.
+Hai người dùng cùng một câu cho hai chuyện khác hẳn nhau. Muốn biết sửa ở đâu, bạn cần biết khách đã đi được tới đâu.
 
 ## Ba câu hỏi nối tiếp nhau
 
-Khi bạn gõ `http://learn.test/`, trình duyệt phải trả lời ba câu, đúng thứ tự.
+Trước khi thấy trang, trình duyệt phải hỏi ba câu: máy này ở đâu, máy đó có nghe không, và cho tôi trang này được không. Mỗi câu do một tầng lo. DNS đổi tên thành địa chỉ, TCP nối tới máy, còn HTTP xin đúng trang.
 
-Câu thứ nhất: máy này ở đâu? `learn.test` là tên cho người đọc. Mạng chỉ chuyển gói tin theo số, ví dụ `192.0.2.10`, gọi là địa chỉ IP. Trình duyệt hỏi hệ thống DNS để đổi tên thành số.
-
-Câu thứ hai: máy đó có nghe không? Một máy có thể chạy nhiều dịch vụ, mỗi dịch vụ đợi ở một số gọi là cổng. Web không mã hóa dùng cổng 80. Trình duyệt gửi một gói SYN, máy chủ đáp SYN-ACK, trình duyệt gửi ACK. Ba bước này gọi là bắt tay TCP, sau đó hai bên có một đường truyền giữ đúng thứ tự.
-
-Câu thứ ba: cho tôi trang này. Lúc này HTTP mới xuất hiện. Trình duyệt gửi `GET /`, máy chủ trả một mã trạng thái cùng nội dung. Mã 200 là có, 404 là không tìm thấy tài nguyên đó.
-
-```demo network-request
-# Một yêu cầu thành công: tra tên, bắt tay, rồi mới tới HTTP.
-$ request http://learn.test/
+```scene network-request 1
+# Một lượt đi khi mọi thứ còn tốt.
 ```
 
-Mỗi tầng chỉ dùng tầng ngay dưới. HTTP không cần biết gói tin đi qua mấy router. TCP không biết nó đang chở một trang web hay một bức ảnh. Nhờ vậy người ta thay được từng phần: đổi cáp quang lấy wifi mà không phải sửa trình duyệt.
+Mỗi tầng chỉ cần tầng ngay dưới nó. HTTP không cần biết gói đi qua mấy router. Nhờ vậy bạn đổi từ cáp sang wifi mà không phải sửa trình duyệt.
+
+```guess
+? Khách không tra được tên web. Bạn mở log của máy chủ web thì thấy gì?
+- Một dòng lỗi 404
++ Không có gì cả
+= Khách dừng ở cửa đầu tiên, nên chưa gửi gì tới máy chủ. Đọc log ở đó chỉ mất thời gian.
+```
 
 ## Đọc lỗi theo thứ tự
 
-Vì các câu hỏi nối tiếp nhau, lỗi ở một câu cho bạn biết mọi câu trước nó đã ổn. Khách thứ nhất dừng ở câu một: tên không đổi được thành số. Có thể họ gõ nhầm, có thể DNS của họ có vấn đề. Máy chủ của bạn chưa hề nhận được gì, nên đọc log ở đó sẽ không thấy gì cả.
+Vì các câu hỏi nối tiếp nhau, lỗi ở một câu cho biết mọi câu trước đó đã ổn. Mã 404 nghe như chết, nhưng nó chứng minh DNS, đường truyền và ứng dụng đều đang sống.
 
-Khách thứ hai đã đi hết ba câu. Mã 404 do chính máy chủ của bạn trả về, nghĩa là DNS đúng, đường truyền đúng, ứng dụng đang sống. Chỉ có đường dẫn là sai, hoặc trang đó đã bị xóa.
+Còn một kiểu ở giữa: tra được tên mà không nối được. Lỗi hiện ngay thường là máy sống nhưng không có chương trình nào nghe.
 
-```demo network-request
-# Hai kiểu "web chết": một kiểu dừng ở DNS, một kiểu đi tới tận máy chủ.
-! request http://missing.test/
-$ request http://learn.test/missing
+```scene network-request 3
+# Đúng máy, sai cổng.
 ```
 
-Còn một kiểu ở giữa: tra được tên nhưng không kết nối được. Nếu lỗi hiện ra ngay, thường là máy chủ sống nhưng không có chương trình nào nghe ở cổng đó. Nếu phải chờ rất lâu, thường là có gì đó trên đường lặng lẽ bỏ gói tin.
+Nếu phải chờ rất lâu mới lỗi thì khác: có thể máy đã tắt, hoặc có gì đó trên đường lặng lẽ bỏ gói.
 
-Khi điều tra ngoài đời, bạn cũng đi theo thứ tự ấy. `dig` hỏi riêng câu thứ nhất. `nc -v máy cổng` hỏi riêng câu thứ hai. `curl -v` hỏi cả ba và in ra từng bước. Đi từ dưới lên giúp bạn không ngồi sửa ứng dụng khi lỗi nằm ở tên miền.
+Ngoài đời bạn cũng hỏi từng câu một. `dig` hỏi riêng câu thứ nhất, `nc -v` hỏi câu thứ hai, `curl -v` hỏi cả ba. Đi theo thứ tự thì khỏi ngồi sửa ứng dụng khi lỗi nằm ở tên miền.
 
-## Những vấn đề nó tạo ra
+```guess
+? "Máy tôi thì vào được", đồng nghiệp nói. Vì sao hai máy khác nhau?
++ Mỗi máy có thể nhớ một địa chỉ khác nhau
+- Trang web chọn người để phục vụ
+= Kết quả tra tên được nhớ lại cho nhanh. Bản nhớ cũ làm hai máy đi tới hai nơi.
+```
 
-Cách xếp tầng này có giá của nó. Mỗi câu hỏi là ít nhất một lượt đi và về. Người dùng ở xa máy chủ phải trả khoản đó cho DNS, rồi cho TCP, rồi cho mã hóa, trước khi thấy chữ đầu tiên. Vì thế trình duyệt cố dùng lại kết nối cũ và nhớ kết quả DNS, và chính bộ nhớ đó lại đẻ ra kiểu lỗi "máy tôi thì vào được".
+## Cái giá, và khi nào không hợp
 
-HTTP cũng không nhớ ai với ai. Mỗi yêu cầu đứng một mình, nên muốn biết bạn đã đăng nhập, trang web phải gửi kèm cookie mỗi lần. Và ở dạng gốc, HTTP để nguyên chữ trên đường truyền, ai ngồi giữa cũng đọc được. HTTPS ra đời để vá chỗ này.
+Mỗi câu hỏi tốn ít nhất một lượt đi về. Khách ở xa trả khoản đó vài lần trước khi thấy chữ đầu tiên. Vì vậy trình duyệt cố dùng lại kết nối cũ và nhớ kết quả tra tên.
 
-Mô hình hỏi rồi đáp cũng không hợp với mọi việc. Trò chơi hay cuộc gọi cần dữ liệu đi liên tục hai chiều, và thà mất một mẩu còn hơn đứng chờ nó. Những việc đó dùng WebSocket, UDP hoặc các giao thức dựng trên UDP. Hai dịch vụ nội bộ trao đổi hàng loạt công việc chậm thì nên dùng hàng đợi, để bên nhận chết một lúc cũng không mất việc.
+Kiểu hỏi rồi đáp cũng không hợp với mọi việc. Trò chơi và cuộc gọi cần dữ liệu đi liên tục, và thà mất một mẩu còn hơn đứng chờ. Việc chậm giữa hai dịch vụ nội bộ thì nên đưa qua hàng đợi.
+
+## Đọc thêm: Web ra đời ở CERN
+
+Cuối những năm 1980, tài liệu ở CERN nằm rải trên nhiều máy, mỗi máy một cách đăng nhập. Tháng 3 năm 1989, Tim Berners-Lee viết bản đề xuất đầu tiên cho thứ sau này là World Wide Web.
+
+Theo [lịch sử của CERN](https://home.cern/science/computing/the-birth-of-the-web/short-history-web/), máy chủ và trình duyệt đầu tiên chạy cuối năm 1990. Ngày 30 tháng 4 năm 1993, CERN cho mọi người dùng mã nguồn miễn phí. Cuối năm đó có hơn 500 máy chủ web được biết tới.
+
+HTTP không nhớ ai với ai, nên trang web gửi kèm cookie để biết bạn đã đăng nhập. HTTP gốc cũng để nguyên chữ trên đường truyền, và [HTTPS](/articles/https) ra đời để vá chỗ này.
 
 ## Đến lượt bạn làm hỏng
 
-Ở bài [Từ DNS đến HTTP](/workspace/network-request), hãy xin một tên không tồn tại rồi xin một trang không tồn tại. Hai lỗi dừng ở hai chỗ khác nhau trên sơ đồ. Đếm xem mỗi lần có bao nhiêu gói tin đã đi trước khi mọi thứ dừng.
-
-Sau đó bạn có thể đi sâu vào từng tầng, bắt đầu với [DNS](/articles/dns).
+Mở [lab về "web chết" ở đâu](/workspace/network-request), xin một tên không tồn tại rồi xin một trang không tồn tại. Đếm xem mỗi lần đã có bao nhiêu gói đi trước khi mọi thứ dừng. Sau đó đi sâu vào cửa đầu tiên với bài về [DNS](/articles/dns).

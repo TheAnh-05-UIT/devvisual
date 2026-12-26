@@ -8,51 +8,43 @@ const origin = process.argv[2] ?? "http://127.0.0.1:4173";
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const browser = await chromium.launch();
 
-async function openLab(viewport, deviceScaleFactor) {
+// The moment when the order is gone: the last picture of the third scene.
+async function openStory(viewport, deviceScaleFactor) {
   const page = await browser.newPage({
     viewport,
     deviceScaleFactor,
     colorScheme: "light",
     reducedMotion: "reduce",
   });
-  await page.goto(`${origin}/workspace/docker-compose`);
-  const input = page.getByRole("textbox", { name: "Lệnh mô phỏng" });
-  for (const line of ["docker compose up -d", "docker compose stop db"]) {
-    await input.fill(line);
-    await input.press("Enter");
-  }
-  await page.getByRole("button", { name: /^db, Đã dừng/ }).waitFor();
+  await page.goto(`${origin}/workspace/postgres-failover`);
+  await page.getByRole("button", { name: "Mất điện", exact: true }).click();
+  await page.getByRole("button", { name: "Vẫn còn ở db2" }).click();
+  const skip = page.getByRole("button", { name: "Tới luôn" });
+  while (await skip.isVisible()) await skip.click();
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
   return page;
 }
 
 // Link preview: 1200 by 630 pixels, with the text large enough for a small card.
-const preview = await openLab({ width: 960, height: 504 }, 1.25);
-await preview.evaluate(() => {
-  const title = document.createElement("p");
-  title.id = "preview-title";
-  title.textContent = "Tắt db và xem service nào hỏng theo";
-  document.querySelector(".learning-app").append(title);
-});
+const preview = await openStory({ width: 1000, height: 525 }, 1.2);
 await preview.addStyleTag({
   content: `
     .learning-app { position: fixed; inset: 0; overflow: hidden; background: var(--ground); }
     .learning-app * { visibility: hidden; }
-    .site-name, .site-name *, #preview-title,
-    .scene-viewport, .scene-viewport * { visibility: visible !important; }
-    .site-name { position: fixed !important; top: 18px; left: 22px; zoom: 1.5; }
-    #preview-title { position: fixed; top: 104px; left: 33px; margin: 0;
-      color: var(--ink); font-size: 34px; font-weight: 700; line-height: 1.2; }
-    .lab .scene-frame { position: fixed !important; inset: 170px 16px 16px; height: auto !important; }
+    .site-name, .site-name *, h1,
+    .pic-stage, .pic-stage * { visibility: visible !important; }
+    .site-name { position: fixed !important; top: 16px; left: 24px; zoom: 1.3; }
+    h1 { position: fixed !important; top: 74px; left: 32px; margin: 0 !important; font-size: 48px !important; }
+    .pic-stage { position: fixed !important; inset: 158px 0 0; height: auto !important; }
   `,
 });
 await preview.waitForTimeout(300);
 await preview.screenshot({ path: at("apps/web/public/og-image.png") });
 
 mkdirSync(at("docs/images"), { recursive: true });
-const lab = await openLab({ width: 1250, height: 640 }, 1.5);
-await lab.waitForTimeout(300);
-await lab.screenshot({ path: at("docs/images/compose-lab.png") });
+const lab = await openStory({ width: 1250, height: 590 }, 1.5);
+await lab.screenshot({ path: at("docs/images/story.png") });
 
 // Icons for browsers that do not read the SVG file.
 const logo = readFileSync(at("apps/web/public/favicon.svg"), "utf8");
