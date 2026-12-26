@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LearningShell } from "../ui/LearningShell";
+import { articlePath, articles } from "./article-catalog";
 import { courseLabel } from "./course-catalog";
 import type { CourseLesson, PublishedLesson } from "./course-lessons";
 import {
@@ -92,18 +93,20 @@ function CourseOverview({
       <div className="course-overview">
         <section className="course-overview-summary" aria-label="Tổng quan">
           <p className="course-status">
-            {start ? "Có lộ trình đầy đủ" : "Có bài mô phỏng"}
+            {start ? "Có lộ trình đầy đủ" : "Có bài viết và mô phỏng"}
           </p>
           <p>{course.audience}</p>
           {start ? (
             <Link className="learning-button" to={lessonPath(course, start)}>
-              Đọc bài đầu tiên <ArrowRight size={18} aria-hidden="true" />
+              Đọc bài đầu tiên
             </Link>
           ) : (
-            <a className="learning-button" href={course.topic.labPath}>
-              {course.topic.labAction}{" "}
-              <ArrowRight size={18} aria-hidden="true" />
-            </a>
+            <Link
+              className="learning-button"
+              to={articlePath(course.articles[0]!)}
+            >
+              Đọc bài mở đầu
+            </Link>
           )}
         </section>
         <section
@@ -125,23 +128,43 @@ function CourseOverview({
           ))}
         </ul>
       </section>
-      <section className="learning-section" aria-labelledby="outline">
-        <h2 id="outline">Nội dung theo mô-đun</h2>
-        <div className="course-modules">
-          {course.modules.map((module) => (
-            <section className="learning-card course-module" key={module.title}>
-              <h3>{module.title}</h3>
-              <ul role="list">
-                {module.lessons.map((lesson) => (
-                  <li key={lesson.title}>
-                    <LessonEntry course={course} lesson={lesson} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+      <section
+        className="learning-section course-module"
+        aria-labelledby="stories"
+      >
+        <h2 id="stories">Đọc để hiểu vì sao</h2>
+        <ul role="list">
+          {course.articles.map((slug) => (
+            <li key={slug}>
+              <Link to={articlePath(slug)}>
+                {articles.find((entry) => entry.slug === slug)!.title}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
+      {course.modules.length > 0 && (
+        <section className="learning-section" aria-labelledby="outline">
+          <h2 id="outline">Nội dung theo mô-đun</h2>
+          <div className="course-modules">
+            {course.modules.map((module) => (
+              <section
+                className="learning-card course-module"
+                key={module.title}
+              >
+                <h3>{module.title}</h3>
+                <ul role="list">
+                  {module.lessons.map((lesson) => (
+                    <li key={lesson.title}>
+                      <LessonEntry course={course} lesson={lesson} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </section>
+      )}
       {course.topic.slug === "docker" && (
         <>
           <section
@@ -155,8 +178,7 @@ function CourseOverview({
                   <h3>{guide.title}</h3>
                   <p>{guide.objective}</p>
                   <Link className="learning-link" to={dockerGuidePath(guide)}>
-                    Mở bài · {guide.title}{" "}
-                    <ArrowRight size={16} aria-hidden="true" />
+                    Mở bài · {guide.title}
                   </Link>
                 </li>
               ))}
@@ -250,8 +272,7 @@ function LessonSequence({
         </Link>
       ) : (
         <Link to={`/courses/${course.topic.slug}`}>
-          Về lộ trình {courseLabel[course.topic.slug]}{" "}
-          <ArrowRight size={16} aria-hidden="true" />
+          Về lộ trình {courseLabel[course.topic.slug]}
         </Link>
       )}
     </nav>
@@ -323,8 +344,7 @@ function LessonReader({
               className="learning-link"
               to={dockerGuidePath(dockerGuides[0])}
             >
-              Bắt đầu thực hành có hướng dẫn{" "}
-              <ArrowRight size={16} aria-hidden="true" />
+              Bắt đầu thực hành có hướng dẫn
             </Link>
           )}
           {sequence}
@@ -418,7 +438,7 @@ export function CoursePages() {
                   className="learning-link"
                   to={lessonPath(course, { slug: "diagnose-service" })}
                 >
-                  Mở bài chẩn đoán <ArrowRight size={16} aria-hidden="true" />
+                  Mở bài chẩn đoán
                 </Link>
               )}
             </>
